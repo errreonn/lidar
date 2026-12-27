@@ -3,37 +3,43 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
-  contents: write
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.8' }
-      - name: Build
+        with:
+          gradle-version: '9.8.0'
+      - name: Build NeoForge mods
+        run: gradle --no-daemon clean build
+      - name: Package server resource pack
         run: |
-          set -o pipefail
-          {
-            gradle --no-daemon createMcpToSrg &&
-            python3 remap.py &&
-            gradle --no-daemon build
-          } 2>&1 | tee build.log
-      - name: List jars
-        run: ls -l build/libs | tee -a build.log
+          mkdir -p build/resourcepack/assets/lidar
+          cp src/main/resources/pack.mcmeta build/resourcepack/pack.mcmeta
+          cp src/main/resources/assets/lidar/sounds.json build/resourcepack/assets/lidar/sounds.json
+          cp -R src/main/resources/assets/lidar/sounds build/resourcepack/assets/lidar/
+          cp -R src/main/resources/assets/lidar/textures build/resourcepack/assets/lidar/
+          cd build/resourcepack
+          zip -qr ../LiDAR-resourcepack-26.2.zip .
       - uses: actions/upload-artifact@v4
-        with: { name: mod-for-server-and-players, path: build/libs/LiDAR_x180n4-*.jar, if-no-files-found: error }
+        with:
+          name: lidar-mods-26.2
+          path: |
+            build/libs/lidar-neoforge-*.jar
+            build/libs/lidarcore-server-*.jar
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        with: { name: SERVER-ONLY-lidarcore, path: build/libs/lidarcore-server-*.jar, if-no-files-found: error }
-      - name: Save log and remapped sources
-        if: always()
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add -f build.log src
-          git commit -m "ci: build log and remapped sources" || exit 0
-          git push
+        with:
+          name: lidar-resourcepack-26.2
+          path: build/LiDAR-resourcepack-26.2.zip
+          if-no-files-found: error

@@ -43,7 +43,6 @@ public class ClientSetup {
    public static final KeyMapping SCAN = new KeyMapping("key.lidar.scan", KeyConflictContext.IN_GAME, Type.KEYSYM, 82, "key.categories.lidar");
    public static final KeyMapping FULL_SCAN = new KeyMapping("key.lidar.full_scan", KeyConflictContext.IN_GAME, Type.KEYSYM, 71, "key.categories.lidar");
    public static final KeyMapping SPHERE_SCAN = new KeyMapping("key.lidar.sphere_scan", KeyConflictContext.IN_GAME, Type.KEYSYM, 72, "key.categories.lidar");
-   public static final KeyMapping DEBUG_SCAN = new KeyMapping("key.lidar.debug_scan", KeyConflictContext.IN_GAME, Type.KEYSYM, 74, "key.categories.lidar");
    public static final KeyMapping CONE_UP = new KeyMapping("key.lidar.cone_up", KeyConflictContext.IN_GAME, Type.KEYSYM, 61, "key.categories.lidar");
    public static final KeyMapping CONE_DOWN = new KeyMapping("key.lidar.cone_down", KeyConflictContext.IN_GAME, Type.KEYSYM, 45, "key.categories.lidar");
    public static final KeyMapping VHS = new KeyMapping("key.lidar.vhs", KeyConflictContext.IN_GAME, Type.KEYSYM, 297, "key.categories.lidar");
@@ -59,7 +58,6 @@ public class ClientSetup {
       event.register(SCAN);
       event.register(FULL_SCAN);
       event.register(SPHERE_SCAN);
-      event.register(DEBUG_SCAN);
       event.register(CONE_UP);
       event.register(CONE_DOWN);
       event.register(VHS);

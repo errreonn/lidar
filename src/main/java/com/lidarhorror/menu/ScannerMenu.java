@@ -35,8 +35,16 @@ public class ScannerMenu extends AbstractContainerMenu {
 
          for (int i = 0; i < 15; i++) {
             final int slot = i;
+            if (i == 13) {
+               // бывший слот удалённого инструмента: номер сохранён, но слот не виден и не принимает предметы
+               this.addSlot(new SlotItemHandler(this.cards, i, -9999, -9999) {
+                  public boolean mayPlace(ItemStack stack) { return false; }
+                  public boolean isActive() { return false; }
+               });
+               continue;
+            }
             int x = i < 12 ? 137 + i % 3 * 26 : 282;
-            int y = i < 12 ? 42 + i / 3 * 26 : 48 + (i - 12) * 28;
+            int y = i < 12 ? 42 + i / 3 * 26 : i == 12 ? 48 : 76;
             this.addSlot(new SlotItemHandler(this.cards, i, x, y) {
                public boolean mayPickup(Player player) {
                   return ScannerUpgrades.canRemove(ScannerMenu.this.cards, slot) && super.mayPickup(player);

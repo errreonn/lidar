@@ -84,9 +84,6 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void mouseButton(Pre event) {
-      if (event.getAction() == 1 && ClientSetup.DEBUG_SCAN.matchesMouse(event.getButton())) {
-         DebuggerClient.INSTANCE.request();
-      }
 
       if (event.getAction() == 1 && ClientSetup.SPHERE_SCAN.matchesMouse(event.getButton())) {
          LidarClient.INSTANCE.requestSphereScan();
@@ -119,10 +116,6 @@ public class ClientEvents {
 
          if (ClientSetup.SPHERE_SCAN.matches(event.getKey(), event.getScanCode())) {
             LidarClient.INSTANCE.requestSphereScan();
-         }
-
-         if (ClientSetup.DEBUG_SCAN.matches(event.getKey(), event.getScanCode())) {
-            DebuggerClient.INSTANCE.request();
          }
 
          if (event.getKey() == 334 && ClientSetup.CONE_UP.isDefault()) {

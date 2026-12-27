@@ -27,6 +27,9 @@ public class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
 
    protected void init() {
       super.init();
+      this.addRenderableWidget(Button.builder(Component.literal("? Гайд"), button -> this.minecraft.setScreen(new GuideScreen(this)))
+         .bounds(this.leftPos + 165, this.topPos + 7, 56, 18)
+         .build());
       this.resetButton = (Button)this.addRenderableWidget(
          Button.builder(Component.translatable("menu.lidar.reset"), button -> LidarClient.INSTANCE.clearMemory())
             .bounds(this.leftPos + 225, this.topPos + 7, 82, 18)
@@ -42,14 +45,18 @@ public class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
       int x = this.leftPos;
       int y = this.topPos;
-      graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, -15656674);
+      graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF23485A);
+      graphics.fillGradient(x, y, x + this.imageWidth, y + this.imageHeight, 0xFF0D161E, 0xFF070B10);
       graphics.fill(x + 1, y + 1, x + this.imageWidth - 1, y + 3, -10105154);
       graphics.fill(x + 10, y + 32, x + 213, y + 140, -15260886);
       graphics.fill(x + 219, y + 32, x + this.imageWidth - 10, y + 140, -15260886);
 
       for (int i = 0; i < 15; i++) {
+         if (i == 13) {
+            continue;
+         }
          Slot slot = (Slot)((ScannerMenu)this.menu).slots.get(i);
-         int border = i >= 12 ? ScanFeature.values()[i - 12].color : (((ScannerMenu)this.menu).locked(i) ? -7902664 : UpgradeType.values()[i / 3].color);
+         int border = i >= 12 ? (i == 12 ? ScanFeature.FULL : ScanFeature.SPHERE).color : (((ScannerMenu)this.menu).locked(i) ? -7902664 : UpgradeType.values()[i / 3].color);
          graphics.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, border);
          graphics.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, -15985896);
       }
@@ -105,8 +112,8 @@ public class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
          );
       }
 
-      if (this.hoveredSlot != null && this.hoveredSlot.index >= 12 && this.hoveredSlot.index < 15 && this.hoveredSlot.getItem().isEmpty()) {
-         graphics.renderTooltip(this.font, Component.translatable("item.lidar." + ScanFeature.values()[this.hoveredSlot.index - 12].id + "_card"), mouseX, mouseY);
+      if (this.hoveredSlot != null && (this.hoveredSlot.index == 12 || this.hoveredSlot.index == 14) && this.hoveredSlot.getItem().isEmpty()) {
+         graphics.renderTooltip(this.font, Component.translatable("item.lidar." + (this.hoveredSlot.index == 12 ? ScanFeature.FULL : ScanFeature.SPHERE).id + "_card"), mouseX, mouseY);
       }
    }
 }

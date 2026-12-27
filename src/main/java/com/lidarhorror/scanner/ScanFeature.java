@@ -2,7 +2,6 @@ package com.lidarhorror.scanner;
 
 public enum ScanFeature {
    FULL("full_scan", 1, -8860238),
-   DEBUGGER("debugger", 2, -2582040),
    SPHERE("sphere_scan", 3, -881819);
 
    public final String id;
@@ -16,7 +15,7 @@ public enum ScanFeature {
    }
 
    public int slot() {
-      return 12 + this.ordinal();
+      return this == FULL ? 12 : 14;
    }
 
    public String translationKey() {

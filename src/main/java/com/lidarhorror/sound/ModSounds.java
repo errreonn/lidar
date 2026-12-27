@@ -29,14 +29,6 @@ public class ModSounds {
    public static final RegistryObject<SoundEvent> HIT_END = sound("hit_end");
    public static final RegistryObject<SoundEvent> HIT_VOID = sound("hit_void");
    public static final RegistryObject<SoundEvent> FACE_DETECTED = sound("face_detected");
-   public static final RegistryObject<SoundEvent> DEBUG_SCAN = sound("debug_scan");
-   public static final RegistryObject<SoundEvent> DEBUG_UNFOUND = sound("debug_unfound");
-   public static final RegistryObject<SoundEvent> DEBUG_CONFIRM = sound("debug_confirm");
-   public static final RegistryObject<SoundEvent> DEBUG_REPAIR_1 = sound("debug_repair_1");
-   public static final RegistryObject<SoundEvent> DEBUG_REPAIR_2 = sound("debug_repair_2");
-   public static final RegistryObject<SoundEvent> DEBUG_REPAIR_3 = sound("debug_repair_3");
-   public static final RegistryObject<SoundEvent> DEBUG_ERROR = sound("debug_error");
-   public static final RegistryObject<SoundEvent> DEBUG_RUN = sound("debug_run");
    public static final RegistryObject<SoundEvent> START = sound("scan_start");
    public static final RegistryObject<SoundEvent> SWEEP_START = sound("sweep_start");
    public static final RegistryObject<SoundEvent> COMPLETE = sound("scan_complete");

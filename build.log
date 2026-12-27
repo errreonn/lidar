@@ -1,96 +1,30 @@
-
-Welcome to Gradle 8.8!
-
-Here are the highlights of this release:
- - Running Gradle on Java 22
- - Configurable Gradle daemon JVM
- - Improved IDE performance for large projects
-
-For more details see https://docs.gradle.org/8.8/release-notes.html
-
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :downloadMcpConfig
 > Task :extractSrg
 > Task :createMcpToSrg
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342311388.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342884008.json
 
-BUILD SUCCESSFUL in 59s
+BUILD SUCCESSFUL in 19s
 3 actionable tasks: 3 executed
 Готово. Не найдено имён: 0
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 
 > Task :compileJava
-Setting up MCP environment
-Initializing steps
-Executing steps
- > Running 'downloadManifest'
- > Running 'downloadJson'
- > Running 'downloadClient'
- > Running 'downloadServer'
- > Running 'extractServer'
- > Running 'downloadClientMappings'
- > Running 'mergeMappings'
- > Running 'stripClient'
- > Running 'stripServer'
- > Running 'merge'
- > Running 'listLibraries'
- > Running 'rename'
-Stopping at requested step: /home/runner/.gradle/caches/forge_gradle/mcp_repo/de/oceanlabs/mcp/mcp_config/1.20.1-20230612.114412/joined/rename/output.jar
-[03:33:37] [main/INFO]: Writing debug log file accesstransform.log
-[03:33:37] [main/INFO]: Access Transformer processor running version 8.2.14
-[03:33:37] [main/INFO]: Command line arguments [--inJar, /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.2.0/forge-1.20.1-47.2.0-injected.jar, --outJar, /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.2.0_mapped_official_1.20.1/forge-1.20.1-47.2.0_mapped_official_1.20.1.jar, --logFile, accesstransform.log, --atFile, /home/runner/work/lidar/lidar/build/_atJar_4/parent_at.cfg]
-[03:33:37] [main/INFO]: Reading from /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.2.0/forge-1.20.1-47.2.0-injected.jar
-[03:33:37] [main/INFO]: Writing to /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.2.0_mapped_official_1.20.1/forge-1.20.1-47.2.0_mapped_official_1.20.1.jar
-[03:33:37] [main/INFO]: Transformer file /home/runner/work/lidar/lidar/build/_atJar_4/parent_at.cfg
-[03:33:37] [main/WARN]: Found existing output jar /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.2.0_mapped_official_1.20.1/forge-1.20.1-47.2.0_mapped_official_1.20.1.jar, overwriting
-[03:33:40] [main/INFO]: JAR transformation complete /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.2.0_mapped_official_1.20.1/forge-1.20.1-47.2.0_mapped_official_1.20.1.jar
-Creating SRG -> MCP TSRG
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/LidarHorror.java:36: error: cannot find symbol
-      bus.addListener(event -> event.put((EntityType)ModAnomalies.BOSS.get(), PresenceBossEntity.attributes().build()));
+/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/LidarHorror.java:37: error: cannot find symbol
+      bus.addListener(event -> event.put(ModAnomalies.BOSS.get(), PresenceBossEntity.attributes().build()));
                                     ^
-  symbol:   method put(EntityType,AttributeSupplier)
+  symbol:   method put(EntityType<PresenceBossEntity>,AttributeSupplier)
   location: variable event of type Event
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/menu/ScannerMenu.java:36: error: cannot assign a value to final variable i
-         for (final int i = 0; i < 15; i++) {
-                                       ^
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/horror/ExpansionEncounter.java:252: error: variable hit is already defined in method begin(EncounterType,int,long,ServerPlayer,Session)
-                  BlockHitResult hit = wall(player);
-                                 ^
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/horror/ExpansionEncounter.java:265: error: variable hit is already defined in method begin(EncounterType,int,long,ServerPlayer,Session)
-                  BlockHitResult hit = wall(player);
-                                 ^
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/horror/ExpansionEncounter.java:312: error: variable hit is already defined in method begin(EncounterType,int,long,ServerPlayer,Session)
-                  BlockHitResult hit = wall(player);
-                                 ^
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/horror/ExpansionEncounter.java:380: error: variable material is already defined in method begin(EncounterType,int,long,ServerPlayer,Session)
-                  SoundType material = o.brokenState.getSoundType(player.level(), o.broken, player);
-                            ^
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/client/scan/EntityMaskCapture.java:95: error: incompatible types: no instance(s) of type variable(s) T exist so that EntityRenderer<? super T> conforms to EntityRenderer<Entity>
-                  EntityRenderer<Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
-                                                                                              ^
-  where T is a type-variable:
-    T extends Entity declared in method <T>getRenderer(T)
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/client/scan/SphereCapture.java:363: error: incompatible types: no instance(s) of type variable(s) T exist so that EntityRenderer<? super T> conforms to EntityRenderer<Entity>
-         EntityRenderer<Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
-                                                                                     ^
-  where T is a type-variable:
-    T extends Entity declared in method <T>getRenderer(T)
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/client/horror/HitAftermath.java:219: error: incompatible types: Iterator<FlyingVoid> cannot be converted to Iterator<SurfaceEraser>
-         it = VOIDS.values().iterator();
-                                     ^
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/client/horror/HitAftermath.java:222: error: incompatible types: SurfaceEraser cannot be converted to FlyingVoid
-            FlyingVoid job = (FlyingVoid)it.next();
-                                                ^
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
-10 errors
+1 error
 
 > Task :compileJava FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342369517.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342902871.json
 
 FAILURE: Build failed with an exception.
 
@@ -102,5 +36,5 @@ Execution failed for task ':compileJava'.
 > Run with --info option to get more log output.
 > Run with --scan to get full insights.
 
-BUILD FAILED in 1m 6s
+BUILD FAILED in 21s
 1 actionable task: 1 executed

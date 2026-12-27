@@ -3,9 +3,9 @@ Daemon will be stopped at the end of the build
 > Task :downloadMcpConfig
 > Task :extractSrg
 > Task :createMcpToSrg
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798347720606.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798362775337.json
 
-BUILD SUCCESSFUL in 15s
+BUILD SUCCESSFUL in 17s
 3 actionable tasks: 3 executed
 Готово. Не найдено имён: 0
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
@@ -38,10 +38,10 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :test NO-SOURCE
 > Task :check UP-TO-DATE
 > Task :build
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798347735433.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798362792792.json
 
-BUILD SUCCESSFUL in 26s
+BUILD SUCCESSFUL in 34s
 11 actionable tasks: 9 executed, 2 up-to-date
-total 19460
--rw-r--r-- 1 runner runner 19915616 Dec 27 05:02 LiDAR_x180n4-1.0.0.jar
--rw-r--r-- 1 runner runner     5496 Dec 27 05:02 lidarcore-server-1.0.0.jar
+total 19464
+-rw-r--r-- 1 runner runner 19915662 Dec 27 09:13 LiDAR_x180n4-1.0.0.jar
+-rw-r--r-- 1 runner runner     9452 Dec 27 09:13 lidarcore-server-1.0.0.jar

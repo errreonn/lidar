@@ -3,7 +3,7 @@ Daemon will be stopped at the end of the build
 
 > Configure project :
 Creating Minecraft artifacts without recompilation.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798408856205.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798414076560.json
 
 FAILURE: Build failed with an exception.
 
@@ -18,4 +18,4 @@ Task 'createMcpToSrg' not found in root project 'lidar-next'.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 10s
+BUILD FAILED in 4s

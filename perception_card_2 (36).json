@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MSM",
+    "MCM"
+  ],
+  "key": {
+    "M": "#c:ingots/iron",
+    "C": "lidar:corrupt_component_2",
+    "S": "#c:dyes"
+  },
+  "result": {
+    "id": "lidar:perception_card_2"
+  }
+}

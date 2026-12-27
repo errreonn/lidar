@@ -1,27 +1,21 @@
-plugins {
-    id 'java'
-    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
-}
-version = '1.0.0'
-group = 'com.lidarhorror'
-base { archivesName = 'LiDAR_x180n4' }
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-minecraft { mappings channel: 'official', version: '1.20.1' }
-dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }
+plugins { id 'net.neoforged.moddev' version '2.0.147' }
+base { archivesName = 'lidar-neoforge' }
+version = '2.0.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 sourceSets {
-    core {
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    core { compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath }
+}
+neoForge {
+    version = '26.2.0.75'
+    addModdingDependenciesTo(sourceSets.core)
+    mods {
+        lidar { sourceSet sourceSets.main }
+        lidarcore { sourceSet sourceSets.core }
     }
 }
-tasks.register('coreJar', Jar) {
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+def coreJar = tasks.register('coreJar', Jar) {
     from sourceSets.core.output
     archiveBaseName = 'lidarcore-server'
 }
-reobf { coreJar {} }
-tasks.named('assemble') { dependsOn 'coreJar' }
-coreJar.finalizedBy 'reobfCoreJar'
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.compilerArgs += ['-Xmaxerrs', '2000']
-}
-jar.finalizedBy 'reobfJar'
+tasks.named('assemble') { dependsOn coreJar }

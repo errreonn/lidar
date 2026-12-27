@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MCM"
+  ],
+  "key": {
+    "M": "#minecraft:logs",
+    "C": "minecraft:glass"
+  },
+  "result": {
+    "id": "lidar:corrupt_component_1"
+  }
+}

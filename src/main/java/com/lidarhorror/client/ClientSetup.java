@@ -51,7 +51,7 @@ public class ClientSetup {
 
    @SubscribeEvent
    public static void setup(FMLClientSetupEvent event) {
-      event.enqueueWork(() -> MenuScreens.m_96206_((MenuType)ModMenus.SCANNER.get(), ScannerScreen::new));
+      event.enqueueWork(() -> MenuScreens.register((MenuType)ModMenus.SCANNER.get(), ScannerScreen::new));
    }
 
    @SubscribeEvent
@@ -80,40 +80,40 @@ public class ClientSetup {
    @SubscribeEvent
    public static void registerShaders(RegisterShadersEvent event) throws IOException {
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "point_screen"), DefaultVertexFormat.f_85814_), PointScreens::setShader
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "point_screen"), DefaultVertexFormat.POSITION), PointScreens::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "world_imprint"), DefaultVertexFormat.f_85817_),
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "world_imprint"), DefaultVertexFormat.POSITION_TEX),
          WorldImprints::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_area"), DefaultVertexFormat.f_85814_),
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_area"), DefaultVertexFormat.POSITION),
          SurfaceAreaCapture::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_scene"), DefaultVertexFormat.f_85818_), SphereCapture::setShader
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_scene"), DefaultVertexFormat.POSITION_COLOR_TEX), SphereCapture::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_sample"), DefaultVertexFormat.f_85814_),
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_sample"), DefaultVertexFormat.POSITION),
          SurfaceSampler::setSphereShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "anomaly_surface"), DefaultVertexFormat.f_85814_),
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "anomaly_surface"), DefaultVertexFormat.POSITION),
          AnomalySurfaceCapture::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "entity_mask"), DefaultVertexFormat.f_85818_),
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "entity_mask"), DefaultVertexFormat.POSITION_COLOR_TEX),
          EntityMaskCapture::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "points"), DefaultVertexFormat.f_85815_), LidarRenderer::setShader
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "points"), DefaultVertexFormat.POSITION_COLOR), LidarRenderer::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "surface_sample"), DefaultVertexFormat.f_85814_),
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "surface_sample"), DefaultVertexFormat.POSITION),
          SurfaceSampler::setShader
       );
       event.registerShader(
-         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "vhs"), DefaultVertexFormat.f_85814_), VhsPostProcessor::setShader
+         new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "vhs"), DefaultVertexFormat.POSITION), VhsPostProcessor::setShader
       );
    }
 }

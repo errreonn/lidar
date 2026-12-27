@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 public class MemoryEchoes {
    public static MemoryEchoes.Result emit(PointMemory memory, Manifestation form, Vec3 player, int copies) {
       int historySize = memory.size();
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (historySize != 0 && level != null) {
          boolean reference = LidarClient.INSTANCE.upgrades().perception() == 3 && AnomalyFaceColors.available();
          AnomalyGeometry.Mesh mesh = AnomalyGeometry.build(form.form(), form.meshHeight(), form.seed(), 0.0F, reference);
@@ -38,8 +38,8 @@ public class MemoryEchoes {
             if (copies > 1) {
                double angle = copy * 2.39996323 + random.nextDouble() * 0.4;
                double radius = 4 + copy % 5 * 3;
-               targetX = player.f_82479_ + Math.cos(angle) * radius;
-               targetZ = player.f_82481_ + Math.sin(angle) * radius;
+               targetX = player.x + Math.cos(angle) * radius;
+               targetZ = player.z + Math.sin(angle) * radius;
             }
 
             AnomalyPlacement.Spot spot = null;
@@ -51,27 +51,27 @@ public class MemoryEchoes {
                if ((memory.color(slot) & 0xFF) != 0 && memory.source(slot) == 0) {
                   double x = memory.x(slot);
                   double z = memory.z(slot);
-                  double dy = Math.abs(memory.y(slot) - player.f_82480_);
-                  double distance = (x - player.f_82479_) * (x - player.f_82479_) + (z - player.f_82481_) * (z - player.f_82481_);
+                  double dy = Math.abs(memory.y(slot) - player.y);
+                  double distance = (x - player.x) * (x - player.x) + (z - player.z) * (z - player.z);
                   if (!(distance < 9.0) && !(distance > 1024.0) && !(dy > 8.0)) {
                      double score = (x - targetX) * (x - targetX) + (z - targetZ) * (z - targetZ) + index * 6.0 / historySize;
                      if (!(score >= best)) {
                         Vec3 recorded = new Vec3(x, memory.y(slot), z);
-                        MemoryEchoes.FloorKey key = new MemoryEchoes.FloorKey(BlockPos.m_274446_(recorded), recorded.f_82480_);
+                        MemoryEchoes.FloorKey key = new MemoryEchoes.FloorKey(BlockPos.containing(recorded), recorded.y);
                         AnomalyPlacement.Spot candidate = floors.computeIfAbsent(key, ignored -> Optional.ofNullable(EchoPlacement.find(level, recorded)))
                            .orElse(null);
                         if (candidate != null) {
                            boolean occupied = false;
 
                            for (Vec3 prior : anchors) {
-                              if (prior.m_82557_(candidate.feet()) < 1.5) {
+                              if (prior.distanceToSqr(candidate.feet()) < 1.5) {
                                  occupied = true;
                                  break;
                               }
                            }
 
                            if (!occupied) {
-                              score += Math.abs(candidate.feet().f_82480_ - recorded.f_82480_) * 0.5;
+                              score += Math.abs(candidate.feet().y - recorded.y) * 0.5;
                               if (score < best) {
                                  best = score;
                                  spot = candidate;
@@ -92,9 +92,9 @@ public class MemoryEchoes {
                Manifestation placed = new Manifestation(
                   form.id(),
                   form.form(),
-                  anchor.f_82479_,
-                  anchor.f_82480_,
-                  anchor.f_82481_,
+                  anchor.x,
+                  anchor.y,
+                  anchor.z,
                   (float)Math.toDegrees(yaw),
                   form.form().fullBody() ? spot.height() : form.height(),
                   form.durationTicks(),
@@ -111,9 +111,9 @@ public class MemoryEchoes {
                   if (!form.form().fullBody() || !(y < 0.0) && !(y > placed.height())) {
                      int color = reference ? AnomalyFaceColors.sample(mesh.face(), p, -16776961) : -16776961;
                      memory.addTagged(
-                        anchor.f_82479_ + cos * p.x() - sin * p.z(),
-                        anchor.f_82480_ + y,
-                        anchor.f_82481_ + sin * p.x() + cos * p.z(),
+                        anchor.x + cos * p.x() - sin * p.z(),
+                        anchor.y + y,
+                        anchor.z + sin * p.x() + cos * p.z(),
                         color,
                         memory.shutterSeconds(),
                         form.id()

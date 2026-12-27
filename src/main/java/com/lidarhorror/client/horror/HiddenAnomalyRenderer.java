@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 public class HiddenAnomalyRenderer extends EntityRenderer<AnomalyEntity> {
    public HiddenAnomalyRenderer(Context context) {
       super(context);
-      this.f_114477_ = 0.0F;
+      this.shadowRadius = 0.0F;
    }
 
    public boolean shouldRender(AnomalyEntity entity, Frustum frustum, double x, double y, double z) {

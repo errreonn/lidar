@@ -32,12 +32,12 @@ public class ModAudio {
    private static boolean sourceAccessFailed;
 
    public static boolean owns(SoundInstance sound) {
-      return sound.m_7904_().m_135827_().equals("lidar") || ActionSounds.isReplay(sound);
+      return sound.getLocation().getNamespace().equals("lidar") || ActionSounds.isReplay(sound);
    }
 
    public static String effectPath(SoundInstance sound) {
-      String path = sound.m_7904_().m_135815_();
-      if (sound.m_7904_().m_135827_().equals("lidar") && path.startsWith("block_")) {
+      String path = sound.getLocation().getPath();
+      if (sound.getLocation().getNamespace().equals("lidar") && path.startsWith("block_")) {
          int split = path.lastIndexOf(95);
          if (split > 6) {
             String key = path.substring(6, split) + "." + path.substring(split + 1);
@@ -55,15 +55,15 @@ public class ModAudio {
    }
 
    public static float baseline(SoundInstance sound) {
-      float category = sound.m_8070_() == SoundSource.MASTER ? 1.0F : Minecraft.m_91087_().f_91066_.m_92147_(sound.m_8070_());
-      return Mth.m_14036_(sound.m_7769_() * category, 0.0F, 1.0F);
+      float category = sound.getSource() == SoundSource.MASTER ? 1.0F : Minecraft.getInstance().options.getSoundSourceVolume(sound.getSource());
+      return Mth.clamp(sound.getVolume() * category, 0.0F, 1.0F);
    }
 
    private static void start(SoundInstance sound, Channel channel) {
       boolean owned = owns(sound);
       configure(channel, owned);
       if (owned) {
-         channel.m_83666_(volume(sound, baseline(sound)));
+         channel.setVolume(volume(sound, baseline(sound)));
       }
    }
 

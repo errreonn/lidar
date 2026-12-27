@@ -32,62 +32,62 @@ public class TemporaryObstructions extends SavedData {
    private final ArrayList<TemporaryObstructions.Entry> entries = new ArrayList<>();
 
    public static TemporaryObstructions get(ServerLevel level) {
-      return (TemporaryObstructions)level.m_8895_().m_164861_(TemporaryObstructions::load, TemporaryObstructions::new, "lidar_obstructions");
+      return (TemporaryObstructions)level.getDataStorage().computeIfAbsent(TemporaryObstructions::load, TemporaryObstructions::new, "lidar_obstructions");
    }
 
    public static TemporaryObstructions load(CompoundTag tag) {
       TemporaryObstructions journal = new TemporaryObstructions();
 
-      for (Tag raw : tag.m_128437_("Changes", 10)) {
+      for (Tag raw : tag.getList("Changes", 10)) {
          CompoundTag item = (CompoundTag)raw;
-         if (item.m_128403_("Owner")) {
-            journal.entries.add(new TemporaryObstructions.Entry(BlockPos.m_122022_(item.m_128454_("Pos")), item.m_128454_("Until"), item.m_128342_("Owner")));
+         if (item.hasUUID("Owner")) {
+            journal.entries.add(new TemporaryObstructions.Entry(BlockPos.of(item.getLong("Pos")), item.getLong("Until"), item.getUUID("Owner")));
          }
       }
 
       return journal;
    }
 
-   public CompoundTag m_7176_(CompoundTag tag) {
+   public CompoundTag save(CompoundTag tag) {
       ListTag list = new ListTag();
 
       for (TemporaryObstructions.Entry entry : this.entries) {
          CompoundTag item = new CompoundTag();
-         item.m_128356_("Pos", entry.pos.m_121878_());
-         item.m_128356_("Until", entry.expires);
-         item.m_128362_("Owner", entry.owner);
+         item.putLong("Pos", entry.pos.asLong());
+         item.putLong("Until", entry.expires);
+         item.putUUID("Owner", entry.owner);
          list.add(item);
       }
 
-      tag.m_128365_("Changes", list);
+      tag.put("Changes", list);
       return tag;
    }
 
    public boolean place(ServerPlayer player, BlockPos pos, int ticks) {
-      ServerLevel level = player.m_284548_();
+      ServerLevel level = player.serverLevel();
       if ((Boolean)HorrorConfig.WORLD_INTERFERENCE.get()
-         && level.m_46469_().m_46207_(GameRules.f_46132_)
+         && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
          && this.entries.size() < 64
-         && level.m_46805_(pos)
-         && level.m_8055_(pos).m_60795_()
-         && level.m_6425_(pos).m_76178_()
-         && level.m_7966_(player, pos)
-         && level.m_45976_(LivingEntity.class, new AABB(pos).m_82400_(0.15)).isEmpty()) {
-         BlockSnapshot snapshot = BlockSnapshot.create(level.m_46472_(), level, pos);
+         && level.hasChunkAt(pos)
+         && level.getBlockState(pos).isAir()
+         && level.getFluidState(pos).isEmpty()
+         && level.mayInteract(player, pos)
+         && level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(0.15)).isEmpty()) {
+         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
          TemporaryObstructions.Entry record = new TemporaryObstructions.Entry(
-            pos.m_7949_(), level.m_46467_() + Math.max(20, Math.min(200, ticks)), player.m_20148_()
+            pos.immutable(), level.getGameTime() + Math.max(20, Math.min(200, ticks)), player.getUUID()
          );
          this.entries.add(record);
-         this.m_77762_();
-         level.m_8895_().m_78151_();
-         level.m_46597_(pos, ((Block)ModAnomalies.RESIDUE.get()).m_49966_());
+         this.setDirty();
+         level.getDataStorage().save();
+         level.setBlockAndUpdate(pos, ((Block)ModAnomalies.RESIDUE.get()).defaultBlockState());
          if (ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
-            if (level.m_8055_(pos).m_60713_((Block)ModAnomalies.RESIDUE.get())) {
-               level.m_46597_(pos, Blocks.f_50016_.m_49966_());
+            if (level.getBlockState(pos).is((Block)ModAnomalies.RESIDUE.get())) {
+               level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             }
 
             this.entries.remove(record);
-            this.m_77762_();
+            this.setDirty();
             return false;
          } else {
             return true;
@@ -103,14 +103,14 @@ public class TemporaryObstructions extends SavedData {
 
       while (iterator.hasNext()) {
          TemporaryObstructions.Entry entry = iterator.next();
-         if ((owner == null || owner.equals(entry.owner)) && (all || entry.expires <= level.m_46467_()) && level.m_46805_(entry.pos)) {
-            if (level.m_8055_(entry.pos).m_60713_((Block)ModAnomalies.RESIDUE.get())) {
-               level.m_46597_(entry.pos, Blocks.f_50016_.m_49966_());
+         if ((owner == null || owner.equals(entry.owner)) && (all || entry.expires <= level.getGameTime()) && level.hasChunkAt(entry.pos)) {
+            if (level.getBlockState(entry.pos).is((Block)ModAnomalies.RESIDUE.get())) {
+               level.setBlockAndUpdate(entry.pos, Blocks.AIR.defaultBlockState());
                restored++;
             }
 
             iterator.remove();
-            this.m_77762_();
+            this.setDirty();
          }
       }
 
@@ -123,14 +123,14 @@ public class TemporaryObstructions extends SavedData {
 
    @SubscribeEvent
    public static void tick(LevelTickEvent event) {
-      if (event.phase == Phase.END && event.level instanceof ServerLevel level && level.m_46467_() % 20L == 0L) {
+      if (event.phase == Phase.END && event.level instanceof ServerLevel level && level.getGameTime() % 20L == 0L) {
          get(level).restore(level, null, false);
       }
    }
 
    @SubscribeEvent
    public static void stop(ServerStoppingEvent event) {
-      for (ServerLevel level : event.getServer().m_129785_()) {
+      for (ServerLevel level : event.getServer().getAllLevels()) {
          get(level).restore(level, null, true);
       }
    }

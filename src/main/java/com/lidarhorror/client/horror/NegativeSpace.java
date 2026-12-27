@@ -81,9 +81,9 @@ public class NegativeSpace {
    public static void hit(int source, Vec3 ignored, double x, double y, double z) {
       NegativeSpace.VoidScan scan = ACTIVE.get(source);
       if (capturing(source) && scan.ready()) {
-         double dx = x - scan.eye.f_82479_;
-         double dy = y - scan.eye.f_82480_;
-         double dz = z - scan.eye.f_82481_;
+         double dx = x - scan.eye.x;
+         double dy = y - scan.eye.y;
+         double dz = z - scan.eye.z;
          double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
          if (!(d < 0.04)) {
             int col = column(dx, dz);
@@ -99,9 +99,9 @@ public class NegativeSpace {
                         ArrayList<SurfaceCells.Cell> cells = (ArrayList<SurfaceCells.Cell>)scan.rays.get(key);
                         if (cells != null) {
                            for (SurfaceCells.Cell cell : cells) {
-                              double a = cell.centerX() - scan.eye.f_82479_;
-                              double b = cell.centerY() - scan.eye.f_82480_;
-                              double c = cell.centerZ() - scan.eye.f_82481_;
+                              double a = cell.centerX() - scan.eye.x;
+                              double b = cell.centerY() - scan.eye.y;
+                              double c = cell.centerZ() - scan.eye.z;
                               if (a * a + b * b + c * c > (d + 0.02) * (d + 0.02)) {
                                  scan.eraser.contact(cell);
                               }
@@ -160,7 +160,7 @@ public class NegativeSpace {
    }
 
    private static boolean rayBox(Vec3 eye, double x, double y, double z, AABB box) {
-      return box.m_82371_(eye, new Vec3(x, y, z)).isPresent() || box.m_82390_(eye);
+      return box.clip(eye, new Vec3(x, y, z)).isPresent() || box.contains(eye);
    }
 
    private static final class VoidScan {
@@ -184,10 +184,10 @@ public class NegativeSpace {
       }
 
       void start() {
-         this.eye = Minecraft.m_91087_().f_91074_.m_146892_();
+         this.eye = Minecraft.getInstance().player.getEyePosition();
          this.epoch = LidarClient.INSTANCE.epoch();
          this.candidates = this.memory.surfaces().current().toArray(SurfaceCells.Cell[]::new);
-         this.eraser = new SurfaceEraser(this.memory, this.eye.f_82479_, this.eye.f_82480_, this.eye.f_82481_, LidarClient.INSTANCE.range());
+         this.eraser = new SurfaceEraser(this.memory, this.eye.x, this.eye.y, this.eye.z, LidarClient.INSTANCE.range());
          this.loss = new MemoryLoss(this.memory, this.eraser.liveMask());
          this.eraser.onErased(this.loss::add);
       }
@@ -207,8 +207,8 @@ public class NegativeSpace {
                double x = cell.centerX();
                double y = cell.centerY();
                double z = cell.centerZ();
-               if (NegativeSpace.rayBox(this.eye, x, y, z, this.box.m_82400_(0.16))) {
-                  int center = NegativeSpace.column(x - this.eye.f_82479_, z - this.eye.f_82481_);
+               if (NegativeSpace.rayBox(this.eye, x, y, z, this.box.inflate(0.16))) {
+                  int center = NegativeSpace.column(x - this.eye.x, z - this.eye.z);
                   int minCol = 1024;
                   int maxCol = -1024;
                   int minRow = 512;
@@ -217,9 +217,9 @@ public class NegativeSpace {
                   for (int a : new int[]{-1, 1}) {
                      for (int b : new int[]{-1, 1}) {
                         for (int c : new int[]{-1, 1}) {
-                           double dx = x + a * 0.08 - this.eye.f_82479_;
-                           double dy = y + b * 0.08 - this.eye.f_82480_;
-                           double dz = z + c * 0.08 - this.eye.f_82481_;
+                           double dx = x + a * 0.08 - this.eye.x;
+                           double dy = y + b * 0.08 - this.eye.y;
+                           double dz = z + c * 0.08 - this.eye.z;
                            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
                            if (!(d < 0.1)) {
                               int col = NegativeSpace.column(dx, dz);

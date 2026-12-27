@@ -22,23 +22,23 @@ public class ScannerMenu extends AbstractContainerMenu {
    private final ItemStackHandler cards;
 
    public ScannerMenu(int id, Inventory inventory, FriendlyByteBuf data) {
-      this(id, inventory, data.m_130242_());
+      this(id, inventory, data.readVarInt());
    }
 
    public ScannerMenu(int id, Inventory inventory, int scannerSlot) {
       super((MenuType)ModMenus.SCANNER.get(), id);
-      if (scannerSlot >= 0 && scannerSlot < inventory.m_6643_()) {
+      if (scannerSlot >= 0 && scannerSlot < inventory.getContainerSize()) {
          this.inventory = inventory;
          this.scannerSlot = scannerSlot;
-         this.scanner = inventory.m_8020_(scannerSlot);
-         this.cards = ScannerUpgrades.inventory(this.scanner, inventory::m_6596_);
+         this.scanner = inventory.getItem(scannerSlot);
+         this.cards = ScannerUpgrades.inventory(this.scanner, inventory::setChanged);
 
          for (final int i = 0; i < 15; i++) {
             int x = i < 12 ? 137 + i % 3 * 26 : 282;
             int y = i < 12 ? 42 + i / 3 * 26 : 48 + (i - 12) * 28;
-            this.m_38897_(new SlotItemHandler(this.cards, i, x, y) {
-               public boolean m_8010_(Player player) {
-                  return ScannerUpgrades.canRemove(ScannerMenu.this.cards, i) && super.m_8010_(player);
+            this.addSlot(new SlotItemHandler(this.cards, i, x, y) {
+               public boolean mayPickup(Player player) {
+                  return ScannerUpgrades.canRemove(ScannerMenu.this.cards, i) && super.mayPickup(player);
                }
             });
          }
@@ -58,76 +58,76 @@ public class ScannerMenu extends AbstractContainerMenu {
    }
 
    private void addPlayerSlot(int index, int x, int y) {
-      this.m_38897_(new Slot(this.inventory, index, x, y) {
-         public boolean m_8010_(Player player) {
-            return this.f_40219_ != ScannerMenu.this.scannerSlot && super.m_8010_(player);
+      this.addSlot(new Slot(this.inventory, index, x, y) {
+         public boolean mayPickup(Player player) {
+            return this.index != ScannerMenu.this.scannerSlot && super.mayPickup(player);
          }
 
-         public boolean m_5857_(ItemStack stack) {
-            return this.f_40219_ != ScannerMenu.this.scannerSlot && super.m_5857_(stack);
+         public boolean mayPlace(ItemStack stack) {
+            return this.index != ScannerMenu.this.scannerSlot && super.mayPlace(stack);
          }
       });
    }
 
-   public boolean m_6875_(Player player) {
-      return player.m_9236_().f_46443_
+   public boolean stillValid(Player player) {
+      return player.level().isClientSide
          ? true
-         : player.m_6084_() && this.inventory.m_8020_(this.scannerSlot) == this.scanner && this.scanner.m_41720_() instanceof ScannerItem;
+         : player.isAlive() && this.inventory.getItem(this.scannerSlot) == this.scanner && this.scanner.getItem() instanceof ScannerItem;
    }
 
-   public void m_150399_(int slot, int button, ClickType type, Player player) {
-      if (this.m_6875_(player)) {
+   public void clicked(int slot, int button, ClickType type, Player player) {
+      if (this.stillValid(player)) {
          if (type != ClickType.SWAP || button != this.scannerSlot) {
-            if (slot >= 0 && slot < this.f_38839_.size()) {
-               Slot target = (Slot)this.f_38839_.get(slot);
-               if (target.f_40218_ == this.inventory && target.m_150661_() == this.scannerSlot) {
+            if (slot >= 0 && slot < this.slots.size()) {
+               Slot target = (Slot)this.slots.get(slot);
+               if (target.container == this.inventory && target.getContainerSlot() == this.scannerSlot) {
                   return;
                }
             }
 
-            super.m_150399_(slot, button, type, player);
+            super.clicked(slot, button, type, player);
          }
       }
    }
 
-   public ItemStack m_7648_(Player player, int index) {
-      if (this.m_6875_(player) && index >= 0 && index < this.f_38839_.size()) {
-         Slot slot = (Slot)this.f_38839_.get(index);
-         if (slot.m_6657_() && slot.m_8010_(player)) {
-            ItemStack stack = slot.m_7993_();
-            ItemStack original = stack.m_41777_();
+   public ItemStack quickMoveStack(Player player, int index) {
+      if (this.stillValid(player) && index >= 0 && index < this.slots.size()) {
+         Slot slot = (Slot)this.slots.get(index);
+         if (slot.hasItem() && slot.mayPickup(player)) {
+            ItemStack stack = slot.getItem();
+            ItemStack original = stack.copy();
             if (index < 15) {
-               if (!this.m_38903_(stack, 15, this.f_38839_.size(), true)) {
-                  return ItemStack.f_41583_;
+               if (!this.moveItemStackTo(stack, 15, this.slots.size(), true)) {
+                  return ItemStack.EMPTY;
                }
             } else {
                if (ScannerUpgrades.slotFor(stack) < 0) {
-                  return ItemStack.f_41583_;
+                  return ItemStack.EMPTY;
                }
 
                int target = ScannerUpgrades.slotFor(stack);
-               if (!this.m_38903_(stack, target, target + 1, false)) {
-                  return ItemStack.f_41583_;
+               if (!this.moveItemStackTo(stack, target, target + 1, false)) {
+                  return ItemStack.EMPTY;
                }
             }
 
-            if (stack.m_41619_()) {
-               slot.m_5852_(ItemStack.f_41583_);
+            if (stack.isEmpty()) {
+               slot.set(ItemStack.EMPTY);
             } else {
-               slot.m_6654_();
+               slot.setChanged();
             }
 
-            if (stack.m_41613_() == original.m_41613_()) {
-               return ItemStack.f_41583_;
+            if (stack.getCount() == original.getCount()) {
+               return ItemStack.EMPTY;
             } else {
-               slot.m_142406_(player, stack);
+               slot.onTake(player, stack);
                return original;
             }
          } else {
-            return ItemStack.f_41583_;
+            return ItemStack.EMPTY;
          }
       } else {
-         return ItemStack.f_41583_;
+         return ItemStack.EMPTY;
       }
    }
 
@@ -135,7 +135,7 @@ public class ScannerMenu extends AbstractContainerMenu {
       int[] tiers = new int[4];
 
       for (int i = 0; i < 12; i++) {
-         if (this.cards.getStackInSlot(i).m_41720_() instanceof UpgradeCardItem card) {
+         if (this.cards.getStackInSlot(i).getItem() instanceof UpgradeCardItem card) {
             tiers[i / 3] = Math.max(tiers[i / 3], card.tier());
          }
       }
@@ -145,9 +145,9 @@ public class ScannerMenu extends AbstractContainerMenu {
          tiers[1],
          tiers[2],
          tiers[3],
-         !this.cards.getStackInSlot(12).m_41619_(),
-         !this.cards.getStackInSlot(13).m_41619_(),
-         !this.cards.getStackInSlot(14).m_41619_()
+         !this.cards.getStackInSlot(12).isEmpty(),
+         !this.cards.getStackInSlot(13).isEmpty(),
+         !this.cards.getStackInSlot(14).isEmpty()
       );
    }
 

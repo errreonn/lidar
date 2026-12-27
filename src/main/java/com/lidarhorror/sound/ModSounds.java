@@ -60,7 +60,7 @@ public class ModSounds {
    }
 
    private static RegistryObject<SoundEvent> sound(String name) {
-      return SOUNDS.register(name, () -> SoundEvent.m_262824_(new ResourceLocation("lidar", name)));
+      return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation("lidar", name)));
    }
 
    static {

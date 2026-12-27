@@ -23,9 +23,9 @@ public class VhsControls {
       }
 
       LidarConfig.CLIENT_SPEC.save();
-      LocalPlayer player = Minecraft.m_91087_().f_91074_;
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player != null) {
-         player.m_5661_(Component.m_237110_("message.lidar.vhs", new Object[]{Component.m_237115_("vhs.lidar." + label)}), true);
+         player.displayClientMessage(Component.translatable("message.lidar.vhs", new Object[]{Component.translatable("vhs.lidar." + label)}), true);
       }
    }
 }

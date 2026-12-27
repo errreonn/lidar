@@ -8,20 +8,20 @@ public class DirectorPersistence {
 
    public static TensionState load(ServerPlayer player, TensionState.Tuning tuning) {
       TensionState result = new TensionState(
-         player.m_20148_().getMostSignificantBits() ^ player.m_20148_().getLeastSignificantBits() ^ player.m_284548_().m_7328_(), tuning
+         player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits() ^ player.serverLevel().getSeed(), tuning
       );
-      CompoundTag saved = player.getPersistentData().m_128469_("PlayerPersisted").m_128469_("lidar.presence");
-      if (saved.m_128441_("Seconds")) {
+      CompoundTag saved = player.getPersistentData().getCompound("PlayerPersisted").getCompound("lidar.presence");
+      if (saved.contains("Seconds")) {
          result.restore(
-            saved.m_128454_("Seconds"),
-            saved.m_128454_("JoinedAt"),
-            saved.m_128454_("Next"),
-            saved.m_128454_("IntenseUntil"),
-            saved.m_128451_("JoinAt"),
-            saved.m_128451_("Events"),
-            saved.m_128459_("Tension"),
-            saved.m_128467_("LastEvents"),
-            saved.m_128465_("Recent")
+            saved.getLong("Seconds"),
+            saved.getLong("JoinedAt"),
+            saved.getLong("Next"),
+            saved.getLong("IntenseUntil"),
+            saved.getInt("JoinAt"),
+            saved.getInt("Events"),
+            saved.getDouble("Tension"),
+            saved.getLongArray("LastEvents"),
+            saved.getIntArray("Recent")
          );
       }
 
@@ -30,17 +30,17 @@ public class DirectorPersistence {
 
    public static void save(ServerPlayer player, TensionState state) {
       CompoundTag tag = new CompoundTag();
-      tag.m_128356_("Seconds", state.seconds());
-      tag.m_128356_("JoinedAt", state.joinedAt());
-      tag.m_128356_("Next", state.nextDecision());
-      tag.m_128356_("IntenseUntil", state.intenseUntil());
-      tag.m_128405_("JoinAt", state.joinAt());
-      tag.m_128405_("Events", state.events());
-      tag.m_128347_("Tension", state.tension());
-      tag.m_128388_("LastEvents", state.lastEvents());
-      tag.m_128385_("Recent", state.recent());
-      CompoundTag persisted = player.getPersistentData().m_128469_("PlayerPersisted");
-      persisted.m_128365_("lidar.presence", tag);
-      player.getPersistentData().m_128365_("PlayerPersisted", persisted);
+      tag.putLong("Seconds", state.seconds());
+      tag.putLong("JoinedAt", state.joinedAt());
+      tag.putLong("Next", state.nextDecision());
+      tag.putLong("IntenseUntil", state.intenseUntil());
+      tag.putInt("JoinAt", state.joinAt());
+      tag.putInt("Events", state.events());
+      tag.putDouble("Tension", state.tension());
+      tag.putLongArray("LastEvents", state.lastEvents());
+      tag.putIntArray("Recent", state.recent());
+      CompoundTag persisted = player.getPersistentData().getCompound("PlayerPersisted");
+      persisted.put("lidar.presence", tag);
+      player.getPersistentData().put("PlayerPersisted", persisted);
    }
 }

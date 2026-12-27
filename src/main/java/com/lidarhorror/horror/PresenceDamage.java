@@ -8,9 +8,9 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 
 public class PresenceDamage {
-   public static final ResourceKey<DamageType> ATTACK = ResourceKey.m_135785_(Registries.f_268580_, new ResourceLocation("lidar", "presence_attack"));
+   public static final ResourceKey<DamageType> ATTACK = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("lidar", "presence_attack"));
 
    public static DamageSource attack(Entity attacker) {
-      return new DamageSource(attacker.m_9236_().m_9598_().m_175515_(Registries.f_268580_).m_246971_(ATTACK), attacker);
+      return new DamageSource(attacker.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ATTACK), attacker);
    }
 }

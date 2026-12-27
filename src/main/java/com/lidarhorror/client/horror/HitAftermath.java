@@ -82,23 +82,23 @@ public class HitAftermath {
    }
 
    private static long now() {
-      ClientLevel l = Minecraft.m_91087_().f_91073_;
-      return l == null ? 0L : l.m_46467_();
+      ClientLevel l = Minecraft.getInstance().level;
+      return l == null ? 0L : l.getGameTime();
    }
 
    public static void receive(HorrorMessage message) {
       if (message.kind() == 0) {
          clear(true);
       } else {
-         Minecraft mc = Minecraft.m_91087_();
-         if (LidarClient.INSTANCE.isActive() && mc.f_91074_ != null && mc.f_91074_.m_6084_() && !StoryClient.won) {
+         Minecraft mc = Minecraft.getInstance();
+         if (LidarClient.INSTANCE.isActive() && mc.player != null && mc.player.isAlive() && !StoryClient.won) {
             HitAftereffect effect = HitAftereffect.byCode(message.kind());
             if (effect != null) {
-               if (level != mc.f_91073_ || memory != LidarClient.INSTANCE.memory() || memory.generation() != generation) {
+               if (level != mc.level || memory != LidarClient.INSTANCE.memory() || memory.generation() != generation) {
                   reset();
                }
 
-               level = mc.f_91073_;
+               level = mc.level;
                memory = LidarClient.INSTANCE.memory();
                generation = memory.generation();
                lastCode = effect.code;
@@ -131,8 +131,8 @@ public class HitAftermath {
                   finishReverse();
                   reverseSource = message.id();
                   reverseUntil = now() + 200L;
-                  Vec3 eye = mc.f_91074_.m_146892_();
-                  reverse = new SurfaceEraser(memory, eye.f_82479_, eye.f_82480_, eye.f_82481_, LidarClient.INSTANCE.range() + 96.0);
+                  Vec3 eye = mc.player.getEyePosition();
+                  reverse = new SurfaceEraser(memory, eye.x, eye.y, eye.z, LidarClient.INSTANCE.range() + 96.0);
                   PointMemory.Mask mask = reverse.liveMask();
                   MemoryEffects.archiveLoss(memory, reverseSource, mask);
                   reverse.onErased(loss(memory, reverseSource, mask)::add);
@@ -152,7 +152,7 @@ public class HitAftermath {
 
                   if (effect == HitAftereffect.SECOND_BREATH) {
                      breath = new HitAftermath.Breath(message.seed());
-                     mc.m_91106_().m_120367_(breath);
+                     mc.getSoundManager().play(breath);
                   }
 
                   if (effect == HitAftereffect.BRIEF_FAILURE) {
@@ -167,14 +167,14 @@ public class HitAftermath {
    }
 
    public static void tick() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ == level
-         && mc.f_91074_ != null
-         && mc.f_91074_.m_6084_()
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == level
+         && mc.player != null
+         && mc.player.isAlive()
          && !StoryClient.won
          && LidarClient.INSTANCE.isActive()
          && (memory == null || memory.generation() == generation)) {
-         if (!mc.m_91104_()) {
+         if (!mc.isPaused()) {
             if (reverse != null && now() >= reverseUntil) {
                finishReverse();
             }
@@ -204,7 +204,7 @@ public class HitAftermath {
    }
 
    public static void frame() {
-      if (!Minecraft.m_91087_().m_91104_()) {
+      if (!Minecraft.getInstance().isPaused()) {
          long deadline = System.nanoTime() + 2000000L;
          Iterator<SurfaceEraser> it = ERASERS.values().iterator();
 
@@ -220,7 +220,7 @@ public class HitAftermath {
 
          while (it.hasNext()) {
             FlyingVoid job = (FlyingVoid)it.next();
-            job.step(((float)now() + Minecraft.m_91087_().m_91296_()) / 20.0, Math.min(deadline, System.nanoTime() + 750000L));
+            job.step(((float)now() + Minecraft.getInstance().getFrameTime()) / 20.0, Math.min(deadline, System.nanoTime() + 750000L));
             voidRemoved = job.erased();
             if (job.complete()) {
                it.remove();
@@ -281,7 +281,7 @@ public class HitAftermath {
    }
 
    public static float age() {
-      return active == null ? 0.0F : ((float)(now() - active.start) + Minecraft.m_91087_().m_91296_()) / 20.0F;
+      return active == null ? 0.0F : ((float)(now() - active.start) + Minecraft.getInstance().getFrameTime()) / 20.0F;
    }
 
    public static float progress() {
@@ -297,13 +297,13 @@ public class HitAftermath {
    }
 
    public static float shiftX() {
-      LocalPlayer p = Minecraft.m_91087_().f_91074_;
-      return active != null && p != null ? Mth.m_14177_(p.m_146908_() - active.yaw) / 180.0F : 0.0F;
+      LocalPlayer p = Minecraft.getInstance().player;
+      return active != null && p != null ? Mth.wrapDegrees(p.getYRot() - active.yaw) / 180.0F : 0.0F;
    }
 
    public static float shiftY() {
-      LocalPlayer p = Minecraft.m_91087_().f_91074_;
-      return active != null && p != null ? (p.m_146909_() - active.pitch) / 180.0F : 0.0F;
+      LocalPlayer p = Minecraft.getInstance().player;
+      return active != null && p != null ? (p.getXRot() - active.pitch) / 180.0F : 0.0F;
    }
 
    public static boolean powerCut() {
@@ -363,29 +363,29 @@ public class HitAftermath {
    }
 
    public static Vec3 breathPosition() {
-      return breath == null ? null : new Vec3(breath.m_7772_(), breath.m_7780_(), breath.m_7778_());
+      return breath == null ? null : new Vec3(breath.getX(), breath.getY(), breath.getZ());
    }
 
    public static void redirectUniforms(ShaderInstance shader, Vec3 origin) {
       if (!redirecting()) {
-         shader.m_173356_("AimAmount").m_5985_(0.0F);
+         shader.safeGetUniform("AimAmount").set(0.0F);
       } else {
-         Vec3 to = active.attacker.m_82546_(origin);
-         if (to.m_82556_() < 0.01) {
-            to = new Vec3(-active.forward.f_82481_, active.forward.f_82480_, active.forward.f_82479_);
+         Vec3 to = active.attacker.subtract(origin);
+         if (to.lengthSqr() < 0.01) {
+            to = new Vec3(-active.forward.z, active.forward.y, active.forward.x);
          }
 
-         to = to.m_82541_();
+         to = to.normalize();
          float amount = 1.0F - Math.min(1.0F, (float)(now() - active.scanAt) / 120.0F);
-         Vec3 from = Minecraft.m_91087_().f_91074_.m_20154_();
+         Vec3 from = Minecraft.getInstance().player.getLookAngle();
          Quaternionf rotation = new Quaternionf()
             .rotationTo(
-               new Vector3f((float)from.f_82479_, (float)from.f_82480_, (float)from.f_82481_),
-               new Vector3f((float)to.f_82479_, (float)to.f_82480_, (float)to.f_82481_)
+               new Vector3f((float)from.x, (float)from.y, (float)from.z),
+               new Vector3f((float)to.x, (float)to.y, (float)to.z)
             );
-         shader.m_173356_("AimRotation").m_5679_(new Matrix4f().rotation(new Quaternionf().slerp(rotation, amount)));
-         shader.m_173356_("AimTarget").m_5889_((float)to.f_82479_, (float)to.f_82480_, (float)to.f_82481_);
-         shader.m_173356_("AimAmount").m_5985_(amount * 0.9F);
+         shader.safeGetUniform("AimRotation").set(new Matrix4f().rotation(new Quaternionf().slerp(rotation, amount)));
+         shader.safeGetUniform("AimTarget").set((float)to.x, (float)to.y, (float)to.z);
+         shader.safeGetUniform("AimAmount").set(amount * 0.9F);
       }
    }
 
@@ -399,26 +399,26 @@ public class HitAftermath {
             active.mesh = AnomalyGeometry.build(ManifestationForm.FIGURE, 4.65, active.seed, 0.0F, false);
          }
 
-         Vec3 f = active.forward.m_82542_(1.0, 0.0, 1.0).m_82541_();
-         if (f.m_82556_() < 0.1) {
+         Vec3 f = active.forward.multiply(1.0, 0.0, 1.0).normalize();
+         if (f.lengthSqr() < 0.1) {
             f = new Vec3(0.0, 0.0, 1.0);
          }
 
-         Vec3 right = new Vec3(-f.f_82481_, 0.0, f.f_82479_);
+         Vec3 right = new Vec3(-f.z, 0.0, f.x);
          ArrayList<HitAftermath.ScanMesh> result = new ArrayList<>();
          float progress = (float)LidarClient.INSTANCE.sweepProgress();
 
          for (int i = 0; i < 3; i++) {
             if (progress >= i * 0.26) {
                Vec3 at = active.eye
-                  .m_82520_(0.0, -Minecraft.m_91087_().f_91074_.m_20192_(), 0.0)
-                  .m_82549_(f.m_82490_(6.5 - i * 1.5))
-                  .m_82549_(right.m_82490_((i - 1) * 0.8));
-               float fit = AnomalyPlacement.fitHeight(Minecraft.m_91087_().f_91073_, at, 4.65);
+                  .add(0.0, -Minecraft.getInstance().player.getEyeHeight(), 0.0)
+                  .add(f.scale(6.5 - i * 1.5))
+                  .add(right.scale((i - 1) * 0.8));
+               float fit = AnomalyPlacement.fitHeight(Minecraft.getInstance().level, at, 4.65);
                if (!(fit <= 0.0F)) {
                   result.add(
                      new HitAftermath.ScanMesh(
-                        active.mesh, at.m_82520_(0.0, fit - 4.65, 0.0), active.yaw + 180.0F, at.f_82480_, at.f_82480_ + fit, active.source
+                        active.mesh, at.add(0.0, fit - 4.65, 0.0), active.yaw + 180.0F, at.y, at.y + fit, active.source
                      )
                   );
                }
@@ -433,8 +433,8 @@ public class HitAftermath {
 
    private static void eraseVolume(HorrorMessage message) {
       LidarClient.INSTANCE.interruptScan();
-      LocalPlayer p = Minecraft.m_91087_().f_91074_;
-      Vec3 anchor = p.m_146892_().m_82549_(p.m_20154_().m_82490_(7.0));
+      LocalPlayer p = Minecraft.getInstance().player;
+      Vec3 anchor = p.getEyePosition().add(p.getLookAngle().scale(7.0));
       Random random = new Random(message.seed());
       double best = Double.POSITIVE_INFINITY;
 
@@ -442,9 +442,9 @@ public class HitAftermath {
          int slot = memory.slotFromOldest(random.nextInt(memory.size()));
          if ((memory.color(slot) & 0xFF) != 0) {
             Vec3 at = new Vec3(memory.x(slot), memory.y(slot), memory.z(slot));
-            double d = at.m_82557_(p.m_146892_());
+            double d = at.distanceToSqr(p.getEyePosition());
             if (!(d > LidarClient.INSTANCE.range() * LidarClient.INSTANCE.range()) && !(d < 4.0)) {
-               double score = at.m_82557_(p.m_146892_().m_82549_(p.m_20154_().m_82490_(7.0)));
+               double score = at.distanceToSqr(p.getEyePosition().add(p.getLookAngle().scale(7.0)));
                if (score < best) {
                   best = score;
                   anchor = at;
@@ -453,7 +453,7 @@ public class HitAftermath {
          }
       }
 
-      lastVoid = new FaultVolume(anchor.f_82479_, anchor.f_82480_, anchor.f_82481_, message.seed());
+      lastVoid = new FaultVolume(anchor.x, anchor.y, anchor.z, message.seed());
       FaultVolume shape = lastVoid;
       MemoryLoss[] tracker = new MemoryLoss[1];
       FlyingVoid job = new FlyingVoid(memory, shape, slot -> tracker[0].add(slot), () -> HitAudio.glitch(HitAftereffect.MEMORY_VOID));
@@ -544,7 +544,7 @@ public class HitAftermath {
       active = null;
       if (breath != null) {
          breath.finish();
-         Minecraft.m_91087_().m_91106_().m_120399_(breath);
+         Minecraft.getInstance().getSoundManager().stop(breath);
          breath = null;
       }
    }
@@ -607,56 +607,56 @@ public class HitAftermath {
       AnomalyGeometry.Mesh mesh;
 
       Active(HorrorMessage m) {
-         LocalPlayer p = Minecraft.m_91087_().f_91074_;
+         LocalPlayer p = Minecraft.getInstance().player;
          this.effect = HitAftereffect.byCode(m.kind());
          this.source = m.id();
          this.seed = m.seed();
          this.start = HitAftermath.now();
          this.strength = m.strength();
-         this.yaw = p.m_146908_();
-         this.pitch = p.m_146909_();
+         this.yaw = p.getYRot();
+         this.pitch = p.getXRot();
          this.attacker = new Vec3(m.x(), m.y(), m.z());
-         this.eye = p.m_146892_();
-         this.forward = p.m_20154_();
+         this.eye = p.getEyePosition();
+         this.forward = p.getLookAngle();
       }
    }
 
    private static final class Breath extends AbstractTickableSoundInstance {
       Breath(long seed) {
-         super((SoundEvent)ModSounds.PRESENCE_BREATH.get(), SoundSource.AMBIENT, RandomSource.m_216335_(seed));
-         this.f_119578_ = true;
-         this.f_119579_ = 0;
-         this.f_119574_ = 0.78F;
-         this.f_119580_ = Attenuation.NONE;
-         Vec3 eye = Minecraft.m_91087_().f_91074_.m_146892_();
-         this.f_119575_ = eye.f_82479_;
-         this.f_119576_ = eye.f_82480_;
-         this.f_119577_ = eye.f_82481_;
-         this.f_119573_ = 0.0F;
+         super((SoundEvent)ModSounds.PRESENCE_BREATH.get(), SoundSource.AMBIENT, RandomSource.create(seed));
+         this.looping = true;
+         this.delay = 0;
+         this.pitch = 0.78F;
+         this.attenuation = Attenuation.NONE;
+         Vec3 eye = Minecraft.getInstance().player.getEyePosition();
+         this.x = eye.x;
+         this.y = eye.y;
+         this.z = eye.z;
+         this.volume = 0.0F;
       }
 
-      public boolean m_7784_() {
+      public boolean canStartSilent() {
          return true;
       }
 
-      public void m_7788_() {
-         Minecraft mc = Minecraft.m_91087_();
-         if (HitAftermath.active != null && HitAftermath.active.effect == HitAftereffect.SECOND_BREATH && mc.f_91074_ != null && mc.f_91074_.m_6084_()) {
-            Vec3 f = mc.f_91074_.m_20154_();
-            Vec3 target = mc.f_91074_.m_146892_().m_82520_(-f.f_82481_ * 0.45 - f.f_82479_ * 0.2, 0.06, f.f_82479_ * 0.45 - f.f_82481_ * 0.2);
+      public void tick() {
+         Minecraft mc = Minecraft.getInstance();
+         if (HitAftermath.active != null && HitAftermath.active.effect == HitAftereffect.SECOND_BREATH && mc.player != null && mc.player.isAlive()) {
+            Vec3 f = mc.player.getLookAngle();
+            Vec3 target = mc.player.getEyePosition().add(-f.z * 0.45 - f.x * 0.2, 0.06, f.x * 0.45 - f.z * 0.2);
             double follow = HitAftermath.now() % 17L < 4L ? 0.12 : 0.35;
-            this.f_119575_ = this.f_119575_ + (target.f_82479_ - this.f_119575_) * follow;
-            this.f_119576_ = this.f_119576_ + (target.f_82480_ - this.f_119576_) * follow;
-            this.f_119577_ = this.f_119577_ + (target.f_82481_ - this.f_119577_) * follow;
+            this.x = this.x + (target.x - this.x) * follow;
+            this.y = this.y + (target.y - this.y) * follow;
+            this.z = this.z + (target.z - this.z) * follow;
             float elapsed = (float)(HitAftermath.now() - HitAftermath.active.start) / 20.0F;
-            this.f_119573_ = PresenceAudio.volume(0.24F) * Math.min(1.0F, elapsed * 3.0F) * Math.min(1.0F, Math.max(0.0F, 6.0F - elapsed) / 2.0F);
+            this.volume = PresenceAudio.volume(0.24F) * Math.min(1.0F, elapsed * 3.0F) * Math.min(1.0F, Math.max(0.0F, 6.0F - elapsed) / 2.0F);
          } else {
-            this.m_119609_();
+            this.stop();
          }
       }
 
       void finish() {
-         this.m_119609_();
+         this.stop();
       }
    }
 

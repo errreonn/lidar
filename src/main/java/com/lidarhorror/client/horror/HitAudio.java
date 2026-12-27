@@ -45,20 +45,20 @@ public class HitAudio {
    }
 
    private static void play(SoundEvent sound) {
-      Minecraft mc = Minecraft.m_91087_();
-      playing.removeIf(s -> !mc.m_91106_().m_120403_(s));
+      Minecraft mc = Minecraft.getInstance();
+      playing.removeIf(s -> !mc.getSoundManager().isActive(s));
       SimpleSoundInstance instance = new SimpleSoundInstance(
-         sound.m_11660_(), SoundSource.PLAYERS, gain(), 1.0F, RandomSource.m_216327_(), false, 0, Attenuation.NONE, 0.0, 0.0, 0.0, true
+         sound.getLocation(), SoundSource.PLAYERS, gain(), 1.0F, RandomSource.create(), false, 0, Attenuation.NONE, 0.0, 0.0, 0.0, true
       );
       playing.add(instance);
-      mc.m_91106_().m_120367_(instance);
+      mc.getSoundManager().play(instance);
    }
 
    public static void clear() {
-      SoundManager manager = Minecraft.m_91087_().m_91106_();
+      SoundManager manager = Minecraft.getInstance().getSoundManager();
 
       for (SoundInstance sound : playing) {
-         manager.m_120399_(sound);
+         manager.stop(sound);
       }
 
       playing.clear();

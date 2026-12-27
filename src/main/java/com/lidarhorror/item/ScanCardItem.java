@@ -15,7 +15,7 @@ public class ScanCardItem extends Item {
    private final ScanFeature feature;
 
    public ScanCardItem(ScanFeature feature) {
-      super(new Properties().m_41487_(1));
+      super(new Properties().stacksTo(1));
       this.feature = feature;
    }
 
@@ -23,7 +23,7 @@ public class ScanCardItem extends Item {
       return this.feature;
    }
 
-   public void m_7373_(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-      tooltip.add(Component.m_237115_("tooltip.lidar." + this.feature.id + "_card").m_130940_(ChatFormatting.GRAY));
+   public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+      tooltip.add(Component.translatable("tooltip.lidar." + this.feature.id + "_card").withStyle(ChatFormatting.GRAY));
    }
 }

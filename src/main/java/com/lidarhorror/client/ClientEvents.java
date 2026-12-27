@@ -58,12 +58,12 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void useScanner(InteractionKeyMappingTriggered event) {
-      LocalPlayer player = Minecraft.m_91087_().f_91074_;
+      LocalPlayer player = Minecraft.getInstance().player;
       if ((event.isUseItem() || event.isAttack())
          && player != null
          && LidarClient.INSTANCE.isActive()
-         && (LidarClient.isScanner(player.m_21205_()) || LidarClient.isScanner(player.m_21206_()))) {
-         if (event.isUseItem() && player.m_6144_()) {
+         && (LidarClient.isScanner(player.getMainHandItem()) || LidarClient.isScanner(player.getOffhandItem()))) {
+         if (event.isUseItem() && player.isShiftKeyDown()) {
             return;
          }
 
@@ -78,19 +78,19 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void mouseButton(Pre event) {
-      if (event.getAction() == 1 && ClientSetup.DEBUG_SCAN.m_90830_(event.getButton())) {
+      if (event.getAction() == 1 && ClientSetup.DEBUG_SCAN.matchesMouse(event.getButton())) {
          DebuggerClient.INSTANCE.request();
       }
 
-      if (event.getAction() == 1 && ClientSetup.SPHERE_SCAN.m_90830_(event.getButton())) {
+      if (event.getAction() == 1 && ClientSetup.SPHERE_SCAN.matchesMouse(event.getButton())) {
          LidarClient.INSTANCE.requestSphereScan();
       }
 
       if (event.getButton() == 1
          && event.getAction() == 1
          && LidarClient.INSTANCE.holdingScanner()
-         && Minecraft.m_91087_().f_91074_ != null
-         && !Minecraft.m_91087_().f_91074_.m_6144_()
+         && Minecraft.getInstance().player != null
+         && !Minecraft.getInstance().player.isShiftKeyDown()
          && !interactiveGhost()) {
          LidarClient.INSTANCE.requestFullScan();
       }
@@ -98,7 +98,7 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void scroll(MouseScrollingEvent event) {
-      if (LidarClient.INSTANCE.isActive() && LidarClient.INSTANCE.holdingScanner() && Minecraft.m_91087_().f_91080_ == null) {
+      if (LidarClient.INSTANCE.isActive() && LidarClient.INSTANCE.holdingScanner() && Minecraft.getInstance().screen == null) {
          LidarClient.INSTANCE.resizeCone(event.getScrollDelta());
          event.setCanceled(true);
       }
@@ -106,25 +106,25 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void keypad(Key event) {
-      if (Minecraft.m_91087_().f_91080_ == null && event.getAction() == 1) {
-         if (ClientSetup.FULL_SCAN.m_90832_(event.getKey(), event.getScanCode())) {
+      if (Minecraft.getInstance().screen == null && event.getAction() == 1) {
+         if (ClientSetup.FULL_SCAN.matches(event.getKey(), event.getScanCode())) {
             LidarClient.INSTANCE.requestFullScan();
          }
 
-         if (ClientSetup.SPHERE_SCAN.m_90832_(event.getKey(), event.getScanCode())) {
+         if (ClientSetup.SPHERE_SCAN.matches(event.getKey(), event.getScanCode())) {
             LidarClient.INSTANCE.requestSphereScan();
          }
 
-         if (ClientSetup.DEBUG_SCAN.m_90832_(event.getKey(), event.getScanCode())) {
+         if (ClientSetup.DEBUG_SCAN.matches(event.getKey(), event.getScanCode())) {
             DebuggerClient.INSTANCE.request();
          }
 
-         if (event.getKey() == 334 && ClientSetup.CONE_UP.m_90864_()) {
-            KeyMapping.m_90835_(ClientSetup.CONE_UP.getKey());
+         if (event.getKey() == 334 && ClientSetup.CONE_UP.isDefault()) {
+            KeyMapping.click(ClientSetup.CONE_UP.getKey());
          }
 
-         if (event.getKey() == 333 && ClientSetup.CONE_DOWN.m_90864_()) {
-            KeyMapping.m_90835_(ClientSetup.CONE_DOWN.getKey());
+         if (event.getKey() == 333 && ClientSetup.CONE_DOWN.isDefault()) {
+            KeyMapping.click(ClientSetup.CONE_DOWN.getKey());
          }
       }
    }
@@ -143,7 +143,7 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void highlight(Block event) {
-      if (LidarClient.INSTANCE.isDark() || Minecraft.m_91087_().f_91073_.m_8055_(event.getTarget().m_82425_()).m_60734_() instanceof GhostBlock) {
+      if (LidarClient.INSTANCE.isDark() || Minecraft.getInstance().level.getBlockState(event.getTarget().getBlockPos()).getBlock() instanceof GhostBlock) {
          event.setCanceled(true);
       }
    }
@@ -156,10 +156,10 @@ public class ClientEvents {
    }
 
    private static boolean interactiveGhost() {
-      Minecraft mc = Minecraft.m_91087_();
-      return mc.f_91073_ != null
-         && mc.f_91077_ instanceof BlockHitResult hit
-         && mc.f_91073_.m_8055_(hit.m_82425_()).m_60734_() instanceof GhostBlock ghost
+      Minecraft mc = Minecraft.getInstance();
+      return mc.level != null
+         && mc.hitResult instanceof BlockHitResult hit
+         && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof GhostBlock ghost
          && ghost.interactive();
    }
 }

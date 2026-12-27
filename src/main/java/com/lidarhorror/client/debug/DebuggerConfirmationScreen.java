@@ -11,49 +11,49 @@ public class DebuggerConfirmationScreen extends Screen {
    private final int severity;
 
    public DebuggerConfirmationScreen(int severity) {
-      super(Component.m_237110_("debugger.lidar.title", new Object[]{severity}));
+      super(Component.translatable("debugger.lidar.title", new Object[]{severity}));
       this.severity = severity;
    }
 
-   protected void m_7856_() {
-      this.m_142416_(
-         Button.m_253074_(Component.m_237115_("gui.yes"), button -> DebuggerClient.INSTANCE.accept())
-            .m_252987_(this.f_96543_ / 2 - 106, this.f_96544_ / 2 + 28, 100, 20)
-            .m_253136_()
+   protected void init() {
+      this.addRenderableWidget(
+         Button.builder(Component.translatable("gui.yes"), button -> DebuggerClient.INSTANCE.accept())
+            .bounds(this.width / 2 - 106, this.height / 2 + 28, 100, 20)
+            .build()
       );
-      this.m_142416_(
-         Button.m_253074_(Component.m_237115_("gui.no"), button -> DebuggerClient.INSTANCE.reject())
-            .m_252987_(this.f_96543_ / 2 + 6, this.f_96544_ / 2 + 28, 100, 20)
-            .m_253136_()
+      this.addRenderableWidget(
+         Button.builder(Component.translatable("gui.no"), button -> DebuggerClient.INSTANCE.reject())
+            .bounds(this.width / 2 + 6, this.height / 2 + 28, 100, 20)
+            .build()
       );
    }
 
-   public boolean m_7043_() {
+   public boolean isPauseScreen() {
       return false;
    }
 
-   public void m_7379_() {
+   public void onClose() {
       DebuggerClient.INSTANCE.reject();
    }
 
-   public void m_7861_() {
+   public void removed() {
       if (DebuggerClient.INSTANCE.phase() == DebuggerClient.Phase.PROMPT) {
          DebuggerClient.INSTANCE.reject();
       }
    }
 
-   public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
-      this.m_280273_(graphics);
-      graphics.m_280509_(this.f_96543_ / 2 - 170, this.f_96544_ / 2 - 63, this.f_96543_ / 2 + 170, this.f_96544_ / 2 + 61, -401598439);
-      graphics.m_280653_(this.f_96547_, this.f_96539_, this.f_96543_ / 2, this.f_96544_ / 2 - 48, -936338);
-      List<FormattedCharSequence> lines = this.f_96547_.m_92923_(Component.m_237115_("debugger.lidar.confirm_" + this.severity), 310);
-      int y = this.f_96544_ / 2 - 24;
+   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+      this.renderBackground(graphics);
+      graphics.fill(this.width / 2 - 170, this.height / 2 - 63, this.width / 2 + 170, this.height / 2 + 61, -401598439);
+      graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 48, -936338);
+      List<FormattedCharSequence> lines = this.font.split(Component.translatable("debugger.lidar.confirm_" + this.severity), 310);
+      int y = this.height / 2 - 24;
 
       for (FormattedCharSequence line : lines) {
-         graphics.m_280364_(this.f_96547_, line, this.f_96543_ / 2, y, -1905434);
+         graphics.drawCenteredString(this.font, line, this.width / 2, y, -1905434);
          y += 11;
       }
 
-      super.m_88315_(graphics, mouseX, mouseY, partial);
+      super.render(graphics, mouseX, mouseY, partial);
    }
 }

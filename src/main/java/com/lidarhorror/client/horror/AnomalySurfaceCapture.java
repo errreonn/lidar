@@ -64,50 +64,50 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
    public int capture(Vec3 origin, Matrix4f view, Matrix4f projection, int width, int height, int perception) {
       this.faceProjections = Map.of();
-      Minecraft mc = Minecraft.m_91087_();
-      if (shader != null && mc.f_91073_ != null) {
-         HiddenBlockSurface.Mesh blocks = this.hiddenBlocks.prepare(mc.f_91073_, origin, LidarClient.INSTANCE.range());
+      Minecraft mc = Minecraft.getInstance();
+      if (shader != null && mc.level != null) {
+         HiddenBlockSurface.Mesh blocks = this.hiddenBlocks.prepare(mc.level, origin, LidarClient.INSTANCE.range());
          List<HitAftermath.ScanMesh> aftermath = HitAftermath.meshes(origin);
          if (!HorrorClient.INSTANCE.hasManifestations() && blocks.materials().isEmpty() && aftermath.isEmpty()) {
             return 0;
          } else {
             boolean reference = perception == 3 && AnomalyFaceColors.available();
             HashMap<Integer, AnomalyFaceColors.Projection> projections = new HashMap<>();
-            if (this.target == null || this.target.f_83915_ != width || this.target.f_83916_ != height) {
+            if (this.target == null || this.target.width != width || this.target.height != height) {
                if (this.target != null) {
-                  this.target.m_83930_();
+                  this.target.destroyBuffers();
                }
 
-               this.target = new TextureTarget(width, height, true, Minecraft.f_91002_);
-               RenderSystem.bindTexture(this.target.m_83975_());
+               this.target = new TextureTarget(width, height, true, Minecraft.ON_OSX);
+               RenderSystem.bindTexture(this.target.getColorTextureId());
                GL11.glTexImage2D(3553, 0, 34836, width, height, 0, 6408, 5126, 0L);
-               this.target.m_83936_(9728);
-               this.target.m_83931_(0.0F, 0.0F, 0.0F, 0.0F);
+               this.target.setFilterMode(9728);
+               this.target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
             }
 
             RenderSystem.disableScissor();
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(true);
-            this.target.m_83954_(Minecraft.f_91002_);
-            this.target.m_83947_(true);
+            this.target.clear(Minecraft.ON_OSX);
+            this.target.bindWrite(true);
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(515);
             RenderSystem.disableCull();
             RenderSystem.disableBlend();
-            BufferUploader.m_231208_();
+            BufferUploader.invalidate();
             if (this.vao == 0) {
                this.vao = GL30.glGenVertexArrays();
                this.vbo = GL15.glGenBuffers();
                GlStateManager._glBindVertexArray(this.vao);
                GlStateManager._glBindBuffer(34962, this.vbo);
-               DefaultVertexFormat.f_85814_.m_166912_();
+               DefaultVertexFormat.POSITION.setupBufferState();
             } else {
                GlStateManager._glBindVertexArray(this.vao);
                GlStateManager._glBindBuffer(34962, this.vbo);
             }
 
-            shader.f_173308_.m_5679_(view);
-            shader.f_173309_.m_5679_(projection);
+            shader.MODEL_VIEW_MATRIX.set(view);
+            shader.PROJECTION_MATRIX.set(projection);
 
             for (Entry<Integer, float[]> part : blocks.materials().entrySet()) {
                float[] vertices = part.getValue();
@@ -115,21 +115,21 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
                for (int i = 0; i < vertices.length; i += 3) {
                   this.staging
-                     .put((float)(vertices[i] + blocks.origin().f_82479_ - origin.f_82479_))
-                     .put((float)(vertices[i + 1] + blocks.origin().f_82480_ - origin.f_82480_))
-                     .put((float)(vertices[i + 2] + blocks.origin().f_82481_ - origin.f_82481_));
+                     .put((float)(vertices[i] + blocks.origin().x - origin.x))
+                     .put((float)(vertices[i + 1] + blocks.origin().y - origin.y))
+                     .put((float)(vertices[i + 2] + blocks.origin().z - origin.z));
                }
 
                this.staging.flip();
                GL15.glBufferData(34962, this.staging, 35040);
-               shader.m_173356_("SourceId").m_5985_(-part.getKey());
-               shader.m_173356_("Density").m_5985_(part.getKey() % 64 == GhostMaterial.GLASS.code ? 0.28F : 1.0F);
-               shader.m_173356_("ClipBottom").m_5985_(-1000000.0F);
-               shader.m_173356_("ClipTop").m_5985_(1000000.0F);
-               shader.m_173363_();
+               shader.safeGetUniform("SourceId").set(-part.getKey());
+               shader.safeGetUniform("Density").set(part.getKey() % 64 == GhostMaterial.GLASS.code ? 0.28F : 1.0F);
+               shader.safeGetUniform("ClipBottom").set(-1000000.0F);
+               shader.safeGetUniform("ClipTop").set(1000000.0F);
+               shader.apply();
                RenderSystem.disableBlend();
                GL11.glDrawArrays(4, 0, vertices.length / 3);
-               shader.m_173362_();
+               shader.clear();
             }
 
             for (Manifestation form : HorrorClient.INSTANCE.visible()) {
@@ -145,9 +145,9 @@ public class AnomalySurfaceCapture implements AutoCloseable {
                double yaw = Math.toRadians(form.yaw());
                double cos = Math.cos(yaw);
                double sin = Math.sin(yaw);
-               double x = form.x() - origin.f_82479_;
-               double y = form.y() + form.modelOffsetY() - origin.f_82480_;
-               double z = form.z() - origin.f_82481_;
+               double x = form.x() - origin.x;
+               double y = form.y() + form.modelOffsetY() - origin.y;
+               double z = form.z() - origin.z;
 
                for (int i = 0; i < vertices.length; i += 3) {
                   this.staging.put((float)(x + vertices[i] * cos - vertices[i + 2] * sin));
@@ -157,14 +157,14 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
                this.staging.flip();
                GL15.glBufferData(34962, this.staging, 35040);
-               shader.m_173356_("SourceId").m_5985_(form.id());
-               shader.m_173356_("Density").m_5985_(form.density());
-               shader.m_173356_("ClipBottom").m_5985_((float)(form.clipBottom() - origin.f_82480_));
-               shader.m_173356_("ClipTop").m_5985_((float)(form.clipTop() - origin.f_82480_));
-               shader.m_173363_();
+               shader.safeGetUniform("SourceId").set(form.id());
+               shader.safeGetUniform("Density").set(form.density());
+               shader.safeGetUniform("ClipBottom").set((float)(form.clipBottom() - origin.y));
+               shader.safeGetUniform("ClipTop").set((float)(form.clipTop() - origin.y));
+               shader.apply();
                RenderSystem.disableBlend();
                GL11.glDrawArrays(4, 0, vertices.length / 3);
-               shader.m_173362_();
+               shader.clear();
             }
 
             for (HitAftermath.ScanMesh part : aftermath) {
@@ -173,29 +173,29 @@ public class AnomalySurfaceCapture implements AutoCloseable {
                double yaw = Math.toRadians(part.yaw());
                double cos = Math.cos(yaw);
                double sin = Math.sin(yaw);
-               Vec3 at = part.position().m_82546_(origin);
+               Vec3 at = part.position().subtract(origin);
 
                for (int i = 0; i < vertices.length; i += 3) {
                   this.staging
-                     .put((float)(at.f_82479_ + vertices[i] * cos - vertices[i + 2] * sin))
-                     .put((float)(at.f_82480_ + vertices[i + 1]))
-                     .put((float)(at.f_82481_ + vertices[i] * sin + vertices[i + 2] * cos));
+                     .put((float)(at.x + vertices[i] * cos - vertices[i + 2] * sin))
+                     .put((float)(at.y + vertices[i + 1]))
+                     .put((float)(at.z + vertices[i] * sin + vertices[i + 2] * cos));
                }
 
                this.staging.flip();
                GL15.glBufferData(34962, this.staging, 35040);
-               shader.m_173356_("SourceId").m_5985_(part.source());
-               shader.m_173356_("Density").m_5985_(1.0F);
-               shader.m_173356_("ClipBottom").m_5985_((float)(part.bottom() - origin.f_82480_));
-               shader.m_173356_("ClipTop").m_5985_((float)(part.top() - origin.f_82480_));
-               shader.m_173363_();
+               shader.safeGetUniform("SourceId").set(part.source());
+               shader.safeGetUniform("Density").set(1.0F);
+               shader.safeGetUniform("ClipBottom").set((float)(part.bottom() - origin.y));
+               shader.safeGetUniform("ClipTop").set((float)(part.top() - origin.y));
+               shader.apply();
                RenderSystem.disableBlend();
                GL11.glDrawArrays(4, 0, vertices.length / 3);
-               shader.m_173362_();
+               shader.clear();
             }
 
             this.faceProjections = Map.copyOf(projections);
-            return this.target.m_83975_();
+            return this.target.getColorTextureId();
          }
       } else {
          return 0;
@@ -217,7 +217,7 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
    public void releaseTarget() {
       if (this.target != null) {
-         this.target.m_83930_();
+         this.target.destroyBuffers();
       }
 
       this.target = null;

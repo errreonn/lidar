@@ -19,59 +19,59 @@ public class HiddenBlockSurface {
    private ClientLevel world;
    private BlockPos center;
    private long refreshed = Long.MIN_VALUE;
-   private HiddenBlockSurface.Mesh mesh = new HiddenBlockSurface.Mesh(Vec3.f_82478_, Map.of());
+   private HiddenBlockSurface.Mesh mesh = new HiddenBlockSurface.Mesh(Vec3.ZERO, Map.of());
 
    public HiddenBlockSurface.Mesh prepare(ClientLevel level, Vec3 eye, double range) {
-      BlockPos at = BlockPos.m_274446_(eye);
-      if (level == this.world && this.center != null && this.center.m_123331_(at) < 9.0 && level.m_46467_() - this.refreshed < 3L) {
+      BlockPos at = BlockPos.containing(eye);
+      if (level == this.world && this.center != null && this.center.distSqr(at) < 9.0 && level.getGameTime() - this.refreshed < 3L) {
          return this.mesh;
       } else {
          this.world = level;
          this.center = at;
-         this.refreshed = level.m_46467_();
+         this.refreshed = level.getGameTime();
          int radius = (int)Math.ceil(range) + 2;
-         int minY = Math.max(level.m_141937_(), at.m_123342_() - radius);
-         int maxY = Math.min(level.m_151558_() - 1, at.m_123342_() + radius);
+         int minY = Math.max(level.getMinBuildHeight(), at.getY() - radius);
+         int maxY = Math.min(level.getMaxBuildHeight() - 1, at.getY() + radius);
          HashMap<Integer, HiddenBlockSurface.Vertices> groups = new HashMap<>();
-         Vec3 origin = new Vec3(at.m_123341_(), at.m_123342_(), at.m_123343_());
+         Vec3 origin = new Vec3(at.getX(), at.getY(), at.getZ());
          MutableBlockPos pos = new MutableBlockPos();
 
-         for (int cx = at.m_123341_() - radius >> 4; cx <= at.m_123341_() + radius >> 4; cx++) {
-            for (int cz = at.m_123343_() - radius >> 4; cz <= at.m_123343_() + radius >> 4; cz++) {
-               LevelChunk chunk = level.m_7726_().m_62227_(cx, cz, false);
+         for (int cx = at.getX() - radius >> 4; cx <= at.getX() + radius >> 4; cx++) {
+            for (int cz = at.getZ() - radius >> 4; cz <= at.getZ() + radius >> 4; cz++) {
+               LevelChunk chunk = level.getChunkSource().getChunk(cx, cz, false);
                if (chunk != null) {
                   for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
-                     LevelChunkSection section = chunk.m_183278_(level.m_151566_(sy));
-                     if (!section.m_188008_() && section.m_63019_().m_63109_(statex -> statex.m_60734_() instanceof GhostBlock)) {
+                     LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
+                     if (!section.hasOnlyAir() && section.getStates().maybeHas(statex -> statex.getBlock() instanceof GhostBlock)) {
                         for (int y = Math.max(minY, sy << 4); y <= Math.min(maxY, (sy << 4) + 15); y++) {
                            for (int x = 0; x < 16; x++) {
                               for (int z = 0; z < 16; z++) {
-                                 BlockState state = section.m_62982_(x, y & 15, z);
-                                 if (state.m_60734_() instanceof GhostBlock ghost) {
+                                 BlockState state = section.getBlockState(x, y & 15, z);
+                                 if (state.getBlock() instanceof GhostBlock ghost) {
                                     int wx = (cx << 4) + x;
                                     int wz = (cz << 4) + z;
-                                    if (Math.abs(wx - at.m_123341_()) <= radius && Math.abs(wz - at.m_123343_()) <= radius) {
-                                       pos.m_122178_(wx, y, wz);
+                                    if (Math.abs(wx - at.getX()) <= radius && Math.abs(wz - at.getZ()) <= radius) {
+                                       pos.set(wx, y, wz);
                                        HiddenBlockSurface.Vertices vertices = groups.computeIfAbsent(
                                           ghost.scanCode(state), ignored -> new HiddenBlockSurface.Vertices()
                                        );
                                        if (!GhostShapes.cube(ghost.material)) {
-                                          for (AABB box : GhostShapes.shape(ghost.material).m_83299_()) {
+                                          for (AABB box : GhostShapes.shape(ghost.material).toAabbs()) {
                                              for (Direction face : Direction.values()) {
-                                                vertices.boxFace(wx - at.m_123341_(), y - at.m_123342_(), wz - at.m_123343_(), face, box);
+                                                vertices.boxFace(wx - at.getX(), y - at.getY(), wz - at.getZ(), face, box);
                                              }
                                           }
                                        } else {
                                           for (Direction face : Direction.values()) {
-                                             BlockState neighbor = level.m_8055_(pos.m_121945_(face));
+                                             BlockState neighbor = level.getBlockState(pos.relative(face));
                                              if (!(
-                                                   neighbor.m_60734_() instanceof GhostBlock other
+                                                   neighbor.getBlock() instanceof GhostBlock other
                                                       && GhostShapes.cube(other.material)
                                                       && !other.transparent()
                                                       && !ghost.transparent()
                                                 )
-                                                && (neighbor.m_60734_() instanceof GhostBlock || !neighbor.m_60804_(level, pos.m_121945_(face)))) {
-                                                vertices.face(wx - at.m_123341_(), y - at.m_123342_(), wz - at.m_123343_(), face);
+                                                && (neighbor.getBlock() instanceof GhostBlock || !neighbor.isSolidRender(level, pos.relative(face)))) {
+                                                vertices.face(wx - at.getX(), y - at.getY(), wz - at.getZ(), face);
                                              }
                                           }
                                        }
@@ -99,7 +99,7 @@ public class HiddenBlockSurface {
    public void clear() {
       this.world = null;
       this.center = null;
-      this.mesh = new HiddenBlockSurface.Mesh(Vec3.f_82478_, Map.of());
+      this.mesh = new HiddenBlockSurface.Mesh(Vec3.ZERO, Map.of());
    }
 
    public record Mesh(Vec3 origin, Map<Integer, float[]> materials) {
@@ -136,9 +136,9 @@ public class HiddenBlockSurface {
 
          for (int i : new int[]{0, 1, 2, 0, 2, 3}) {
             this.add(
-               (float)(x + box.f_82288_ + p[i][0] * box.m_82362_()),
-               (float)(y + box.f_82289_ + p[i][1] * box.m_82376_()),
-               (float)(z + box.f_82290_ + p[i][2] * box.m_82385_())
+               (float)(x + box.minX + p[i][0] * box.getXsize()),
+               (float)(y + box.minY + p[i][1] * box.getYsize()),
+               (float)(z + box.minZ + p[i][2] * box.getZsize())
             );
          }
       }

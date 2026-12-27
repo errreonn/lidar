@@ -32,54 +32,54 @@ public class PresenceBossEntity extends Mob {
    public int waves;
    public int sectors;
    public int decoys;
-   public Vec3 waveCenter = Vec3.f_82478_;
+   public Vec3 waveCenter = Vec3.ZERO;
    public ManifestationForm combatPose = ManifestationForm.FIGURE;
-   public Vec3 beamStart = Vec3.f_82478_;
-   public Vec3 beamEnd = Vec3.f_82478_;
+   public Vec3 beamStart = Vec3.ZERO;
+   public Vec3 beamEnd = Vec3.ZERO;
    public long lastScan = -100L;
-   public Vec3 marked = Vec3.f_82478_;
+   public Vec3 marked = Vec3.ZERO;
    public boolean struck;
 
    public PresenceBossEntity(EntityType<? extends PresenceBossEntity> type, Level level) {
       super(type, level);
-      this.m_21557_(true);
-      this.m_20242_(true);
-      this.m_6842_(true);
-      this.m_274367_(1.1F);
+      this.setNoAi(true);
+      this.setNoGravity(true);
+      this.setInvisible(true);
+      this.setMaxUpStep(1.1F);
    }
 
    public static Builder attributes() {
-      return Mob.m_21552_().m_22268_(Attributes.f_22276_, 3000.0).m_22268_(Attributes.f_22279_, 0.25).m_22268_(Attributes.f_22281_, 12.0);
+      return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 3000.0).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ATTACK_DAMAGE, 12.0);
    }
 
-   public void m_8119_() {
-      super.m_8119_();
-      if (!this.m_9236_().f_46443_) {
+   public void tick() {
+      super.tick();
+      if (!this.level().isClientSide) {
          EndArena.fightTick(this);
       }
    }
 
-   public boolean m_6469_(DamageSource source, float amount) {
+   public boolean hurt(DamageSource source, float amount) {
       return false;
    }
 
-   public boolean m_6087_() {
+   public boolean isPickable() {
       return false;
    }
 
-   public boolean m_142391_() {
+   public boolean shouldBeSaved() {
       return false;
    }
 
-   public boolean m_6072_() {
+   public boolean canChangeDimensions() {
       return false;
    }
 
-   public boolean m_6785_(double distance) {
+   public boolean removeWhenFarAway(double distance) {
       return false;
    }
 
-   public Packet<ClientGamePacketListener> m_5654_() {
+   public Packet<ClientGamePacketListener> getAddEntityPacket() {
       return NetworkHooks.getEntitySpawningPacket(this);
    }
 }

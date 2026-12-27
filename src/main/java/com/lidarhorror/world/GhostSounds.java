@@ -42,14 +42,14 @@ public class GhostSounds {
       () -> (SoundEvent)ModSounds.FLESH_STEP.get(),
       () -> (SoundEvent)ModSounds.QUIET_STONE_SOUND.get()
    );
-   private static final SoundType BONE = owned("bone_block", SoundType.f_56724_);
-   private static final SoundType HONEY = owned("honey_block", SoundType.f_56751_);
-   private static final SoundType AMETHYST = owned("amethyst_block", SoundType.f_154654_);
+   private static final SoundType BONE = owned("bone_block", SoundType.BONE_BLOCK);
+   private static final SoundType HONEY = owned("honey_block", SoundType.HONEY_BLOCK);
+   private static final SoundType AMETHYST = owned("amethyst_block", SoundType.AMETHYST);
 
    private static SoundType owned(String material, SoundType original) {
       return new ForgeSoundType(
-         original.m_56773_(),
-         original.m_56774_(),
+         original.getVolume(),
+         original.getPitch(),
          () -> ModSounds.block(material, "break"),
          () -> ModSounds.block(material, "step"),
          () -> ModSounds.block(material, "place"),

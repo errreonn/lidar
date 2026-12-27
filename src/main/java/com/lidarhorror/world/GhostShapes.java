@@ -9,13 +9,13 @@ public class GhostShapes {
    private static final EnumMap<GhostMaterial, VoxelShape> SHAPES = new EnumMap<>(GhostMaterial.class);
 
    private static VoxelShape boxes(double[][] boxes) {
-      VoxelShape result = Shapes.m_83040_();
+      VoxelShape result = Shapes.empty();
 
       for (double[] b : boxes) {
-         result = Shapes.m_83110_(result, Block.m_49796_(b[0], b[1], b[2], b[3], b[4], b[5]));
+         result = Shapes.or(result, Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
       }
 
-      return result.m_83296_();
+      return result.optimize();
    }
 
    public static VoxelShape shape(GhostMaterial material) {
@@ -28,7 +28,7 @@ public class GhostShapes {
 
    static {
       for (GhostMaterial material : GhostMaterial.values()) {
-         SHAPES.put(material, Shapes.m_83144_());
+         SHAPES.put(material, Shapes.block());
       }
 
       SHAPES.put(
@@ -46,16 +46,16 @@ public class GhostShapes {
             }
          )
       );
-      VoxelShape eye = Shapes.m_83040_();
+      VoxelShape eye = Shapes.empty();
 
       for (int row = 0; row < 8; row++) {
          double ny = (row + 0.5 - 4.0) / 4.0;
          double r = Math.sqrt(Math.max(0.0, 1.0 - ny * ny));
-         eye = Shapes.m_83110_(eye, Block.m_49796_(8.0 - 8.0 * r, row * 2, 8.0 - 6.0 * r, 8.0 + 8.0 * r, row * 2 + 2, 8.0 + 6.0 * r));
+         eye = Shapes.or(eye, Block.box(8.0 - 8.0 * r, row * 2, 8.0 - 6.0 * r, 8.0 + 8.0 * r, row * 2 + 2, 8.0 + 6.0 * r));
       }
 
-      eye = Shapes.m_83124_(eye, new VoxelShape[]{Block.m_49796_(5.0, 5.0, 0.0, 11.0, 11.0, 4.0), Block.m_49796_(0.0, 7.0, 5.0, 16.0, 9.0, 11.0)});
-      SHAPES.put(GhostMaterial.EYE, eye.m_83296_());
+      eye = Shapes.or(eye, new VoxelShape[]{Block.box(5.0, 5.0, 0.0, 11.0, 11.0, 4.0), Block.box(0.0, 7.0, 5.0, 16.0, 9.0, 11.0)});
+      SHAPES.put(GhostMaterial.EYE, eye.optimize());
       SHAPES.put(
          GhostMaterial.CORE,
          boxes(

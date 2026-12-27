@@ -19,13 +19,13 @@ public record StoryStateMessage(int day, boolean won, int bossSource, boolean in
    }
 
    public void encode(FriendlyByteBuf b) {
-      b.m_130130_(this.day);
+      b.writeVarInt(this.day);
       b.writeBoolean(this.won);
-      b.m_130130_(this.bossSource);
+      b.writeVarInt(this.bossSource);
       b.writeBoolean(this.introduced);
    }
 
    public static StoryStateMessage decode(FriendlyByteBuf b) {
-      return new StoryStateMessage(b.m_130242_(), b.readBoolean(), b.m_130242_(), b.readBoolean());
+      return new StoryStateMessage(b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readBoolean());
    }
 }

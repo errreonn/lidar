@@ -24,48 +24,48 @@ public class SurfaceReality {
    private final List<AABB> entities = new ArrayList<>();
 
    public SurfaceReality() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null) {
-         for (Entity e : mc.f_91073_.m_104735_()) {
-            if (e != mc.f_91074_ && !(e instanceof AnomalyEntity) && !e.m_20145_()) {
-               this.entities.add(e.m_20191_().m_82400_(0.12));
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null) {
+         for (Entity e : mc.level.entitiesForRendering()) {
+            if (e != mc.player && !(e instanceof AnomalyEntity) && !e.isInvisible()) {
+               this.entities.add(e.getBoundingBox().inflate(0.12));
             }
          }
       }
    }
 
    private SurfaceReality.Cell cell(int x, int y, int z) {
-      long key = BlockPos.m_121882_(x, y, z);
+      long key = BlockPos.asLong(x, y, z);
       SurfaceReality.Cell cached = (SurfaceReality.Cell)this.cells.get(key);
       if (cached != null) {
          return cached;
       } else {
-         Minecraft mc = Minecraft.m_91087_();
+         Minecraft mc = Minecraft.getInstance();
          BlockPos p = new BlockPos(x, y, z);
-         BlockState s = mc.f_91073_.m_8055_(p);
-         boolean cube = s.m_60799_() == RenderShape.MODEL && !s.m_155947_() && s.m_60804_(mc.f_91073_, p) && s.m_60838_(mc.f_91073_, p);
+         BlockState s = mc.level.getBlockState(p);
+         boolean cube = s.getRenderShape() == RenderShape.MODEL && !s.hasBlockEntity() && s.isSolidRender(mc.level, p) && s.isCollisionShapeFullBlock(mc.level, p);
          int faces = 0;
          if (cube) {
             for (Direction d : Direction.values()) {
-               if (Block.m_152444_(s, mc.f_91073_, p, d, p.m_121945_(d))) {
+               if (Block.shouldRenderFace(s, mc.level, p, d, p.relative(d))) {
                   faces |= 1 << d.ordinal();
                }
             }
          }
 
-         SurfaceReality.Cell result = new SurfaceReality.Cell(p, s, cube, faces, !s.m_60795_() && s.m_60824_(mc.f_91073_, p).m_82556_() > 0.0);
+         SurfaceReality.Cell result = new SurfaceReality.Cell(p, s, cube, faces, !s.isAir() && s.getOffset(mc.level, p).lengthSqr() > 0.0);
          this.cells.put(key, result);
          return result;
       }
    }
 
    public boolean valid(double x, double y, double z) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ == null) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null) {
          return false;
       } else {
          for (AABB entity : this.entities) {
-            if (entity.m_82393_(x, y, z)) {
+            if (entity.contains(x, y, z)) {
                return true;
             }
          }
@@ -107,12 +107,12 @@ public class SurfaceReality {
 
    private boolean matches(SurfaceReality.Cell cell, double x, double y, double z) {
       BlockState s = cell.state;
-      if (s.m_60795_()) {
+      if (s.isAir()) {
          return false;
       } else {
-         double dx = x - cell.pos.m_123341_();
-         double dy = y - cell.pos.m_123342_();
-         double dz = z - cell.pos.m_123343_();
+         double dx = x - cell.pos.getX();
+         double dy = y - cell.pos.getY();
+         double dz = z - cell.pos.getZ();
          if (cell.cube && dx >= -0.009 && dx <= 1.009 && dy >= -0.009 && dy <= 1.009 && dz >= -0.009 && dz <= 1.009) {
             return Math.abs(dy) < 0.009 && (cell.faces & 1) != 0
                || Math.abs(dy - 1.0) < 0.009 && (cell.faces & 2) != 0
@@ -121,9 +121,9 @@ public class SurfaceReality {
                || Math.abs(dx) < 0.009 && (cell.faces & 16) != 0
                || Math.abs(dx - 1.0) < 0.009 && (cell.faces & 32) != 0;
          } else {
-            ClientLevel level = Minecraft.m_91087_().f_91073_;
-            if (s.m_60734_() instanceof GhostBlock ghost) {
-               for (AABB box : GhostShapes.shape(ghost.material).m_83299_()) {
+            ClientLevel level = Minecraft.getInstance().level;
+            if (s.getBlock() instanceof GhostBlock ghost) {
+               for (AABB box : GhostShapes.shape(ghost.material).toAabbs()) {
                   if (onBox(box, dx, dy, dz)) {
                      return true;
                   }
@@ -131,9 +131,9 @@ public class SurfaceReality {
 
                return false;
             } else {
-               if (s.m_155947_()) {
-                  VoxelShape shape = s.m_60808_(level, cell.pos);
-                  if (shape.m_83281_() || shape.m_83215_().m_82400_(0.15).m_82393_(dx, dy, dz)) {
+               if (s.hasBlockEntity()) {
+                  VoxelShape shape = s.getShape(level, cell.pos);
+                  if (shape.isEmpty() || shape.bounds().inflate(0.15).contains(dx, dy, dz)) {
                      return true;
                   }
                }
@@ -145,14 +145,14 @@ public class SurfaceReality {
    }
 
    private static boolean onBox(AABB b, double x, double y, double z) {
-      return b.m_82400_(0.009).m_82393_(x, y, z)
+      return b.inflate(0.009).contains(x, y, z)
          && (
-            Math.abs(x - b.f_82288_) < 0.009
-               || Math.abs(x - b.f_82291_) < 0.009
-               || Math.abs(y - b.f_82289_) < 0.009
-               || Math.abs(y - b.f_82292_) < 0.009
-               || Math.abs(z - b.f_82290_) < 0.009
-               || Math.abs(z - b.f_82293_) < 0.009
+            Math.abs(x - b.minX) < 0.009
+               || Math.abs(x - b.maxX) < 0.009
+               || Math.abs(y - b.minY) < 0.009
+               || Math.abs(y - b.maxY) < 0.009
+               || Math.abs(z - b.minZ) < 0.009
+               || Math.abs(z - b.maxZ) < 0.009
          );
    }
 

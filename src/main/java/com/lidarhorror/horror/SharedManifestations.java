@@ -39,10 +39,10 @@ public class SharedManifestations {
             break;
          case 1:
             SharedManifestations.Source source = SOURCES.get(message.id());
-            if (source != null && source.owner.equals(owner.m_20148_())) {
-               withdraw(owner.f_8924_, message.id(), source);
+            if (source != null && source.owner.equals(owner.getUUID())) {
+               withdraw(owner.server, message.id(), source);
                source.visual = null;
-               source.retireAt = owner.m_9236_().m_46467_() + 2400L;
+               source.retireAt = owner.level().getGameTime() + 2400L;
             }
             break;
          case 5:
@@ -51,11 +51,11 @@ public class SharedManifestations {
          case 10:
             SharedManifestations.Source sourcex = source(owner, message.id());
             sourcex.style = message.kind();
-            sourcex.retireAt = owner.m_9236_().m_46467_() + 2400L;
+            sourcex.retireAt = owner.level().getGameTime() + 2400L;
             if (sourcex.style == 2) {
-               withdraw(owner.f_8924_, message.id(), sourcex);
+               withdraw(owner.server, message.id(), sourcex);
             } else if (sourcex.visual != null) {
-               reconcile(owner.f_8924_, message.id(), sourcex, true);
+               reconcile(owner.server, message.id(), sourcex, true);
             }
       }
    }
@@ -63,15 +63,15 @@ public class SharedManifestations {
    public static void publish(ServerPlayer owner, Manifestation form) {
       SharedManifestations.Source source = source(owner, form.id());
       source.visual = HorrorMessage.manifestation(form);
-      source.expires = owner.m_9236_().m_46467_() + form.durationTicks();
+      source.expires = owner.level().getGameTime() + form.durationTicks();
       source.retireAt = source.expires + 2400L;
-      reconcile(owner.f_8924_, form.id(), source, true);
+      reconcile(owner.server, form.id(), source, true);
    }
 
    private static SharedManifestations.Source source(ServerPlayer owner, int id) {
       SharedManifestations.Source source = SOURCES.get(id);
-      if (source != null && (!source.owner.equals(owner.m_20148_()) || source.dimension != owner.m_9236_().m_46472_())) {
-         withdraw(owner.f_8924_, id, source);
+      if (source != null && (!source.owner.equals(owner.getUUID()) || source.dimension != owner.level().dimension())) {
+         withdraw(owner.server, id, source);
          SOURCES.remove(id);
          source = null;
       }
@@ -86,9 +86,9 @@ public class SharedManifestations {
 
    private static void reconcile(MinecraftServer server, int id, SharedManifestations.Source source, boolean refresh) {
       if (source.visual != null && source.style != 2) {
-         ServerLevel level = server.m_129880_(source.dimension);
+         ServerLevel level = server.getLevel(source.dimension);
          if (level != null) {
-            long remaining = source.expires - level.m_46467_();
+            long remaining = source.expires - level.getGameTime();
             if (remaining > 0L) {
                HorrorMessage m = source.visual;
                HorrorMessage snapshot = new HorrorMessage(
@@ -97,13 +97,13 @@ public class SharedManifestations {
                int color = source.style != 0 && m.form().form() != ManifestationForm.BARRIER ? -16776961 : -522133249;
                HashSet<UUID> nearby = new HashSet<>();
 
-               for (ServerPlayer viewer : server.m_6846_().m_11314_()) {
-                  if (!viewer.m_20148_().equals(source.owner)
-                     && viewer.m_6084_()
-                     && viewer.m_9236_() == level
-                     && !(viewer.m_20275_(m.x(), m.y() + m.height() * 0.5, m.z()) > 9216.0)) {
-                     nearby.add(viewer.m_20148_());
-                     if (refresh || !source.viewers.contains(viewer.m_20148_())) {
+               for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+                  if (!viewer.getUUID().equals(source.owner)
+                     && viewer.isAlive()
+                     && viewer.level() == level
+                     && !(viewer.distanceToSqr(m.x(), m.y() + m.height() * 0.5, m.z()) > 9216.0)) {
+                     nearby.add(viewer.getUUID());
+                     if (refresh || !source.viewers.contains(viewer.getUUID())) {
                         HorrorNetwork.shared(viewer, new SharedManifestationMessage(source.owner, source.dimension, snapshot, color));
                      }
                   }
@@ -111,14 +111,14 @@ public class SharedManifestations {
 
                for (UUID previous : source.viewers) {
                   if (!nearby.contains(previous)) {
-                     remove(server.m_6846_().m_11259_(previous), source, id);
+                     remove(server.getPlayerList().getPlayer(previous), source, id);
                   }
                }
 
                source.viewers.clear();
                source.viewers.addAll(nearby);
                if (refresh) {
-                  source.lastBroadcast = level.m_46467_();
+                  source.lastBroadcast = level.getGameTime();
                }
             }
          }
@@ -136,7 +136,7 @@ public class SharedManifestations {
 
    private static void withdraw(MinecraftServer server, int id, SharedManifestations.Source source) {
       for (UUID viewer : source.viewers) {
-         remove(server.m_6846_().m_11259_(viewer), source, id);
+         remove(server.getPlayerList().getPlayer(viewer), source, id);
       }
 
       source.viewers.clear();
@@ -147,8 +147,8 @@ public class SharedManifestations {
 
       while (entries.hasNext()) {
          Entry<Integer, SharedManifestations.Source> entry = entries.next();
-         if (entry.getValue().owner.equals(player.m_20148_())) {
-            withdraw(player.f_8924_, entry.getKey(), entry.getValue());
+         if (entry.getValue().owner.equals(player.getUUID())) {
+            withdraw(player.server, entry.getKey(), entry.getValue());
             entries.remove();
          }
       }
@@ -156,7 +156,7 @@ public class SharedManifestations {
 
    private static void forgetViewer(ServerPlayer player) {
       for (SharedManifestations.Source source : SOURCES.values()) {
-         source.viewers.remove(player.m_20148_());
+         source.viewers.remove(player.getUUID());
       }
    }
 
@@ -173,10 +173,10 @@ public class SharedManifestations {
       while (entries.hasNext()) {
          Entry<Integer, SharedManifestations.Source> entry = entries.next();
          SharedManifestations.Source source = entry.getValue();
-         ServerPlayer owner = server.m_6846_().m_11259_(source.owner);
-         ServerLevel level = server.m_129880_(source.dimension);
-         if (owner != null && owner.m_6084_() && owner.m_9236_() == level && level.m_46467_() < source.retireAt) {
-            long now = level.m_46467_();
+         ServerPlayer owner = server.getPlayerList().getPlayer(source.owner);
+         ServerLevel level = server.getLevel(source.dimension);
+         if (owner != null && owner.isAlive() && owner.level() == level && level.getGameTime() < source.retireAt) {
+            long now = level.getGameTime();
             if (source.visual != null && now >= source.expires) {
                withdraw(server, entry.getKey(), source);
                source.visual = null;
@@ -238,8 +238,8 @@ public class SharedManifestations {
       long lastBroadcast;
 
       Source(ServerPlayer player) {
-         this.owner = player.m_20148_();
-         this.dimension = player.m_9236_().m_46472_();
+         this.owner = player.getUUID();
+         this.dimension = player.level().dimension();
       }
    }
 }

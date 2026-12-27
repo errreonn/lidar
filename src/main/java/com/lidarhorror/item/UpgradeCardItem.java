@@ -16,7 +16,7 @@ public class UpgradeCardItem extends Item {
    private final int tier;
 
    public UpgradeCardItem(UpgradeType type, int tier) {
-      super(new Properties().m_41487_(1));
+      super(new Properties().stacksTo(1));
       this.type = type;
       this.tier = tier;
    }
@@ -29,7 +29,7 @@ public class UpgradeCardItem extends Item {
       return this.tier;
    }
 
-   public void m_7373_(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-      tooltip.add(Component.m_237115_("tooltip.lidar." + this.type.id + "_" + this.tier).m_130940_(ChatFormatting.GRAY));
+   public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+      tooltip.add(Component.translatable("tooltip.lidar." + this.type.id + "_" + this.tier).withStyle(ChatFormatting.GRAY));
    }
 }

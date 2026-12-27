@@ -56,7 +56,7 @@ public class SphereCapture implements AutoCloseable {
    private RenderTarget scene;
    private RenderTarget hidden;
    private RenderTarget factors;
-   private Vec3 terrainOrigin = Vec3.f_82478_;
+   private Vec3 terrainOrigin = Vec3.ZERO;
    private Iterator<BlockPos> buildingPositions;
    private final Map<SphereCapture.Key, SphereCapture.Batch> buildingBatches = new LinkedHashMap<>();
    private final List<BlockPos> buildingBlockEntities = new ArrayList<>();
@@ -81,15 +81,15 @@ public class SphereCapture implements AutoCloseable {
    }
 
    public int sceneTexture() {
-      return this.scene.m_83975_();
+      return this.scene.getColorTextureId();
    }
 
    public int hiddenTexture() {
-      return this.hidden.m_83975_();
+      return this.hidden.getColorTextureId();
    }
 
    public int factorTexture() {
-      return this.factors.m_83975_();
+      return this.factors.getColorTextureId();
    }
 
    public Map<Integer, AnomalyFaceColors.Projection> faces() {
@@ -102,7 +102,7 @@ public class SphereCapture implements AutoCloseable {
       if (shader == null) {
          throw new IllegalStateException("360 scene shader unavailable");
       } else {
-         Minecraft mc = Minecraft.m_91087_();
+         Minecraft mc = Minecraft.getInstance();
          ShaderInstance oldShader = RenderSystem.getShader();
          int[] oldTextures = new int[12];
 
@@ -122,8 +122,8 @@ public class SphereCapture implements AutoCloseable {
                   this.scene = target(true);
                   this.hidden = target(false);
                   this.factors = target(true);
-                  RenderSystem.bindTexture(this.factors.m_83975_());
-                  GL11.glTexImage2D(3553, 0, 33326, this.factors.f_83915_, this.factors.f_83916_, 0, 6403, 5126, 0L);
+                  RenderSystem.bindTexture(this.factors.getColorTextureId());
+                  GL11.glTexImage2D(3553, 0, 33326, this.factors.width, this.factors.height, 0, 6403, 5126, 0L);
                }
 
                boolean preparing = this.epoch != LidarClient.INSTANCE.epoch();
@@ -139,10 +139,10 @@ public class SphereCapture implements AutoCloseable {
                RenderSystem.disableScissor();
                RenderSystem.depthMask(true);
                RenderSystem.colorMask(true, true, true, true);
-               this.scene.m_83954_(Minecraft.f_91002_);
-               this.hidden.m_83954_(Minecraft.f_91002_);
+               this.scene.clear(Minecraft.ON_OSX);
+               this.hidden.clear(Minecraft.ON_OSX);
                if (preparing) {
-                  this.factors.m_83954_(Minecraft.f_91002_);
+                  this.factors.clear(Minecraft.ON_OSX);
                }
 
                Matrix4f projection = new Matrix4f().perspective((float) (Math.PI / 2), 1.0F, 0.02F, (float)LidarClient.INSTANCE.range() + 2.0F);
@@ -157,23 +157,23 @@ public class SphereCapture implements AutoCloseable {
                      int y = face / 3 * 512;
 
                      for (SphereCapture.Batch batch : this.terrain) {
-                        this.draw(batch, view, projection, this.terrainOrigin.m_82546_(origin), colors.tier(), x, y, false);
+                        this.draw(batch, view, projection, this.terrainOrigin.subtract(origin), colors.tier(), x, y, false);
                      }
 
                      for (SphereCapture.Batch batch : this.moving.values()) {
                         if (batch.used) {
-                           this.draw(batch, view, projection, Vec3.f_82478_, colors.tier(), x, y, false);
+                           this.draw(batch, view, projection, Vec3.ZERO, colors.tier(), x, y, false);
                         }
                      }
 
                      if (preparing) {
                         for (SphereCapture.Batch batchx : this.terrain) {
-                           this.draw(batchx, view, projection, this.terrainOrigin.m_82546_(origin), colors.tier(), x, y, true);
+                           this.draw(batchx, view, projection, this.terrainOrigin.subtract(origin), colors.tier(), x, y, true);
                         }
 
                         for (SphereCapture.Batch batchx : this.moving.values()) {
                            if (batchx.used) {
-                              this.draw(batchx, view, projection, Vec3.f_82478_, colors.tier(), x, y, true);
+                              this.draw(batchx, view, projection, Vec3.ZERO, colors.tier(), x, y, true);
                            }
                         }
                      }
@@ -181,7 +181,7 @@ public class SphereCapture implements AutoCloseable {
                      int hiddenTexture = this.anomalies.capture(origin, view, projection, 512, 512, colors.tier());
                      if (hiddenTexture != 0) {
                         faceColors.putAll(this.anomalies.faceProjections());
-                        RenderSystem.bindTexture(this.hidden.m_83975_());
+                        RenderSystem.bindTexture(this.hidden.getColorTextureId());
                         GL11.glCopyTexSubImage2D(3553, 0, x, y, 0, 0, 512, 512);
                      }
                   }
@@ -216,16 +216,16 @@ public class SphereCapture implements AutoCloseable {
    }
 
    private static RenderTarget target(boolean depth) {
-      TextureTarget target = new TextureTarget(1536, 1024, depth, Minecraft.f_91002_);
-      RenderSystem.bindTexture(target.m_83975_());
-      GL11.glTexImage2D(3553, 0, 34836, target.f_83915_, target.f_83916_, 0, 6408, 5126, 0L);
-      target.m_83936_(9728);
-      target.m_83931_(0.0F, 0.0F, 0.0F, 0.0F);
+      TextureTarget target = new TextureTarget(1536, 1024, depth, Minecraft.ON_OSX);
+      RenderSystem.bindTexture(target.getColorTextureId());
+      GL11.glTexImage2D(3553, 0, 34836, target.width, target.height, 0, 6408, 5126, 0L);
+      target.setFilterMode(9728);
+      target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
       return target;
    }
 
    public boolean prepareDeflected(Vec3 origin) {
-      if (this.terrainReady && this.terrainOrigin.m_82557_(origin) < 16.0) {
+      if (this.terrainReady && this.terrainOrigin.distanceToSqr(origin) < 16.0) {
          return true;
       } else {
          if (this.buildingPositions == null) {
@@ -242,11 +242,11 @@ public class SphereCapture implements AutoCloseable {
 
    private void beginTerrain(Vec3 origin) {
       this.buildingOrigin = origin;
-      this.buildingRadius = Mth.m_14165_(LidarClient.INSTANCE.range()) + 1;
-      BlockPos center = BlockPos.m_274446_(origin);
-      this.buildingPositions = BlockPos.m_121940_(
-            center.m_7918_(-this.buildingRadius, -this.buildingRadius, -this.buildingRadius),
-            center.m_7918_(this.buildingRadius, this.buildingRadius, this.buildingRadius)
+      this.buildingRadius = Mth.ceil(LidarClient.INSTANCE.range()) + 1;
+      BlockPos center = BlockPos.containing(origin);
+      this.buildingPositions = BlockPos.betweenClosed(
+            center.offset(-this.buildingRadius, -this.buildingRadius, -this.buildingRadius),
+            center.offset(this.buildingRadius, this.buildingRadius, this.buildingRadius)
          )
          .iterator();
    }
@@ -263,13 +263,13 @@ public class SphereCapture implements AutoCloseable {
    }
 
    private void stepTerrain(long deadline) {
-      Minecraft mc = Minecraft.m_91087_();
-      ClientLevel level = mc.f_91073_;
-      BlockRenderDispatcher dispatcher = mc.m_91289_();
+      Minecraft mc = Minecraft.getInstance();
+      ClientLevel level = mc.level;
+      BlockRenderDispatcher dispatcher = mc.getBlockRenderer();
       Vec3 origin = this.buildingOrigin;
       int radius = this.buildingRadius;
-      RandomSource random = RandomSource.m_216327_();
-      ModelBlockRenderer.m_111000_();
+      RandomSource random = RandomSource.create();
+      ModelBlockRenderer.enableCaching();
 
       try {
          int count = 0;
@@ -280,18 +280,18 @@ public class SphereCapture implements AutoCloseable {
             }
 
             BlockPos pos = this.buildingPositions.next();
-            if (pos.m_123342_() >= level.m_141937_()
-               && pos.m_123342_() < level.m_151558_()
-               && level.m_46805_(pos)
-               && !(pos.m_203198_(origin.f_82479_, origin.f_82480_, origin.f_82481_) > (radius + 1.0) * (radius + 1.0))) {
-               BlockState state = level.m_8055_(pos);
-               if (!state.m_60795_()) {
-                  if (state.m_155947_()) {
-                     this.buildingBlockEntities.add(pos.m_7949_());
+            if (pos.getY() >= level.getMinBuildHeight()
+               && pos.getY() < level.getMaxBuildHeight()
+               && level.hasChunkAt(pos)
+               && !(pos.distToCenterSqr(origin.x, origin.y, origin.z) > (radius + 1.0) * (radius + 1.0))) {
+               BlockState state = level.getBlockState(pos);
+               if (!state.isAir()) {
+                  if (state.hasBlockEntity()) {
+                     this.buildingBlockEntities.add(pos.immutable());
                   }
 
-                  if (state.m_60799_() == RenderShape.MODEL) {
-                     BakedModel model = dispatcher.m_110910_(state);
+                  if (state.getRenderShape() == RenderShape.MODEL) {
+                     BakedModel model = dispatcher.getBlockModel(state);
                      ModelData data = level.getModelDataManager().getAt(pos);
                      if (data == null) {
                         data = ModelData.EMPTY;
@@ -302,27 +302,27 @@ public class SphereCapture implements AutoCloseable {
                         data = ModelData.EMPTY;
                      }
 
-                     random.m_188584_(state.m_60726_(pos));
+                     random.setSeed(state.getSeed(pos));
 
                      for (RenderType type : model.getRenderTypes(state, random, data)) {
                         SphereCapture.Batch batch = batch(this.buildingBatches, type, 0);
                         PoseStack poses = new PoseStack();
-                        poses.m_85837_(pos.m_123341_() - origin.f_82479_, pos.m_123342_() - origin.f_82480_, pos.m_123343_() - origin.f_82481_);
+                        poses.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
                         dispatcher.renderBatched(
-                           state, pos, level, poses, new SphereCapture.CaptureVertex(batch.builder, Vec3.f_82478_), true, random, data, type
+                           state, pos, level, poses, new SphereCapture.CaptureVertex(batch.builder, Vec3.ZERO), true, random, data, type
                         );
                      }
                   }
 
-                  FluidState fluid = state.m_60819_();
-                  if (!fluid.m_76178_()) {
-                     SphereCapture.Batch batch = batch(this.buildingBatches, ItemBlockRenderTypes.m_109287_(fluid), 0);
+                  FluidState fluid = state.getFluidState();
+                  if (!fluid.isEmpty()) {
+                     SphereCapture.Batch batch = batch(this.buildingBatches, ItemBlockRenderTypes.getRenderLayer(fluid), 0);
                      Vec3 offset = new Vec3(
-                        (pos.m_123341_() >> 4) * 16 - origin.f_82479_,
-                        (pos.m_123342_() >> 4) * 16 - origin.f_82480_,
-                        (pos.m_123343_() >> 4) * 16 - origin.f_82481_
+                        (pos.getX() >> 4) * 16 - origin.x,
+                        (pos.getY() >> 4) * 16 - origin.y,
+                        (pos.getZ() >> 4) * 16 - origin.z
                      );
-                     dispatcher.m_234363_(pos, level, new SphereCapture.CaptureVertex(batch.builder, offset), state, fluid);
+                     dispatcher.renderLiquid(pos, level, new SphereCapture.CaptureVertex(batch.builder, offset), state, fluid);
                   }
                }
             }
@@ -347,12 +347,12 @@ public class SphereCapture implements AutoCloseable {
          this.buildingPositions = null;
          this.terrainReady = true;
       } finally {
-         ModelBlockRenderer.m_111077_();
+         ModelBlockRenderer.clearCache();
       }
    }
 
    private void buildMoving(Vec3 origin, float partial, PerceptionColors.Frame colors) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
 
       for (SphereCapture.Batch batch : this.moving.values()) {
          batch.used = false;
@@ -360,20 +360,20 @@ public class SphereCapture implements AutoCloseable {
 
       for (int i = 0; i < colors.entities().size(); i++) {
          Entity entity = colors.entities().get(i).entity();
-         EntityRenderer<Entity> renderer = mc.m_91290_().m_114382_(entity);
-         Vec3 at = entity.m_20318_(partial).m_82546_(origin).m_82549_(renderer.m_7860_(entity, partial));
+         EntityRenderer<Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
+         Vec3 at = entity.getPosition(partial).subtract(origin).add(renderer.getRenderOffset(entity, partial));
          PoseStack poses = new PoseStack();
-         poses.m_85837_(at.f_82479_, at.f_82480_, at.f_82481_);
+         poses.translate(at.x, at.y, at.z);
          int source = i + 1;
-         renderer.m_7392_(entity, Mth.m_14179_(partial, entity.f_19859_, entity.m_146908_()), partial, poses, type -> this.consumer(type, source), 15728880);
+         renderer.render(entity, Mth.lerp(partial, entity.yRotO, entity.getYRot()), partial, poses, type -> this.consumer(type, source), 15728880);
       }
 
       for (BlockPos pos : this.blockEntities) {
-         BlockEntity entity = mc.f_91073_.m_7702_(pos);
+         BlockEntity entity = mc.level.getBlockEntity(pos);
          if (entity != null) {
             PoseStack poses = new PoseStack();
-            poses.m_85837_(pos.m_123341_() - origin.f_82479_, pos.m_123342_() - origin.f_82480_, pos.m_123343_() - origin.f_82481_);
-            mc.m_167982_().m_112267_(entity, partial, poses, type -> this.consumer(type, 0));
+            poses.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
+            mc.getBlockEntityRenderDispatcher().render(entity, partial, poses, type -> this.consumer(type, 0));
          }
       }
 
@@ -391,15 +391,15 @@ public class SphereCapture implements AutoCloseable {
    }
 
    private VertexConsumer consumer(RenderType type, int source) {
-      return type.m_110508_() != DefaultVertexFormat.f_85812_ && type.m_110508_() != DefaultVertexFormat.f_85811_
-         ? new SphereCapture.CaptureVertex(null, Vec3.f_82478_)
-         : new SphereCapture.CaptureVertex(batch(this.moving, type, source).builder, Vec3.f_82478_);
+      return type.format() != DefaultVertexFormat.NEW_ENTITY && type.format() != DefaultVertexFormat.BLOCK
+         ? new SphereCapture.CaptureVertex(null, Vec3.ZERO)
+         : new SphereCapture.CaptureVertex(batch(this.moving, type, source).builder, Vec3.ZERO);
    }
 
    private static SphereCapture.Batch batch(Map<SphereCapture.Key, SphereCapture.Batch> batches, RenderType type, int source) {
       SphereCapture.Batch batch = batches.computeIfAbsent(new SphereCapture.Key(type, source), key -> new SphereCapture.Batch(key));
       if (!batch.used) {
-         batch.builder.m_166779_(type.m_173186_(), DefaultVertexFormat.f_85818_);
+         batch.builder.begin(type.mode(), DefaultVertexFormat.POSITION_COLOR_TEX);
          batch.used = true;
       }
 
@@ -409,10 +409,10 @@ public class SphereCapture implements AutoCloseable {
    private void draw(SphereCapture.Batch batch, Matrix4f view, Matrix4f projection, Vec3 offset, int tier, int x, int y, boolean areaPass) {
       if (batch.hasVertices) {
          RenderType type = batch.key.type;
-         type.m_110185_();
+         type.setupRenderState();
 
          try {
-            (areaPass ? this.factors : this.scene).m_83947_(false);
+            (areaPass ? this.factors : this.scene).bindWrite(false);
             RenderSystem.viewport(x, y, 512, 512);
             RenderSystem.disableScissor();
             RenderSystem.enableDepthTest();
@@ -421,21 +421,21 @@ public class SphereCapture implements AutoCloseable {
             RenderSystem.disableBlend();
             RenderSystem.disableCull();
             RenderSystem.colorMask(true, true, true, true);
-            shader.m_173350_("Sampler0", RenderSystem.getShaderTexture(0));
-            shader.f_173308_.m_5679_(view);
-            shader.f_173309_.m_5679_(projection);
-            shader.m_173356_("TextureMat").m_5679_(RenderSystem.getTextureMatrix());
-            shader.m_173356_("OriginOffset").m_5889_((float)offset.f_82479_, (float)offset.f_82480_, (float)offset.f_82481_);
-            shader.m_173356_("SourceId").m_142617_(tier != 1 && tier != 2 ? 0 : batch.key.source);
-            shader.m_173356_("CaptureColor").m_142617_(tier == 3 ? 1 : 0);
-            shader.m_173356_("SurfaceAreaPass").m_142617_(areaPass ? 1 : 0);
-            batch.vertices.m_85921_();
-            shader.m_173363_();
-            batch.vertices.m_166882_();
-            shader.m_173362_();
-            VertexBuffer.m_85931_();
+            shader.setSampler("Sampler0", RenderSystem.getShaderTexture(0));
+            shader.MODEL_VIEW_MATRIX.set(view);
+            shader.PROJECTION_MATRIX.set(projection);
+            shader.safeGetUniform("TextureMat").set(RenderSystem.getTextureMatrix());
+            shader.safeGetUniform("OriginOffset").set((float)offset.x, (float)offset.y, (float)offset.z);
+            shader.safeGetUniform("SourceId").set(tier != 1 && tier != 2 ? 0 : batch.key.source);
+            shader.safeGetUniform("CaptureColor").set(tier == 3 ? 1 : 0);
+            shader.safeGetUniform("SurfaceAreaPass").set(areaPass ? 1 : 0);
+            batch.vertices.bind();
+            shader.apply();
+            batch.vertices.draw();
+            shader.clear();
+            VertexBuffer.unbind();
          } finally {
-            type.m_110188_();
+            type.clearRenderState();
          }
       }
    }
@@ -461,15 +461,15 @@ public class SphereCapture implements AutoCloseable {
 
       this.moving.clear();
       if (this.scene != null) {
-         this.scene.m_83930_();
+         this.scene.destroyBuffers();
       }
 
       if (this.hidden != null) {
-         this.hidden.m_83930_();
+         this.hidden.destroyBuffers();
       }
 
       if (this.factors != null) {
-         this.factors.m_83930_();
+         this.factors.destroyBuffers();
       }
 
       this.scene = this.hidden = this.factors = null;
@@ -490,19 +490,19 @@ public class SphereCapture implements AutoCloseable {
       }
 
       void upload() {
-         RenderedBuffer data = this.builder.m_231168_();
+         RenderedBuffer data = this.builder.endOrDiscardIfEmpty();
          this.hasVertices = data != null;
          if (data != null) {
-            this.vertices.m_85921_();
-            this.vertices.m_231221_(data);
-            VertexBuffer.m_85931_();
+            this.vertices.bind();
+            this.vertices.upload(data);
+            VertexBuffer.unbind();
          }
       }
 
       @Override
       public void close() {
-         if (this.builder.m_85732_()) {
-            this.builder.m_85730_();
+         if (this.builder.building()) {
+            this.builder.discard();
          }
 
          this.vertices.close();
@@ -527,14 +527,14 @@ public class SphereCapture implements AutoCloseable {
          this.offset = offset;
       }
 
-      public VertexConsumer m_5483_(double x, double y, double z) {
+      public VertexConsumer vertex(double x, double y, double z) {
          this.x = x;
          this.y = y;
          this.z = z;
          return this;
       }
 
-      public VertexConsumer m_6122_(int r, int g, int b, int a) {
+      public VertexConsumer color(int r, int g, int b, int a) {
          this.r = r;
          this.g = g;
          this.b = b;
@@ -542,40 +542,40 @@ public class SphereCapture implements AutoCloseable {
          return this;
       }
 
-      public VertexConsumer m_7421_(float u, float v) {
+      public VertexConsumer uv(float u, float v) {
          this.u = u;
          this.v = v;
          return this;
       }
 
-      public VertexConsumer m_7122_(int u, int v) {
+      public VertexConsumer overlayCoords(int u, int v) {
          return this;
       }
 
-      public VertexConsumer m_7120_(int u, int v) {
+      public VertexConsumer uv2(int u, int v) {
          return this;
       }
 
-      public VertexConsumer m_5601_(float x, float y, float z) {
+      public VertexConsumer normal(float x, float y, float z) {
          return this;
       }
 
-      public void m_5752_() {
+      public void endVertex() {
          if (this.output != null) {
             this.output
-               .m_5483_(this.x + this.offset.f_82479_, this.y + this.offset.f_82480_, this.z + this.offset.f_82481_)
-               .m_6122_(this.r, this.g, this.b, this.a)
-               .m_7421_(this.u, this.v)
-               .m_5752_();
+               .vertex(this.x + this.offset.x, this.y + this.offset.y, this.z + this.offset.z)
+               .color(this.r, this.g, this.b, this.a)
+               .uv(this.u, this.v)
+               .endVertex();
          }
       }
 
-      public void m_7404_(int r, int g, int b, int a) {
-         this.m_6122_(r, g, b, a);
+      public void defaultColor(int r, int g, int b, int a) {
+         this.color(r, g, b, a);
       }
 
-      public void m_141991_() {
-         this.m_6122_(255, 255, 255, 255);
+      public void unsetDefaultColor() {
+         this.color(255, 255, 255, 255);
       }
    }
 

@@ -34,20 +34,20 @@ public class WorldProgression {
    private static final String EXCEPTION = "lidar.progressionException";
 
    public static int day(ServerLevel level) {
-      return CampaignData.get(level.m_7654_()).day(level.m_7654_());
+      return CampaignData.get(level.getServer()).day(level.getServer());
    }
 
    public static boolean ownMob(Mob mob) {
-      return ForgeRegistries.ENTITY_TYPES.getKey(mob.m_6095_()).m_135827_().equals("lidar");
+      return ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()).getNamespace().equals("lidar");
    }
 
    public static boolean exempt(Mob mob) {
-      return (mob instanceof Blaze || mob instanceof Piglin) && mob.getPersistentData().m_128471_("lidar.progressionException");
+      return (mob instanceof Blaze || mob instanceof Piglin) && mob.getPersistentData().getBoolean("lidar.progressionException");
    }
 
    private static void markStructurePiglin(Mob mob, ServerLevel level) {
-      if (mob instanceof Piglin && level.m_46472_() == Level.f_46429_ && level.m_215010_().m_220488_(mob.m_20183_(), BuiltinStructures.f_209863_).m_73603_()) {
-         mob.getPersistentData().m_128379_("lidar.progressionException", true);
+      if (mob instanceof Piglin && level.dimension() == Level.NETHER && level.structureManager().getStructureWithPieceAt(mob.blockPosition(), BuiltinStructures.BASTION_REMNANT).isValid()) {
+         mob.getPersistentData().putBoolean("lidar.progressionException", true);
       }
    }
 
@@ -59,22 +59,22 @@ public class WorldProgression {
       } else if (day >= 5 && !(mob instanceof Enemy)) {
          return true;
       } else {
-         return day >= 3 && spawning && mob instanceof Enemy && mob.m_9236_() instanceof ServerLevel level && level.m_46472_() == Level.f_46428_
-            ? level.m_45527_(mob.m_20183_()) || mob.m_20186_() >= level.m_6924_(Types.MOTION_BLOCKING_NO_LEAVES, mob.m_146903_(), mob.m_146907_()) - 8
+         return day >= 3 && spawning && mob instanceof Enemy && mob.level() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
+            ? level.canSeeSky(mob.blockPosition()) || mob.getY() >= level.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, mob.getBlockX(), mob.getBlockZ()) - 8
             : false;
       }
    }
 
    @SubscribeEvent
    public static void finalizeSpawn(FinalizeSpawn event) {
-      if (event.getEntity().m_9236_() instanceof ServerLevel level) {
+      if (event.getEntity().level() instanceof ServerLevel level) {
          Mob mob = event.getEntity();
          if (mob instanceof Blaze && event.getSpawnType() == MobSpawnType.SPAWNER) {
-            mob.getPersistentData().m_128379_("lidar.progressionException", true);
+            mob.getPersistentData().putBoolean("lidar.progressionException", true);
          }
 
          if (mob instanceof Piglin && event.getSpawnType() == MobSpawnType.STRUCTURE) {
-            mob.getPersistentData().m_128379_("lidar.progressionException", true);
+            mob.getPersistentData().putBoolean("lidar.progressionException", true);
          }
 
          if (disallowed(mob, day(level), true)) {
@@ -95,23 +95,23 @@ public class WorldProgression {
 
    @SubscribeEvent
    public static void livingTick(LivingTickEvent event) {
-      if (Edition.ENTITY && event.getEntity() instanceof Mob mob && mob.m_9236_() instanceof ServerLevel level && mob.f_19797_ % 20 == 0) {
+      if (Edition.ENTITY && event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level && mob.tickCount % 20 == 0) {
          int day = day(level);
          if (disallowed(mob, day, false)) {
-            mob.m_146870_();
+            mob.discard();
          } else {
             if (day >= 7 && exempt(mob)) {
-               mob.m_20225_(true);
-               mob.m_6710_(null);
-               mob.m_21561_(false);
+               mob.setSilent(true);
+               mob.setTarget(null);
+               mob.setAggressive(false);
                if (mob instanceof Blaze) {
-                  mob.m_21557_(true);
+                  mob.setNoAi(true);
                }
 
                if (mob instanceof Piglin piglin) {
-                  piglin.m_34670_(true);
-                  piglin.m_6274_().m_21936_(MemoryModuleType.f_26372_);
-                  piglin.m_6274_().m_21936_(MemoryModuleType.f_26334_);
+                  piglin.setImmuneToZombification(true);
+                  piglin.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+                  piglin.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
                }
             }
          }
@@ -120,7 +120,7 @@ public class WorldProgression {
 
    @SubscribeEvent
    public static void target(LivingChangeTargetEvent event) {
-      if (Edition.ENTITY && event.getEntity() instanceof Mob mob && mob.m_9236_() instanceof ServerLevel level && day(level) >= 7 && exempt(mob)) {
+      if (Edition.ENTITY && event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level && day(level) >= 7 && exempt(mob)) {
          if (event.getTargetType() == LivingTargetType.BEHAVIOR_TARGET) {
             event.setCanceled(true);
          } else {
@@ -131,26 +131,26 @@ public class WorldProgression {
 
    @SubscribeEvent
    public static void attack(LivingAttackEvent event) {
-      if (Edition.ENTITY && event.getSource().m_7639_() instanceof Mob mob && mob.m_9236_() instanceof ServerLevel level && day(level) >= 7 && exempt(mob)) {
+      if (Edition.ENTITY && event.getSource().getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level && day(level) >= 7 && exempt(mob)) {
          event.setCanceled(true);
       }
    }
 
    @SubscribeEvent
    public static void playerTick(PlayerTickEvent event) {
-      if (Edition.ENTITY && event.phase == Phase.END && event.player instanceof ServerPlayer player && player.f_19797_ % 100 == 0) {
+      if (Edition.ENTITY && event.phase == Phase.END && event.player instanceof ServerPlayer player && player.tickCount % 100 == 0) {
          sync(player);
       }
    }
 
    public static void sync(ServerPlayer player) {
       if (Edition.ENTITY) {
-         CampaignData data = CampaignData.get(player.f_8924_);
-         CampaignData.Journey story = data.player(player.m_20148_());
+         CampaignData data = CampaignData.get(player.server);
+         CampaignData.Journey story = data.player(player.getUUID());
          HorrorNetwork.sendStory(
             player,
             new StoryStateMessage(
-               data.day(player.f_8924_), story.won, story.fighting ? story.source : 0, EntityDirector.session(player).pacing.joined() || story.fighting
+               data.day(player.server), story.won, story.fighting ? story.source : 0, EntityDirector.session(player).pacing.joined() || story.fighting
             )
          );
       }

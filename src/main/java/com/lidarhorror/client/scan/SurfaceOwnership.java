@@ -28,27 +28,27 @@ public class SurfaceOwnership {
    }
 
    public static boolean matches(BlockState state, BlockPos pos, Vec3 hit) {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
-      if (level != cachedLevel || level.m_46467_() != cachedTick) {
+      ClientLevel level = Minecraft.getInstance().level;
+      if (level != cachedLevel || level.getGameTime() != cachedTick) {
          FLUIDS.clear();
          cachedLevel = level;
-         cachedTick = level.m_46467_();
+         cachedTick = level.getGameTime();
       }
 
       return candidate(state, pos, hit, true).distance <= 0.008;
    }
 
    public static SurfaceOwnership.Match resolve(BlockState original, BlockPos guessed, double x, double y, double z, boolean palette) {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
-      if (level != cachedLevel || level.m_46467_() != cachedTick) {
+      ClientLevel level = Minecraft.getInstance().level;
+      if (level != cachedLevel || level.getGameTime() != cachedTick) {
          FLUIDS.clear();
          cachedLevel = level;
-         cachedTick = level.m_46467_();
+         cachedTick = level.getGameTime();
       }
 
-      BlockPos guess = guessed.m_7949_();
+      BlockPos guess = guessed.immutable();
       Vec3 hit = new Vec3(x, y, z);
-      if (original.m_60838_(level, guess) && onCubeFace(guess, hit)) {
+      if (original.isCollisionShapeFullBlock(level, guess) && onCubeFace(guess, hit)) {
          return new SurfaceOwnership.Match(original, guess, false);
       } else {
          SurfaceOwnership.Candidate best = candidate(original, guess, hit, palette);
@@ -61,9 +61,9 @@ public class SurfaceOwnership {
                for (int dx = -1; dx <= 1; dx++) {
                   for (int dz = -1; dz <= 1; dz++) {
                      if (dx != 0 || dy != 0 || dz != 0) {
-                        probe.m_122178_(guess.m_123341_() + dx, guess.m_123342_() + dy, guess.m_123343_() + dz);
-                        BlockState state = level.m_8055_(probe);
-                        if (!state.m_60795_()) {
+                        probe.set(guess.getX() + dx, guess.getY() + dy, guess.getZ() + dz);
+                        BlockState state = level.getBlockState(probe);
+                        if (!state.isAir()) {
                            SurfaceOwnership.Candidate current = candidate(state, probe, hit, palette);
                            if (current.distance < best.distance) {
                               best = current;
@@ -80,14 +80,14 @@ public class SurfaceOwnership {
    }
 
    private static SurfaceOwnership.Candidate candidate(BlockState state, BlockPos position, Vec3 point, boolean palette) {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       double distance = Double.POSITIVE_INFINITY;
       boolean fluid = false;
-      if (!state.m_60819_().m_76178_()) {
-         long key = position.m_121878_();
+      if (!state.getFluidState().isEmpty()) {
+         long key = position.asLong();
          List<Vec3> vertices = FLUIDS.computeIfAbsent(key, ignored -> {
             SurfaceOwnership.FluidVertices result = new SurfaceOwnership.FluidVertices(position);
-            Minecraft.m_91087_().m_91289_().m_234363_(position, level, result, state, state.m_60819_());
+            Minecraft.getInstance().getBlockRenderer().renderLiquid(position, level, result, state, state.getFluidState());
             return result.vertices;
          });
 
@@ -99,12 +99,12 @@ public class SurfaceOwnership {
          fluid = true;
       }
 
-      if ((palette || state.m_204336_(Blocks.ORES)) && state.m_60799_() == RenderShape.MODEL) {
-         Vec3 offset = state.m_60824_(level, position);
-         Vec3 local = point.m_82492_(position.m_123341_() + offset.f_82479_, position.m_123342_() + offset.f_82480_, position.m_123343_() + offset.f_82481_);
+      if ((palette || state.is(Blocks.ORES)) && state.getRenderShape() == RenderShape.MODEL) {
+         Vec3 offset = state.getOffset(level, position);
+         Vec3 local = point.subtract(position.getX() + offset.x, position.getY() + offset.y, position.getZ() + offset.z);
 
          for (BakedQuad quad : PerceptionColors.surfaceQuads(state, position)) {
-            int[] data = quad.m_111303_();
+            int[] data = quad.getVertices();
             int stride = data.length / 4;
             Vec3 a = vertex(data, 0);
             Vec3 b = vertex(data, stride);
@@ -118,13 +118,13 @@ public class SurfaceOwnership {
          }
       }
 
-      return new SurfaceOwnership.Candidate(new SurfaceOwnership.Match(state, position.m_7949_(), fluid), distance);
+      return new SurfaceOwnership.Candidate(new SurfaceOwnership.Match(state, position.immutable(), fluid), distance);
    }
 
    private static boolean onCubeFace(BlockPos pos, Vec3 hit) {
-      double x = hit.f_82479_ - pos.m_123341_();
-      double y = hit.f_82480_ - pos.m_123342_();
-      double z = hit.f_82481_ - pos.m_123343_();
+      double x = hit.x - pos.getX();
+      double y = hit.y - pos.getY();
+      double z = hit.z - pos.getZ();
       return x >= -0.008
          && x <= 1.008
          && y >= -0.008
@@ -142,27 +142,27 @@ public class SurfaceOwnership {
    }
 
    private static double triangleDistance(Vec3 p, Vec3 a, Vec3 b, Vec3 c) {
-      Vec3 ab = b.m_82546_(a);
-      Vec3 ac = c.m_82546_(a);
-      Vec3 ap = p.m_82546_(a);
-      Vec3 normal = ab.m_82537_(ac);
-      double length = normal.m_82553_();
+      Vec3 ab = b.subtract(a);
+      Vec3 ac = c.subtract(a);
+      Vec3 ap = p.subtract(a);
+      Vec3 normal = ab.cross(ac);
+      double length = normal.length();
       if (length < 1.0E-10) {
          return Double.POSITIVE_INFINITY;
       } else {
-         double distance = Math.abs(ap.m_82526_(normal)) / length;
+         double distance = Math.abs(ap.dot(normal)) / length;
          if (distance > 0.008) {
             return Double.POSITIVE_INFINITY;
          } else {
-            double aa = ab.m_82526_(ab);
-            double bb = ac.m_82526_(ac);
-            double cross = ab.m_82526_(ac);
+            double aa = ab.dot(ab);
+            double bb = ac.dot(ac);
+            double cross = ab.dot(ac);
             double det = aa * bb - cross * cross;
             if (det < 1.0E-12) {
                return Double.POSITIVE_INFINITY;
             } else {
-               double u = (bb * ap.m_82526_(ab) - cross * ap.m_82526_(ac)) / det;
-               double v = (aa * ap.m_82526_(ac) - cross * ap.m_82526_(ab)) / det;
+               double u = (bb * ap.dot(ab) - cross * ap.dot(ac)) / det;
+               double v = (aa * ap.dot(ac) - cross * ap.dot(ab)) / det;
                return u >= -0.004 && v >= -0.004 && u + v <= 1.004 ? distance : Double.POSITIVE_INFINITY;
             }
          }
@@ -186,46 +186,46 @@ public class SurfaceOwnership {
       double z;
 
       FluidVertices(BlockPos pos) {
-         this.sectionX = pos.m_123341_() & -16;
-         this.sectionY = pos.m_123342_() & -16;
-         this.sectionZ = pos.m_123343_() & -16;
+         this.sectionX = pos.getX() & -16;
+         this.sectionY = pos.getY() & -16;
+         this.sectionZ = pos.getZ() & -16;
       }
 
-      public VertexConsumer m_5483_(double x, double y, double z) {
+      public VertexConsumer vertex(double x, double y, double z) {
          this.x = x;
          this.y = y;
          this.z = z;
          return this;
       }
 
-      public VertexConsumer m_6122_(int r, int g, int b, int a) {
+      public VertexConsumer color(int r, int g, int b, int a) {
          return this;
       }
 
-      public VertexConsumer m_7421_(float u, float v) {
+      public VertexConsumer uv(float u, float v) {
          return this;
       }
 
-      public VertexConsumer m_7122_(int u, int v) {
+      public VertexConsumer overlayCoords(int u, int v) {
          return this;
       }
 
-      public VertexConsumer m_7120_(int u, int v) {
+      public VertexConsumer uv2(int u, int v) {
          return this;
       }
 
-      public VertexConsumer m_5601_(float x, float y, float z) {
+      public VertexConsumer normal(float x, float y, float z) {
          return this;
       }
 
-      public void m_5752_() {
+      public void endVertex() {
          this.vertices.add(new Vec3(this.x + this.sectionX, this.y + this.sectionY, this.z + this.sectionZ));
       }
 
-      public void m_7404_(int r, int g, int b, int a) {
+      public void defaultColor(int r, int g, int b, int a) {
       }
 
-      public void m_141991_() {
+      public void unsetDefaultColor() {
       }
    }
 

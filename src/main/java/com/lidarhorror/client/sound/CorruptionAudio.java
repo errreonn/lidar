@@ -43,7 +43,7 @@ public class CorruptionAudio {
    public static void stopAmbient() {
       if (loop != null) {
          loop.finish();
-         Minecraft.m_91087_().m_91106_().m_120399_(loop);
+         Minecraft.getInstance().getSoundManager().stop(loop);
          loop = null;
       }
 
@@ -66,12 +66,12 @@ public class CorruptionAudio {
 
    @SubscribeEvent
    public static void play(PlaySoundEvent event) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       SoundInstance sound = event.getSound();
       if (sound != null) {
-         if (sound.m_8070_() != SoundSource.MUSIC && (!sound.m_7904_().m_135827_().equals("minecraft") || !sound.m_7904_().m_135815_().startsWith("music."))) {
-            if (mc.f_91073_ != null && !StoryClient.won) {
-               if (sound.m_7904_().m_135827_().equals("minecraft") && muted(sound.m_7904_().m_135815_(), StoryClient.day)) {
+         if (sound.getSource() != SoundSource.MUSIC && (!sound.getLocation().getNamespace().equals("minecraft") || !sound.getLocation().getPath().startsWith("music."))) {
+            if (mc.level != null && !StoryClient.won) {
+               if (sound.getLocation().getNamespace().equals("minecraft") && muted(sound.getLocation().getPath(), StoryClient.day)) {
                   event.setSound(null);
                }
             }
@@ -84,27 +84,27 @@ public class CorruptionAudio {
    @SubscribeEvent
    public static void tick(ClientTickEvent event) {
       if (event.phase == Phase.END) {
-         Minecraft mc = Minecraft.m_91087_();
-         mc.m_91397_().m_120186_();
+         Minecraft mc = Minecraft.getInstance();
+         mc.getMusicManager().stopPlaying();
          boolean wanted = Edition.ENTITY
-            && mc.f_91073_ != null
-            && mc.f_91074_ != null
-            && mc.f_91074_.m_6084_()
-            && (StoryClient.introduced || mc.f_91073_.m_46472_() == Level.f_46430_)
+            && mc.level != null
+            && mc.player != null
+            && mc.player.isAlive()
+            && (StoryClient.introduced || mc.level.dimension() == Level.END)
             && !StoryClient.won;
-         boolean audible = mc.f_91066_.m_92147_(SoundSource.MASTER) > 0.0F && mc.f_91066_.m_92147_(SoundSource.AMBIENT) > 0.0F;
+         boolean audible = mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0.0F && mc.options.getSoundSourceVolume(SoundSource.AMBIENT) > 0.0F;
          if (!wanted || !audible) {
             stopAmbient();
-         } else if (!mc.m_91104_()) {
-            SoundManager manager = mc.m_91106_();
-            if (loop != null && (loop.m_7801_() || startGraceTicks == 0 && !manager.m_120403_(loop))) {
+         } else if (!mc.isPaused()) {
+            SoundManager manager = mc.getSoundManager();
+            if (loop != null && (loop.isStopped() || startGraceTicks == 0 && !manager.isActive(loop))) {
                stopAmbient();
             }
 
             if (loop == null) {
                loop = new CorruptionAudio.Ambient();
                startGraceTicks = 20;
-               manager.m_120367_(loop);
+               manager.play(loop);
             } else if (startGraceTicks > 0) {
                startGraceTicks--;
             }
@@ -120,8 +120,8 @@ public class CorruptionAudio {
    }
 
    private static void applyChannels() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && !mc.m_91104_() && !reflectionFailed) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && !mc.isPaused() && !reflectionFailed) {
          try {
             if (engineField == null) {
                for (Field f : SoundManager.class.getDeclaredFields()) {
@@ -155,13 +155,13 @@ public class CorruptionAudio {
                }
             }
 
-            Map<SoundInstance, ChannelHandle> channels = (Map<SoundInstance, ChannelHandle>)channelsField.get(engineField.get(mc.m_91106_()));
-            long tick = mc.f_91073_.m_46467_();
+            Map<SoundInstance, ChannelHandle> channels = (Map<SoundInstance, ChannelHandle>)channelsField.get(engineField.get(mc.getSoundManager()));
+            long tick = mc.level.getGameTime();
             int day = StoryClient.day;
 
             for (Entry<SoundInstance, ChannelHandle> entry : new ArrayList<>(channels.entrySet())) {
                SoundInstance sound = entry.getKey();
-               String namespace = sound.m_7904_().m_135827_();
+               String namespace = sound.getLocation().getNamespace();
                String path = ModAudio.effectPath(sound);
                boolean vanilla = namespace.equals("minecraft");
                boolean scanner = namespace.equals("lidar") && path.startsWith("scan_");
@@ -171,10 +171,10 @@ public class CorruptionAudio {
                   && !(sound instanceof CorruptionAudio.Ambient)
                   && (day >= 11 || vanilla && muted(path, day));
                if (ModAudio.owns(sound) || distort) {
-                  float pitch = distort ? Mth.m_14036_(sound.m_7783_() * pitch(path, day, tick), 0.5F, 2.0F) : sound.m_7783_();
+                  float pitch = distort ? Mth.clamp(sound.getPitch() * pitch(path, day, tick), 0.5F, 2.0F) : sound.getPitch();
                   float volume = ModAudio.owns(sound)
                      ? ModAudio.baseline(sound)
-                     : Mth.m_14036_(sound.m_7769_() * mc.f_91066_.m_92147_(sound.m_8070_()), 0.0F, 1.0F);
+                     : Mth.clamp(sound.getVolume() * mc.options.getSoundSourceVolume(sound.getSource()), 0.0F, 1.0F);
                   if (distort && vanilla && muted(path, day)) {
                      volume = 0.0F;
                   } else if (distort && day >= 13 && (tick + path.hashCode() & 31L) < 3L) {
@@ -182,12 +182,12 @@ public class CorruptionAudio {
                   }
 
                   float level = ModAudio.volume(sound, volume);
-                  entry.getValue().m_120154_(channel -> {
+                  entry.getValue().execute(channel -> {
                      if (distort) {
-                        channel.m_83650_(pitch);
+                        channel.setPitch(pitch);
                      }
 
-                     channel.m_83666_(level);
+                     channel.setVolume(level);
                   });
                }
             }
@@ -202,33 +202,33 @@ public class CorruptionAudio {
       private int age;
 
       Ambient() {
-         super((SoundEvent)ModSounds.CUES.get(PresenceCue.AMBIENT).get(), SoundSource.AMBIENT, RandomSource.m_216327_());
-         this.f_119578_ = true;
-         this.f_119579_ = 0;
-         this.f_119582_ = true;
-         this.f_119580_ = Attenuation.NONE;
-         this.f_119573_ = 0.0F;
+         super((SoundEvent)ModSounds.CUES.get(PresenceCue.AMBIENT).get(), SoundSource.AMBIENT, RandomSource.create());
+         this.looping = true;
+         this.delay = 0;
+         this.relative = true;
+         this.attenuation = Attenuation.NONE;
+         this.volume = 0.0F;
       }
 
-      public void m_7788_() {
-         Minecraft mc = Minecraft.m_91087_();
-         if (mc.f_91073_ != null && mc.f_91074_ != null && (StoryClient.introduced || mc.f_91073_.m_46472_() == Level.f_46430_) && !StoryClient.won) {
+      public void tick() {
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.level != null && mc.player != null && (StoryClient.introduced || mc.level.dimension() == Level.END) && !StoryClient.won) {
             this.age++;
             float fade = Math.min(1.0F, this.age / 160.0F);
-            float dimension = mc.f_91073_.m_46472_() == Level.f_46430_ ? 2.0F : 1.0F;
-            this.f_119573_ = 0.15F * dimension * fade * fade * (3.0F - 2.0F * fade);
-            this.f_119574_ = 1.0F;
+            float dimension = mc.level.dimension() == Level.END ? 2.0F : 1.0F;
+            this.volume = 0.15F * dimension * fade * fade * (3.0F - 2.0F * fade);
+            this.pitch = 1.0F;
          } else {
-            this.m_119609_();
+            this.stop();
          }
       }
 
-      public boolean m_7784_() {
+      public boolean canStartSilent() {
          return true;
       }
 
       void finish() {
-         this.m_119609_();
+         this.stop();
       }
    }
 }

@@ -17,8 +17,8 @@ public class AnomalyFaceColors {
       if (!attempted) {
          attempted = true;
 
-         try (InputStream stream = Minecraft.m_91087_().m_91098_().m_215593_(REFERENCE).m_215507_()) {
-            pixels = NativeImage.m_85058_(stream);
+         try (InputStream stream = Minecraft.getInstance().getResourceManager().getResourceOrThrow(REFERENCE).open()) {
+            pixels = NativeImage.read(stream);
          } catch (Exception var5) {
             LogUtils.getLogger().warn("Entity face texture failed to load", var5);
          }
@@ -52,18 +52,18 @@ public class AnomalyFaceColors {
             if (!features) {
                return fallback;
             } else {
-               double x = referenceX * pixels.m_84982_() / 228.0;
-               double y = referenceY * pixels.m_85084_() / 265.0;
-               int x0 = Math.max(0, Math.min(pixels.m_84982_() - 1, (int)Math.floor(x)));
-               int y0 = Math.max(0, Math.min(pixels.m_85084_() - 1, (int)Math.floor(y)));
-               int x1 = Math.min(pixels.m_84982_() - 1, x0 + 1);
-               int y1 = Math.min(pixels.m_85084_() - 1, y0 + 1);
+               double x = referenceX * pixels.getWidth() / 228.0;
+               double y = referenceY * pixels.getHeight() / 265.0;
+               int x0 = Math.max(0, Math.min(pixels.getWidth() - 1, (int)Math.floor(x)));
+               int y0 = Math.max(0, Math.min(pixels.getHeight() - 1, (int)Math.floor(y)));
+               int x1 = Math.min(pixels.getWidth() - 1, x0 + 1);
+               int y1 = Math.min(pixels.getHeight() - 1, y0 + 1);
                double u = x - Math.floor(x);
                double v = y - Math.floor(y);
-               int a = pixels.m_84985_(x0, y0);
-               int b = pixels.m_84985_(x1, y0);
-               int c = pixels.m_84985_(x0, y1);
-               int d = pixels.m_84985_(x1, y1);
+               int a = pixels.getPixelRGBA(x0, y0);
+               int b = pixels.getPixelRGBA(x1, y0);
+               int c = pixels.getPixelRGBA(x0, y1);
+               int d = pixels.getPixelRGBA(x1, y1);
                int color = 255;
 
                for (int channel = 0; channel < 3; channel++) {

@@ -20,12 +20,12 @@ public class CampaignData extends SavedData {
    private int forcedDay;
 
    public static CampaignData get(MinecraftServer server) {
-      return (CampaignData)server.m_129783_().m_8895_().m_164861_(CampaignData::load, CampaignData::new, "lidar_campaign");
+      return (CampaignData)server.overworld().getDataStorage().computeIfAbsent(CampaignData::load, CampaignData::new, "lidar_campaign");
    }
 
    public CampaignData.Journey player(UUID id) {
       return this.players.computeIfAbsent(id, ignored -> {
-         this.m_77762_();
+         this.setDirty();
          return new CampaignData.Journey();
       });
    }
@@ -34,7 +34,7 @@ public class CampaignData extends SavedData {
       CampaignData.Journey p = this.player(owner);
       if (p.arena < 0) {
          p.arena = this.nextArena++;
-         this.m_77762_();
+         this.setDirty();
       }
 
       return p.arena;
@@ -42,7 +42,7 @@ public class CampaignData extends SavedData {
 
    public void revokeDrop(UUID id) {
       this.revokedDrops.add(id);
-      this.m_77762_();
+      this.setDirty();
    }
 
    public boolean revokedDrop(UUID id) {
@@ -50,12 +50,12 @@ public class CampaignData extends SavedData {
    }
 
    public int day(MinecraftServer server) {
-      return this.forcedDay > 0 ? this.forcedDay : (int)Math.max(1L, Math.min(1000000L, server.m_129783_().m_46468_() / 24000L + 1L));
+      return this.forcedDay > 0 ? this.forcedDay : (int)Math.max(1L, Math.min(1000000L, server.overworld().getDayTime() / 24000L + 1L));
    }
 
    public void setDay(int day) {
       this.forcedDay = Math.max(0, Math.min(1000000, day));
-      this.m_77762_();
+      this.setDirty();
    }
 
    public static int anger(int day) {
@@ -64,35 +64,35 @@ public class CampaignData extends SavedData {
 
    public static CampaignData load(CompoundTag tag) {
       CampaignData data = new CampaignData();
-      data.nextArena = Math.max(0, tag.m_128451_("NextArena"));
-      data.forcedDay = tag.m_128451_("DayOverride");
+      data.nextArena = Math.max(0, tag.getInt("NextArena"));
+      data.forcedDay = tag.getInt("DayOverride");
 
-      for (Tag raw : tag.m_128437_("RevokedDrops", 8)) {
+      for (Tag raw : tag.getList("RevokedDrops", 8)) {
          try {
-            data.revokedDrops.add(UUID.fromString(raw.m_7916_()));
+            data.revokedDrops.add(UUID.fromString(raw.getAsString()));
          } catch (IllegalArgumentException var5) {
          }
       }
 
-      for (Tag raw : tag.m_128437_("Players", 10)) {
+      for (Tag raw : tag.getList("Players", 10)) {
          CompoundTag t = (CompoundTag)raw;
-         if (t.m_128403_("Owner")) {
-            data.players.put(t.m_128342_("Owner"), CampaignData.Journey.load(t));
+         if (t.hasUUID("Owner")) {
+            data.players.put(t.getUUID("Owner"), CampaignData.Journey.load(t));
          }
       }
 
       return data;
    }
 
-   public CompoundTag m_7176_(CompoundTag tag) {
-      tag.m_128405_("NextArena", this.nextArena);
-      tag.m_128405_("DayOverride", this.forcedDay);
+   public CompoundTag save(CompoundTag tag) {
+      tag.putInt("NextArena", this.nextArena);
+      tag.putInt("DayOverride", this.forcedDay);
       ListTag list = new ListTag();
       this.players.forEach((id, j) -> list.add(j.save(id)));
-      tag.m_128365_("Players", list);
+      tag.put("Players", list);
       ListTag revoked = new ListTag();
-      this.revokedDrops.forEach(id -> revoked.add(StringTag.m_129297_(id.toString())));
-      tag.m_128365_("RevokedDrops", revoked);
+      this.revokedDrops.forEach(id -> revoked.add(StringTag.valueOf(id.toString())));
+      tag.put("RevokedDrops", revoked);
       return tag;
    }
 
@@ -112,34 +112,34 @@ public class CampaignData extends SavedData {
 
       public CompoundTag save(UUID owner) {
          CompoundTag t = new CompoundTag();
-         t.m_128362_("Owner", owner);
-         t.m_128405_("Arena", this.arena);
-         t.m_128405_("Wards", this.wards);
-         t.m_128405_("Gate", this.gate);
-         t.m_128350_("Health", this.health);
-         t.m_128350_("BossMaxHealth", 3000.0F);
-         t.m_128379_("Won", this.won);
-         t.m_128379_("Fighting", this.fighting);
-         t.m_128379_("DeathPending", this.deathPending);
-         t.m_128379_("InChamber", this.inChamber);
-         t.m_128356_("Fall", this.fallStarted);
-         t.m_128365_("Pocket", this.pocket.m_6426_());
+         t.putUUID("Owner", owner);
+         t.putInt("Arena", this.arena);
+         t.putInt("Wards", this.wards);
+         t.putInt("Gate", this.gate);
+         t.putFloat("Health", this.health);
+         t.putFloat("BossMaxHealth", 3000.0F);
+         t.putBoolean("Won", this.won);
+         t.putBoolean("Fighting", this.fighting);
+         t.putBoolean("DeathPending", this.deathPending);
+         t.putBoolean("InChamber", this.inChamber);
+         t.putLong("Fall", this.fallStarted);
+         t.put("Pocket", this.pocket.copy());
          return t;
       }
 
       static CampaignData.Journey load(CompoundTag t) {
          CampaignData.Journey j = new CampaignData.Journey();
-         j.arena = t.m_128451_("Arena");
-         j.wards = t.m_128451_("Wards") & 15;
-         j.gate = Math.max(0, Math.min(4, t.m_128451_("Gate")));
-         float oldMaximum = t.m_128441_("BossMaxHealth") ? t.m_128457_("BossMaxHealth") : 500.0F;
-         j.health = Math.max(0.0F, Math.min(3000.0F, t.m_128457_("Health") * 3000.0F / Math.max(1.0F, oldMaximum)));
-         j.won = t.m_128471_("Won");
-         j.fighting = t.m_128471_("Fighting");
-         j.deathPending = t.m_128471_("DeathPending");
-         j.inChamber = t.m_128471_("InChamber");
-         j.fallStarted = t.m_128441_("Fall") ? t.m_128454_("Fall") : -1L;
-         j.pocket = t.m_128469_("Pocket");
+         j.arena = t.getInt("Arena");
+         j.wards = t.getInt("Wards") & 15;
+         j.gate = Math.max(0, Math.min(4, t.getInt("Gate")));
+         float oldMaximum = t.contains("BossMaxHealth") ? t.getFloat("BossMaxHealth") : 500.0F;
+         j.health = Math.max(0.0F, Math.min(3000.0F, t.getFloat("Health") * 3000.0F / Math.max(1.0F, oldMaximum)));
+         j.won = t.getBoolean("Won");
+         j.fighting = t.getBoolean("Fighting");
+         j.deathPending = t.getBoolean("DeathPending");
+         j.inChamber = t.getBoolean("InChamber");
+         j.fallStarted = t.contains("Fall") ? t.getLong("Fall") : -1L;
+         j.pocket = t.getCompound("Pocket");
          return j;
       }
    }

@@ -33,7 +33,7 @@ public class PointScreens {
    private static final Map<PointMemory, LinkedHashMap<Integer, PointScreens.Frame>> BANKS = new IdentityHashMap<>();
    private static final Matrix4f lastView = new Matrix4f();
    private static final Matrix4f lastProjection = new Matrix4f();
-   private static Vec3 lastEye = Vec3.f_82478_;
+   private static Vec3 lastEye = Vec3.ZERO;
    private static ShaderInstance shader;
    private static int vao;
 
@@ -57,13 +57,13 @@ public class PointScreens {
    public static void captureCloud(RenderTarget cloud) {
       for (PointScreens.Frame frame : current()) {
          if (frame.kind == HitAftereffect.IMPACT_MEMORY.code && frame.image == null) {
-            frame.image = new TextureTarget(cloud.f_83915_, cloud.f_83916_, false, Minecraft.f_91002_);
-            frame.image.m_83936_(9728);
-            RenderSystem.bindTexture(frame.image.m_83975_());
-            GL11.glTexImage2D(3553, 0, 34842, cloud.f_83915_, cloud.f_83916_, 0, 6408, 5126, 0L);
-            GlStateManager._glBindFramebuffer(36008, cloud.f_83920_);
-            GlStateManager._glBindFramebuffer(36009, frame.image.f_83920_);
-            GL30.glBlitFramebuffer(0, 0, cloud.f_83915_, cloud.f_83916_, 0, 0, cloud.f_83915_, cloud.f_83916_, 16384, 9728);
+            frame.image = new TextureTarget(cloud.width, cloud.height, false, Minecraft.ON_OSX);
+            frame.image.setFilterMode(9728);
+            RenderSystem.bindTexture(frame.image.getColorTextureId());
+            GL11.glTexImage2D(3553, 0, 34842, cloud.width, cloud.height, 0, 6408, 5126, 0L);
+            GlStateManager._glBindFramebuffer(36008, cloud.frameBufferId);
+            GlStateManager._glBindFramebuffer(36009, frame.image.frameBufferId);
+            GL30.glBlitFramebuffer(0, 0, cloud.width, cloud.height, 0, 0, cloud.width, cloud.height, 16384, 9728);
          }
       }
    }
@@ -125,7 +125,7 @@ public class PointScreens {
       lastEye = eye;
       if (shader != null && !current().isEmpty()) {
          try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
-            BufferUploader.m_231208_();
+            BufferUploader.invalidate();
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
@@ -141,27 +141,27 @@ public class PointScreens {
             for (PointScreens.Frame frame : current()) {
                if (frame.kind != HitAftereffect.IMPACT_MEMORY.code || frame.image != null) {
                   if (frame.kind == HitAftereffect.IMPACT_MEMORY.code) {
-                     shader.m_173350_("Image", frame.image.m_83975_());
+                     shader.setSampler("Image", frame.image.getColorTextureId());
                   } else {
                      RenderSystem.setShaderTexture(0, DEATH);
-                     shader.m_173350_("Image", RenderSystem.getShaderTexture(0));
+                     shader.setSampler("Image", RenderSystem.getShaderTexture(0));
                   }
 
-                  Vec3 delta = frame.eye.m_82546_(eye);
-                  Matrix4f plane = new Matrix4f().translation((float)delta.f_82479_, (float)delta.f_82480_, (float)delta.f_82481_).mul(frame.plane);
-                  shader.m_173356_("FrozenPlane").m_5679_(plane);
-                  shader.m_173356_("View").m_5679_(view);
-                  shader.m_173356_("Projection").m_5679_(projection);
-                  shader.m_173356_("Grid").m_7971_(frame.columns, frame.rows);
-                  shader.m_173356_("Kind").m_142617_(frame.kind);
-                  shader.m_173356_("PointSize").m_5985_((float)Minecraft.m_91087_().m_91385_().f_83915_ / frame.columns * 0.78F);
-                  shader.m_173363_();
+                  Vec3 delta = frame.eye.subtract(eye);
+                  Matrix4f plane = new Matrix4f().translation((float)delta.x, (float)delta.y, (float)delta.z).mul(frame.plane);
+                  shader.safeGetUniform("FrozenPlane").set(plane);
+                  shader.safeGetUniform("View").set(view);
+                  shader.safeGetUniform("Projection").set(projection);
+                  shader.safeGetUniform("Grid").set(frame.columns, frame.rows);
+                  shader.safeGetUniform("Kind").set(frame.kind);
+                  shader.safeGetUniform("PointSize").set((float)Minecraft.getInstance().getMainRenderTarget().width / frame.columns * 0.78F);
+                  shader.apply();
                   GL11.glDrawArrays(0, 0, frame.columns * frame.rows);
-                  shader.m_173362_();
+                  shader.clear();
                }
             }
          } finally {
-            BufferUploader.m_231208_();
+            BufferUploader.invalidate();
          }
       }
    }
@@ -183,26 +183,26 @@ public class PointScreens {
          this.plane = new Matrix4f(PointScreens.lastView)
             .invert()
             .scale(4.0F / PointScreens.lastProjection.m00(), 4.0F / PointScreens.lastProjection.m11(), 4.0F);
-         RenderTarget target = Minecraft.m_91087_().m_91385_();
-         this.columns = Math.max(160, Math.min(720, target.f_83915_ / 2));
-         this.rows = Math.max(90, (int)((double)this.columns * target.f_83916_ / target.f_83915_));
+         RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
+         this.columns = Math.max(160, Math.min(720, target.width / 2));
+         this.rows = Math.max(90, (int)((double)this.columns * target.height / target.width));
          AABB box = null;
 
          for (int x : new int[]{-1, 1}) {
             for (int y : new int[]{-1, 1}) {
                Vector3f p = new Vector3f(x, y, -1.0F).mulPosition(this.plane);
-               Vec3 at = this.eye.m_82520_(p.x, p.y, p.z);
+               Vec3 at = this.eye.add(p.x, p.y, p.z);
                AABB corner = new AABB(at, at);
-               box = box == null ? corner : box.m_82367_(corner);
+               box = box == null ? corner : box.minmax(corner);
             }
          }
 
-         this.bounds = box.m_82400_(0.03);
+         this.bounds = box.inflate(0.03);
       }
 
       void close() {
          if (this.image != null) {
-            this.image.m_83930_();
+            this.image.destroyBuffers();
             this.image = null;
          }
       }

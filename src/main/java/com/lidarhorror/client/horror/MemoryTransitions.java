@@ -18,31 +18,31 @@ public class MemoryTransitions {
    private static final List<Runnable> COLOR_TICKS = new ArrayList<>();
 
    public static boolean inView(AABB box) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (box != null && mc.f_91074_ != null && mc.f_91073_ != null) {
-         Vec3 eye = mc.f_91074_.m_146892_();
-         Vec3 f = mc.f_91074_.m_20154_();
-         double yaw = Math.toRadians(mc.f_91074_.m_146908_());
-         double dx = Math.max(0.0, Math.max(box.f_82288_ - eye.f_82479_, eye.f_82479_ - box.f_82291_));
-         double dy = Math.max(0.0, Math.max(box.f_82289_ - eye.f_82480_, eye.f_82480_ - box.f_82292_));
-         double dz = Math.max(0.0, Math.max(box.f_82290_ - eye.f_82481_, eye.f_82481_ - box.f_82293_));
+      Minecraft mc = Minecraft.getInstance();
+      if (box != null && mc.player != null && mc.level != null) {
+         Vec3 eye = mc.player.getEyePosition();
+         Vec3 f = mc.player.getLookAngle();
+         double yaw = Math.toRadians(mc.player.getYRot());
+         double dx = Math.max(0.0, Math.max(box.minX - eye.x, eye.x - box.maxX));
+         double dy = Math.max(0.0, Math.max(box.minY - eye.y, eye.y - box.maxY));
+         double dz = Math.max(0.0, Math.max(box.minZ - eye.z, eye.z - box.maxZ));
          double range = (Double)LidarConfig.VISIBLE_DISTANCE.get() + 1.0;
          if (dx * dx + dy * dy + dz * dz > range * range) {
             return false;
          } else {
             Vec3 r = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
-            Vec3 up = f.m_82537_(r).m_82541_();
-            double vertical = Math.tan(Math.toRadians(Math.min(170.0, ((Integer)mc.f_91066_.m_231837_().m_231551_()).intValue() * 1.2 + 15.0)) * 0.5);
-            double horizontal = vertical * mc.m_91385_().f_83915_ / Math.max(1.0, (double)mc.m_91385_().f_83916_);
-            Vec3 center = box.m_82399_().m_82546_(eye);
-            double x = box.m_82362_() * 0.5 + 0.06;
-            double y = box.m_82376_() * 0.5 + 0.06;
-            double z = box.m_82385_() * 0.5 + 0.06;
+            Vec3 up = f.cross(r).normalize();
+            double vertical = Math.tan(Math.toRadians(Math.min(170.0, ((Integer)mc.options.fov().get()).intValue() * 1.2 + 15.0)) * 0.5);
+            double horizontal = vertical * mc.getMainRenderTarget().width / Math.max(1.0, (double)mc.getMainRenderTarget().height);
+            Vec3 center = box.getCenter().subtract(eye);
+            double x = box.getXsize() * 0.5 + 0.06;
+            double y = box.getYsize() * 0.5 + 0.06;
+            double z = box.getZsize() * 0.5 + 0.06;
 
             for (Vec3 plane : new Vec3[]{
-               f, f.m_82490_(horizontal).m_82549_(r), f.m_82490_(horizontal).m_82546_(r), f.m_82490_(vertical).m_82549_(up), f.m_82490_(vertical).m_82546_(up)
+               f, f.scale(horizontal).add(r), f.scale(horizontal).subtract(r), f.scale(vertical).add(up), f.scale(vertical).subtract(up)
             }) {
-               if (center.m_82526_(plane) + Math.abs(plane.f_82479_) * x + Math.abs(plane.f_82480_) * y + Math.abs(plane.f_82481_) * z < 0.0) {
+               if (center.dot(plane) + Math.abs(plane.x) * x + Math.abs(plane.y) * y + Math.abs(plane.z) * z < 0.0) {
                   return false;
                }
             }
@@ -62,11 +62,11 @@ public class MemoryTransitions {
          for (int slot = mask.slots().nextSetBit(0); slot >= 0; slot = mask.slots().nextSetBit(slot + 1)) {
             if (memory.valid(mask, slot)) {
                AABB p = new AABB(memory.x(slot), memory.y(slot), memory.z(slot), memory.x(slot), memory.y(slot), memory.z(slot));
-               area = area == null ? p : area.m_82367_(p);
+               area = area == null ? p : area.minmax(p);
             }
          }
 
-         return area == null ? null : area.m_82400_(0.08);
+         return area == null ? null : area.inflate(0.08);
       }
    }
 
@@ -201,8 +201,8 @@ public class MemoryTransitions {
    }
 
    public static void tick() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && !mc.m_91104_()) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && !mc.isPaused()) {
          Iterator<MemoryTransitions.Fade> it = FADES.iterator();
 
          while (it.hasNext()) {

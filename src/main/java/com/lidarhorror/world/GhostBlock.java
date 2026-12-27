@@ -22,52 +22,52 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class GhostBlock extends Block {
-   public static final BooleanProperty ACTIVE = BooleanProperty.m_61465_("active");
+   public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
    public final GhostMaterial material;
 
    public GhostBlock(GhostMaterial material, float hardness) {
       super(
-         Properties.m_284310_()
-            .m_284180_(MapColor.f_283927_)
-            .m_60913_(hardness, hardness < 0.0F ? 3600000.0F : 15.0F)
-            .m_60955_()
-            .m_246721_()
-            .m_222994_()
-            .m_60918_(GhostSounds.forMaterial(material))
-            .m_60960_((s, l, p) -> false)
-            .m_60971_((s, l, p) -> false)
-            .m_60953_(s -> s.m_61143_(ACTIVE) ? 10 : 0)
+         Properties.of()
+            .mapColor(MapColor.COLOR_BLACK)
+            .strength(hardness, hardness < 0.0F ? 3600000.0F : 15.0F)
+            .noOcclusion()
+            .noParticlesOnBreak()
+            .noLootTable()
+            .sound(GhostSounds.forMaterial(material))
+            .isSuffocating((s, l, p) -> false)
+            .isViewBlocking((s, l, p) -> false)
+            .lightLevel(s -> s.getValue(ACTIVE) ? 10 : 0)
       );
       this.material = material;
-      this.m_49959_((BlockState)((BlockState)this.f_49792_.m_61090_()).m_61124_(ACTIVE, false));
+      this.registerDefaultState((BlockState)((BlockState)this.stateDefinition.any()).setValue(ACTIVE, false));
    }
 
-   protected void m_7926_(Builder<Block, BlockState> builder) {
-      builder.m_61104_(new Property[]{ACTIVE});
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+      builder.add(new Property[]{ACTIVE});
    }
 
-   public RenderShape m_7514_(BlockState state) {
+   public RenderShape getRenderShape(BlockState state) {
       return RenderShape.INVISIBLE;
    }
 
-   public VoxelShape m_5940_(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+   public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
       return GhostShapes.shape(this.material);
    }
 
-   public VoxelShape m_5939_(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+   public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
       return GhostShapes.shape(this.material);
    }
 
-   public VoxelShape m_5909_(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-      return Shapes.m_83040_();
+   public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+      return Shapes.empty();
    }
 
-   public boolean m_7420_(BlockState state, BlockGetter level, BlockPos pos) {
+   public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
       return true;
    }
 
    public int scanCode(BlockState state) {
-      return this.material.code + (state.m_61143_(ACTIVE) ? 64 : 0);
+      return this.material.code + (state.getValue(ACTIVE) ? 64 : 0);
    }
 
    public boolean transparent() {
@@ -78,16 +78,16 @@ public class GhostBlock extends Block {
       return this.material == GhostMaterial.CORE || this.material == GhostMaterial.EYE || this.material == GhostMaterial.EXIT;
    }
 
-   protected void m_142387_(Level level, Player player, BlockPos pos, BlockState state) {
+   protected void spawnDestroyParticles(Level level, Player player, BlockPos pos, BlockState state) {
       if (this.material != GhostMaterial.BRITTLE && this.material != GhostMaterial.ISLAND) {
-         super.m_142387_(level, player, pos, state);
+         super.spawnDestroyParticles(level, player, pos, state);
       } else {
          SoundType type = state.getSoundType(level, pos, player);
-         level.m_5594_(player, pos, type.m_56775_(), SoundSource.BLOCKS, (type.m_56773_() + 1.0F) / 2.0F, type.m_56774_());
+         level.playSound(player, pos, type.getBreakSound(), SoundSource.BLOCKS, (type.getVolume() + 1.0F) / 2.0F, type.getPitch());
       }
    }
 
-   public InteractionResult m_6227_(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-      return this.interactive() ? InteractionResult.m_19078_(level.f_46443_) : InteractionResult.PASS;
+   public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+      return this.interactive() ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
    }
 }

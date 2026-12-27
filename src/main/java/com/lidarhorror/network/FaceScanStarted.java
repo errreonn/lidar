@@ -12,10 +12,10 @@ public record FaceScanStarted(int source) {
    }
 
    public void encode(FriendlyByteBuf buffer) {
-      buffer.m_130130_(this.source);
+      buffer.writeVarInt(this.source);
    }
 
    public static FaceScanStarted decode(FriendlyByteBuf buffer) {
-      return new FaceScanStarted(buffer.m_130242_());
+      return new FaceScanStarted(buffer.readVarInt());
    }
 }

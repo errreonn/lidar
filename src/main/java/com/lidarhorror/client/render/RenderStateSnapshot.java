@@ -128,6 +128,6 @@ public class RenderStateSnapshot implements AutoCloseable {
          GL11.glDisable(34370);
       }
 
-      BufferUploader.m_231208_();
+      BufferUploader.invalidate();
    }
 }

@@ -64,31 +64,31 @@ public class MemoryEffects {
    }
 
    public static boolean disarmed() {
-      ClientLevel l = Minecraft.m_91087_().f_91073_;
-      return l != null && l.m_46467_() < disarmedUntil;
+      ClientLevel l = Minecraft.getInstance().level;
+      return l != null && l.getGameTime() < disarmedUntil;
    }
 
    public static void disarmed(int ticks) {
-      ClientLevel l = Minecraft.m_91087_().f_91073_;
+      ClientLevel l = Minecraft.getInstance().level;
       if (l != null) {
-         disarmedUntil = ticks <= 0 ? 0L : l.m_46467_() + ticks;
+         disarmedUntil = ticks <= 0 ? 0L : l.getGameTime() + ticks;
       }
    }
 
    public static boolean powerCut() {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
-      return level != null && level.m_46467_() < powerUntil;
+      ClientLevel level = Minecraft.getInstance().level;
+      return level != null && level.getGameTime() < powerUntil;
    }
 
    public static boolean forceDark() {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
-      return level != null && level.m_46467_() < darkUntil;
+      ClientLevel level = Minecraft.getInstance().level;
+      return level != null && level.getGameTime() < darkUntil;
    }
 
    public static void power(int ticks, boolean dark) {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
-         powerUntil = level.m_46467_() + ticks;
+         powerUntil = level.getGameTime() + ticks;
          if (dark) {
             darkUntil = powerUntil;
          }
@@ -96,9 +96,9 @@ public class MemoryEffects {
    }
 
    public static void darkness(int ticks) {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
-         darkUntil = level.m_46467_() + ticks;
+         darkUntil = level.getGameTime() + ticks;
       }
    }
 
@@ -125,8 +125,8 @@ public class MemoryEffects {
    }
 
    public static void scanCompleted() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91074_ != null) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null) {
          PointMemory m = LidarClient.INSTANCE.memory();
          double since = Math.max(0.0, Math.min(scanStart, m.shutterSeconds() - 3.0));
          int lo = 0;
@@ -142,18 +142,18 @@ public class MemoryEffects {
          }
 
          ArrayList<MemoryEffects.Sample> samples = new ArrayList<>();
-         Vec3 eye = mc.f_91074_.m_146892_();
+         Vec3 eye = mc.player.getEyePosition();
          int stride = Math.max(1, (m.size() - lo) / 12000);
 
          for (int i = lo; i < m.size(); i += stride) {
             int slot = m.slotFromOldest(i);
             if (m.source(slot) == 0 && (m.color(slot) & 0xFF) != 0) {
-               samples.add(new MemoryEffects.Sample(m.x(slot) - eye.f_82479_, m.y(slot) - eye.f_82480_, m.z(slot) - eye.f_82481_, m.color(slot)));
+               samples.add(new MemoryEffects.Sample(m.x(slot) - eye.x, m.y(slot) - eye.y, m.z(slot) - eye.z, m.color(slot)));
             }
          }
 
          if (!samples.isEmpty()) {
-            FRAMES.addLast(new MemoryEffects.Frame(eye, mc.f_91074_.m_146908_(), mc.f_91074_.m_20186_() - eye.f_82480_, List.copyOf(samples)));
+            FRAMES.addLast(new MemoryEffects.Frame(eye, mc.player.getYRot(), mc.player.getY() - eye.y, List.copyOf(samples)));
 
             while (FRAMES.size() > 8) {
                FRAMES.removeFirst();
@@ -163,13 +163,13 @@ public class MemoryEffects {
    }
 
    public static void begin(HorrorMessage message) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && mc.f_91074_ != null && message.kind() != 13) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null && message.kind() != 13) {
          if (message.kind() == 4) {
             eraseHead(message.id());
          } else {
             remove(message.id());
-            MemoryEffects.Effect e = new MemoryEffects.Effect(message, mc.f_91073_.m_46467_() + Math.max(20, message.duration()), scans);
+            MemoryEffects.Effect e = new MemoryEffects.Effect(message, mc.level.getGameTime() + Math.max(20, message.duration()), scans);
             EFFECTS.put(message.id(), e);
             PointMemory m = LidarClient.INSTANCE.memory();
             int firstIndex = m.size();
@@ -195,15 +195,15 @@ public class MemoryEffects {
                   NegativeSpace.begin(message.id(), message.x(), message.y(), message.z(), message.height());
                   break;
                case 7:
-                  Vec3 forward = center.m_82546_(mc.f_91074_.m_20182_()).m_82542_(1.0, 0.0, 1.0).m_82541_();
+                  Vec3 forward = center.subtract(mc.player.position()).multiply(1.0, 0.0, 1.0).normalize();
                   e.forward = forward;
-                  double floor = mc.f_91074_.m_20186_();
+                  double floor = mc.player.getY();
                   e.mask = m.selectWhere(
                      (x, y, z, c, s) -> {
-                        double dx = x - center.f_82479_;
-                        double dz = z - center.f_82481_;
-                        double across = dx * forward.f_82481_ - dz * forward.f_82479_;
-                        double depth = dx * forward.f_82479_ + dz * forward.f_82481_;
+                        double dx = x - center.x;
+                        double dz = z - center.z;
+                        double across = dx * forward.z - dz * forward.x;
+                        double depth = dx * forward.x + dz * forward.z;
                         return s == 0
                            && Math.abs(across) < 1.35 + 0.09 * Math.sin(y * 7.0 + across * 3.0)
                            && Math.abs(depth) < 0.4
@@ -211,7 +211,7 @@ public class MemoryEffects {
                            && y < floor + 2.75;
                      }
                   );
-                  corridor(message, new Vec3(center.f_82479_, floor, center.f_82481_));
+                  corridor(message, new Vec3(center.x, floor, center.z));
                   break;
                case 8:
                   copyFrame(message);
@@ -227,14 +227,14 @@ public class MemoryEffects {
                case 12:
                   e.mask = m.selectWhere(
                      (x, y, z, c, s) -> s == 0
-                        && Math.abs(y - center.f_82480_) < 0.15
-                        && Math.abs(x - center.f_82479_) < 1.15 + 0.12 * Math.sin(z * 5.0)
-                        && Math.abs(z - center.f_82481_) < 1.15 + 0.1 * Math.cos(x * 7.0)
+                        && Math.abs(y - center.y) < 0.15
+                        && Math.abs(x - center.x) < 1.15 + 0.12 * Math.sin(z * 5.0)
+                        && Math.abs(z - center.z) < 1.15 + 0.1 * Math.cos(x * 7.0)
                   );
                   hole(message, center);
                   break;
                case 14:
-                  for (Vec3 at : new Vec3[]{center, center.m_82520_(4.0, 0.0, 2.0), center.m_82520_(-4.0, 0.0, 2.0)}) {
+                  for (Vec3 at : new Vec3[]{center, center.add(4.0, 0.0, 2.0), center.add(-4.0, 0.0, 2.0)}) {
                      int first = m.size();
                      figure(message, at, true);
                      MemoryTransitions.revealUnseen(message.id(), m.sourceSince(message.id(), first));
@@ -244,9 +244,9 @@ public class MemoryEffects {
                   for (int i = 0; i < 8; i++) {
                      double a = i * Math.PI * 2.0 / 8.0;
                      m.addTagged(
-                        center.f_82479_ + Math.cos(a) * 0.06,
-                        center.f_82480_ + 0.015,
-                        center.f_82481_ + Math.sin(a) * 0.06,
+                        center.x + Math.cos(a) * 0.06,
+                        center.y + 0.015,
+                        center.z + Math.sin(a) * 0.06,
                         1987803903,
                         m.shutterSeconds(),
                         message.id()
@@ -265,7 +265,7 @@ public class MemoryEffects {
                      if (area == null) {
                         area = added;
                      } else if (added != null) {
-                        area = area.m_82367_(added);
+                        area = area.minmax(added);
                      }
 
                      MemoryTransitions.whenUnseen(message.id(), area, () -> {
@@ -305,12 +305,12 @@ public class MemoryEffects {
    }
 
    public static MemoryEffects.Capture rewrite(Vec3 eye, double x, double y, double z, int color) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       int checked = 0;
 
       for (MemoryEffects.Effect e : EFFECTS.values()) {
          if (probesOpening(e, x, y, z)) {
-            if (mc.f_91073_.m_46467_() < e.until - e.message.duration() + 60L) {
+            if (mc.level.getGameTime() < e.until - e.message.duration() + 60L) {
                return new MemoryEffects.Capture(x, y, z, color & -256, e.message.id());
             }
 
@@ -327,19 +327,19 @@ public class MemoryEffects {
          if (!ex.pending) {
             int type = ex.message.kind();
             if (type == 10 && scans > ex.scan && scans <= ex.scan + 2 && !FRAMES.isEmpty()) {
-               double distance = Math.hypot(x - eye.f_82479_, z - eye.f_82481_);
-               if (distance > 3.0 && Math.abs((y - eye.f_82480_) / distance) < 0.12) {
+               double distance = Math.hypot(x - eye.x, z - eye.z);
+               if (distance > 3.0 && Math.abs((y - eye.y) / distance) < 0.12) {
                   MemoryEffects.Frame old = FRAMES.getFirst();
                   MemoryEffects.Sample sample = old.samples.get(Math.floorMod(rewriteIndex++, old.samples.size()));
-                  double angle = Math.toRadians(mc.f_91074_.m_146908_() - old.yaw);
+                  double angle = Math.toRadians(mc.player.getYRot() - old.yaw);
                   double cos = Math.cos(angle);
                   double sin = Math.sin(angle);
                   double dx = sample.x * cos - sample.z * sin;
                   double dz = sample.x * sin + sample.z * cos;
                   double oldDistance = Math.hypot(dx, dz);
                   if (oldDistance < 0.05) {
-                     dx = (x - eye.f_82479_) / distance * 3.5;
-                     dz = (z - eye.f_82481_) / distance * 3.5;
+                     dx = (x - eye.x) / distance * 3.5;
+                     dz = (z - eye.z) / distance * 3.5;
                   } else if (oldDistance < 3.5) {
                      double factor = 3.5 / oldDistance;
                      dx *= factor;
@@ -347,7 +347,7 @@ public class MemoryEffects {
                   }
 
                   return new MemoryEffects.Capture(
-                     eye.f_82479_ + dx, eye.f_82480_ + (y - eye.f_82480_) / distance * Math.hypot(dx, dz), eye.f_82481_ + dz, sample.color, ex.message.id()
+                     eye.x + dx, eye.y + (y - eye.y) / distance * Math.hypot(dx, dz), eye.z + dz, sample.color, ex.message.id()
                   );
                }
             }
@@ -369,8 +369,8 @@ public class MemoryEffects {
             return Math.abs(dx) < 1.3 && Math.abs(dz) < 1.3 && Math.abs(dy) < 0.2;
          } else {
             return kind == 7 && effect.forward != null
-               ? Math.abs(dx * effect.forward.f_82479_ + dz * effect.forward.f_82481_) < 0.4
-                  && Math.abs(dx * effect.forward.f_82481_ - dz * effect.forward.f_82479_) < 1.45
+               ? Math.abs(dx * effect.forward.x + dz * effect.forward.z) < 0.4
+                  && Math.abs(dx * effect.forward.z - dz * effect.forward.x) < 1.45
                   && dy > -0.2
                   && dy < 2.8
                : false;
@@ -394,12 +394,12 @@ public class MemoryEffects {
    }
 
    public static void tick() {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
          ArrayList<Integer> done = new ArrayList<>();
 
          for (MemoryEffects.Effect e : EFFECTS.values()) {
-            if (level.m_46467_() >= e.until) {
+            if (level.getGameTime() >= e.until) {
                done.add(e.message.id());
             }
          }
@@ -454,7 +454,7 @@ public class MemoryEffects {
             AABB area = new AABB(e.moved.get(0).x, e.moved.get(0).y, e.moved.get(0).z, e.moved.get(0).x, e.moved.get(0).y, e.moved.get(0).z);
 
             for (MemoryEffects.Moved point : e.moved) {
-               area = area.m_82367_(new AABB(point.x, point.y, point.z, point.x, point.y, point.z));
+               area = area.minmax(new AABB(point.x, point.y, point.z, point.x, point.y, point.z));
             }
 
             MemoryTransitions.whenUnseen(area, () -> {
@@ -587,24 +587,24 @@ public class MemoryEffects {
    }
 
    private static void afterPulse(HorrorMessage message) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       PointMemory m = LidarClient.INSTANCE.memory();
-      Vec3 eye = mc.f_91074_.m_146892_();
-      Vec3 look = mc.f_91074_.m_20154_();
+      Vec3 eye = mc.player.getEyePosition();
+      Vec3 look = mc.player.getLookAngle();
       Random random = new Random(message.seed());
 
       for (int i = 0; i < 1600; i++) {
          double angle = Math.toRadians((message.seed() % 2L == 0L ? 1 : -1) * (38.0 + random.nextDouble() * 20.0));
          Vec3 side = new Vec3(
-               look.f_82479_ * Math.cos(angle) - look.f_82481_ * Math.sin(angle),
+               look.x * Math.cos(angle) - look.z * Math.sin(angle),
                -0.15 - random.nextDouble() * 0.4,
-               look.f_82479_ * Math.sin(angle) + look.f_82481_ * Math.cos(angle)
+               look.x * Math.sin(angle) + look.z * Math.cos(angle)
             )
-            .m_82541_();
-         BlockHitResult hit = mc.f_91073_.m_45547_(new ClipContext(eye, eye.m_82549_(side.m_82490_(20.0)), Block.COLLIDER, Fluid.NONE, mc.f_91074_));
-         if (hit.m_6662_() != Type.MISS) {
-            Vec3 p = hit.m_82450_();
-            m.addTagged(p.f_82479_, p.f_82480_, p.f_82481_, -522133249, m.shutterSeconds(), message.id());
+            .normalize();
+         BlockHitResult hit = mc.level.clip(new ClipContext(eye, eye.add(side.scale(20.0)), Block.COLLIDER, Fluid.NONE, mc.player));
+         if (hit.getType() != Type.MISS) {
+            Vec3 p = hit.getLocation();
+            m.addTagged(p.x, p.y, p.z, -522133249, m.shutterSeconds(), message.id());
          }
       }
    }
@@ -622,12 +622,12 @@ public class MemoryEffects {
    }
 
    private static void corridor(HorrorMessage message, Vec3 at) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       PointMemory m = LidarClient.INSTANCE.memory();
       MemoryEffects.Frame frame = scene();
       if (frame != null) {
-         Vec3 forward = at.m_82546_(mc.f_91074_.m_20182_()).m_82542_(1.0, 0.0, 1.0).m_82541_();
-         Vec3 right = new Vec3(forward.f_82481_, 0.0, -forward.f_82479_);
+         Vec3 forward = at.subtract(mc.player.position()).multiply(1.0, 0.0, 1.0).normalize();
+         Vec3 right = new Vec3(forward.z, 0.0, -forward.x);
          double a = Math.toRadians(frame.yaw);
          double cos = Math.cos(a);
          double sin = Math.sin(a);
@@ -637,8 +637,8 @@ public class MemoryEffects {
             double depth = -p.x * sin + p.z * cos;
             double up = p.y - frame.floor;
             if (!(Math.abs(across) > 2.2) && !(depth < 0.5) && !(depth > 11.0) && !(up < -0.2) && !(up > 3.1)) {
-               Vec3 result = at.m_82549_(right.m_82490_(across * 0.72)).m_82549_(forward.m_82490_(depth - 0.45)).m_82520_(0.0, up, 0.0);
-               m.addTagged(result.f_82479_, result.f_82480_, result.f_82481_, p.color, m.shutterSeconds(), message.id());
+               Vec3 result = at.add(right.scale(across * 0.72)).add(forward.scale(depth - 0.45)).add(0.0, up, 0.0);
+               m.addTagged(result.x, result.y, result.z, p.color, m.shutterSeconds(), message.id());
             }
          }
       }
@@ -658,7 +658,7 @@ public class MemoryEffects {
             double y = p.y - frame.floor;
             if (!(Math.abs(x) > 2.0) && !(z < 0.5) && !(z > 6.0) && !(y < -0.15) && !(y > 3.1)) {
                m.addTagged(
-                  at.f_82479_ + x * 0.58, at.f_82480_ - 0.08 - (z - 0.5) * 0.5, at.f_82481_ + (y - 1.5) * 0.72, p.color, m.shutterSeconds(), message.id()
+                  at.x + x * 0.58, at.y - 0.08 - (z - 0.5) * 0.5, at.z + (y - 1.5) * 0.72, p.color, m.shutterSeconds(), message.id()
                );
             }
          }
@@ -669,13 +669,13 @@ public class MemoryEffects {
       PointMemory m = LidarClient.INSTANCE.memory();
       int size = m.size();
       int step = Math.max(1, size / 22000);
-      Vec3 here = Minecraft.m_91087_().f_91074_.m_20182_();
+      Vec3 here = Minecraft.getInstance().player.position();
       double dx = 1.6 + (message.seed() & 3L) * 0.18;
       double dz = 1.2;
 
       for (int i = 0; i < size; i += step) {
          int at = m.slotFromOldest(i);
-         if (m.source(at) == 0 && (m.color(at) & 0xFF) > 0 && Math.abs(m.x(at) - here.f_82479_) < 18.0 && Math.abs(m.z(at) - here.f_82481_) < 18.0) {
+         if (m.source(at) == 0 && (m.color(at) & 0xFF) > 0 && Math.abs(m.x(at) - here.x) < 18.0 && Math.abs(m.z(at) - here.z) < 18.0) {
             m.addTagged(m.x(at) + dx, m.y(at), m.z(at) + dz, m.color(at), m.shutterSeconds(), message.id());
          }
       }
@@ -718,12 +718,12 @@ public class MemoryEffects {
    }
 
    private static void footprint(HorrorMessage message, Vec3 center) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       PointMemory memory = LidarClient.INSTANCE.memory();
-      BlockHitResult hit = mc.f_91073_
-         .m_45547_(new ClipContext(center.m_82520_(0.0, 0.6, 0.0), center.m_82520_(0.0, -3.0, 0.0), Block.COLLIDER, Fluid.NONE, mc.f_91074_));
-      if (hit.m_6662_() != Type.MISS) {
-         double floor = hit.m_82450_().f_82480_ + 0.006;
+      BlockHitResult hit = mc.level
+         .clip(new ClipContext(center.add(0.0, 0.6, 0.0), center.add(0.0, -3.0, 0.0), Block.COLLIDER, Fluid.NONE, mc.player));
+      if (hit.getType() != Type.MISS) {
+         double floor = hit.getLocation().y + 0.006;
          Random random = new Random(message.seed());
          double angle = Math.toRadians(message.yaw());
          double cos = Math.cos(angle);
@@ -744,7 +744,7 @@ public class MemoryEffects {
 
             if (sole) {
                memory.addTagged(
-                  center.f_82479_ + x * cos - z * sin, floor, center.f_82481_ + x * sin + z * cos, -16776961, memory.shutterSeconds(), message.id()
+                  center.x + x * cos - z * sin, floor, center.z + x * sin + z * cos, -16776961, memory.shutterSeconds(), message.id()
                );
                written++;
             }
@@ -753,12 +753,12 @@ public class MemoryEffects {
    }
 
    public static void eraseBlocks(int source, List<BlockPos> blocks, int duration) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && !blocks.isEmpty()) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && !blocks.isEmpty()) {
          remove(source);
          BlockPos at = blocks.get(0);
-         HorrorMessage msg = new HorrorMessage(8, source, 15, at.m_123341_(), at.m_123342_(), at.m_123343_(), 0.0F, 1.0F, duration, 0L, 1.0F);
-         MemoryEffects.Effect effect = new MemoryEffects.Effect(msg, mc.f_91073_.m_46467_() + duration, scans);
+         HorrorMessage msg = new HorrorMessage(8, source, 15, at.getX(), at.getY(), at.getZ(), 0.0F, 1.0F, duration, 0L, 1.0F);
+         MemoryEffects.Effect effect = new MemoryEffects.Effect(msg, mc.level.getGameTime() + duration, scans);
          PointMemory memory = LidarClient.INSTANCE.memory();
          HashSet<BlockPos> removed = new HashSet<>(blocks);
          ArrayList<MemoryEffects.ErasedRegion> regions = new ArrayList<>();
@@ -767,8 +767,8 @@ public class MemoryEffects {
             int protectedFaces = 0;
 
             for (Direction direction : Direction.values()) {
-               BlockPos neighbor = block.m_121945_(direction);
-               if (!removed.contains(neighbor) && mc.f_91073_.m_8055_(neighbor).m_60804_(mc.f_91073_, neighbor)) {
+               BlockPos neighbor = block.relative(direction);
+               if (!removed.contains(neighbor) && mc.level.getBlockState(neighbor).isSolidRender(mc.level, neighbor)) {
                   protectedFaces |= 1 << direction.ordinal();
                }
             }
@@ -795,20 +795,20 @@ public class MemoryEffects {
    }
 
    public static void blindSector(int source, int duration) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && mc.f_91074_ != null) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null) {
          remove(source, true);
          PointMemory memory = LidarClient.INSTANCE.memory();
-         Vec3 eye = mc.f_91074_.m_146892_();
-         Vec3 f = mc.f_91074_.m_20154_();
-         double a = Math.toRadians(mc.f_91074_.m_146908_());
+         Vec3 eye = mc.player.getEyePosition();
+         Vec3 f = mc.player.getLookAngle();
+         double a = Math.toRadians(mc.player.getYRot());
          Vec3 right = new Vec3(Math.cos(a), 0.0, Math.sin(a));
-         HorrorMessage message = new HorrorMessage(8, source, 17, eye.f_82479_, eye.f_82480_, eye.f_82481_, 0.0F, 1.0F, duration, 0L, 1.0F);
-         MemoryEffects.Effect effect = new MemoryEffects.Effect(message, mc.f_91073_.m_46467_() + duration, scans);
+         HorrorMessage message = new HorrorMessage(8, source, 17, eye.x, eye.y, eye.z, 0.0F, 1.0F, duration, 0L, 1.0F);
+         MemoryEffects.Effect effect = new MemoryEffects.Effect(message, mc.level.getGameTime() + duration, scans);
          effect.mask = memory.selectWhere((x, y, z, c, id) -> {
-            Vec3 d = new Vec3(x - eye.f_82479_, y - eye.f_82480_, z - eye.f_82481_);
-            double depth = d.m_82526_(f);
-            return depth > 1.0 && Math.abs(d.m_82526_(right)) < depth * 0.19;
+            Vec3 d = new Vec3(x - eye.x, y - eye.y, z - eye.z);
+            double depth = d.dot(f);
+            return depth > 1.0 && Math.abs(d.dot(right)) < depth * 0.19;
          });
          EFFECTS.put(source, effect);
          MemoryTransitions.fade(memory, effect.mask, 0, 12);
@@ -818,7 +818,7 @@ public class MemoryEffects {
    private static void figure(HorrorMessage message, Vec3 at, boolean localFloor) {
       float height = Math.max(1.9F, Math.min(4.65F, message.height()));
       if (localFloor) {
-         AnomalyPlacement.Spot spot = EchoPlacement.find(Minecraft.m_91087_().f_91073_, at.m_82520_(0.0, 2.0, 0.0));
+         AnomalyPlacement.Spot spot = EchoPlacement.find(Minecraft.getInstance().level, at.add(0.0, 2.0, 0.0));
          if (spot == null) {
             return;
          }
@@ -842,7 +842,7 @@ public class MemoryEffects {
          if (!(y < 0.0) && !(y > height)) {
             int color = reference ? AnomalyFaceColors.sample(mesh.face(), p, -16776961) : -16776961;
             m.addTagged(
-               at.f_82479_ + p.x() * cos - p.z() * sin, at.f_82480_ + y, at.f_82481_ + p.x() * sin + p.z() * cos, color, m.shutterSeconds(), message.id()
+               at.x + p.x() * cos - p.z() * sin, at.y + y, at.z + p.x() * sin + p.z() * cos, color, m.shutterSeconds(), message.id()
             );
             count++;
          }
@@ -861,11 +861,11 @@ public class MemoryEffects {
             double cx = form.x() + center.x() * cos - center.z() * sin;
             double cy = form.y() + form.modelOffsetY() + center.y();
             double cz = form.z() + center.x() * sin + center.z() * cos;
-            Vec3 look = Minecraft.m_91087_().f_91074_.m_20182_().m_82492_(cx, cy, cz);
+            Vec3 look = Minecraft.getInstance().player.position().subtract(cx, cy, cz);
             AnomalyGeometry.Point gaze = mesh.eyes();
             double fx = (gaze.x() - center.x()) * cos - (gaze.z() - center.z()) * sin;
             double fz = (gaze.x() - center.x()) * sin + (gaze.z() - center.z()) * cos;
-            double angle = Math.atan2(fx * look.f_82481_ - fz * look.f_82479_, fx * look.f_82479_ + fz * look.f_82481_);
+            double angle = Math.atan2(fx * look.z - fz * look.x, fx * look.x + fz * look.z);
             if (Math.abs(angle) < 0.65) {
                angle = (effect.message.seed() & 1L) == 0L ? 1.1 : -1.1;
             }
@@ -939,9 +939,9 @@ public class MemoryEffects {
 
    private record ErasedRegion(BlockPos pos, int protectedFaces) {
       boolean contains(double x, double y, double z) {
-         double dx = x - this.pos.m_123341_();
-         double dy = y - this.pos.m_123342_();
-         double dz = z - this.pos.m_123343_();
+         double dx = x - this.pos.getX();
+         double dy = y - this.pos.getY();
+         double dz = z - this.pos.getZ();
          return !(dx < -0.002) && !(dx > 1.002) && !(dy < -0.002) && !(dy > 1.002) && !(dz < -0.002) && !(dz > 1.002)
             ? ((this.protectedFaces & 1) == 0 || !(Math.abs(dy) < 0.002))
                && ((this.protectedFaces & 2) == 0 || !(Math.abs(dy - 1.0) < 0.002))

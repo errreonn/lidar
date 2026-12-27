@@ -44,20 +44,20 @@ public class LidarRenderer implements AutoCloseable {
 
    public void onRenderStage(RenderLevelStageEvent event) {
       if (event.getStage() == Stage.AFTER_SKY) {
-         this.worldView.set(event.getPoseStack().m_85850_().m_252922_());
+         this.worldView.set(event.getPoseStack().last().pose());
          this.capturedView = true;
       } else if (event.getStage() == Stage.AFTER_TRIPWIRE_BLOCKS && this.capturedView) {
          DebuggerClient.INSTANCE.frame(event, this.worldView);
          this.surfaceSampler.capture(event, this.worldView);
       } else if (event.getStage() == Stage.AFTER_LEVEL) {
-         Minecraft mc = Minecraft.m_91087_();
-         mc.m_91307_().m_6180_("lidar_render");
+         Minecraft mc = Minecraft.getInstance();
+         mc.getProfiler().push("lidar_render");
 
          try {
-            mc.m_91385_().m_83947_(false);
+            mc.getMainRenderTarget().bindWrite(false);
             if (LidarClient.INSTANCE.isDark()) {
                RenderSystem.clearColor(0.0F, 0.0F, 0.0F, 1.0F);
-               RenderSystem.clear(16384, Minecraft.f_91002_);
+               RenderSystem.clear(16384, Minecraft.ON_OSX);
             }
 
             boolean showMemory = !MemoryEffects.disarmed() && (LidarClient.INSTANCE.isActive() || MemoryEffects.forceDark());
@@ -67,21 +67,21 @@ public class LidarRenderer implements AutoCloseable {
 
             if (shader != null && this.capturedView && showMemory) {
                if (LidarClient.INSTANCE.isDark() && this.vhs.isAvailable()) {
-                  float time = ((float)(mc.f_91073_.m_46467_() % 120000L) + event.getPartialTick()) / 20.0F;
-                  this.vhs.render(mc.m_91385_(), time, scale -> this.render(event, (float)scale));
+                  float time = ((float)(mc.level.getGameTime() % 120000L) + event.getPartialTick()) / 20.0F;
+                  this.vhs.render(mc.getMainRenderTarget(), time, scale -> this.render(event, (float)scale));
                } else {
                   this.vhs.close();
-                  mc.m_91385_().m_83947_(false);
+                  mc.getMainRenderTarget().bindWrite(false);
                   this.render(event, 1.0F);
                }
             }
 
             if (this.capturedView && showMemory) {
-               WorldImprints.render(this.worldView, event.getProjectionMatrix(), event.getCamera().m_90583_());
+               WorldImprints.render(this.worldView, event.getProjectionMatrix(), event.getCamera().getPosition());
             }
          } finally {
             this.capturedView = false;
-            mc.m_91307_().m_7238_();
+            mc.getProfiler().pop();
          }
       }
    }
@@ -132,7 +132,7 @@ public class LidarRenderer implements AutoCloseable {
          int dstRgb = GL11.glGetInteger(32968);
          int srcAlpha = GL11.glGetInteger(32971);
          int dstAlpha = GL11.glGetInteger(32970);
-         Vec3 camera = event.getCamera().m_90583_();
+         Vec3 camera = event.getCamera().getPosition();
          double range = (Double)LidarConfig.VISIBLE_DISTANCE.get();
          boolean inside = HitAftermath.code() == HitAftereffect.INSIDE_ENTITY.code;
          if (inside) {
@@ -140,24 +140,24 @@ public class LidarRenderer implements AutoCloseable {
          }
 
          try {
-            BufferUploader.m_231208_();
+            BufferUploader.invalidate();
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableBlend();
             GL11.glEnable(34370);
-            shader.f_173309_.m_5679_(event.getProjectionMatrix());
-            shader.m_173356_("PointSize").m_5985_(((Double)LidarConfig.POINT_SIZE.get()).floatValue() * (inside ? 0.18F : 1.0F));
-            shader.m_173356_("PixelScale").m_5985_(PointPresentation.viewportScale(Minecraft.m_91087_().m_91385_().f_83916_) * pointScale);
-            shader.m_173356_("MaxDistance").m_5985_((float)range);
-            shader.m_173356_("PointHalo").m_5985_(((Double)LidarConfig.POINT_HALO.get()).floatValue());
+            shader.PROJECTION_MATRIX.set(event.getProjectionMatrix());
+            shader.safeGetUniform("PointSize").set(((Double)LidarConfig.POINT_SIZE.get()).floatValue() * (inside ? 0.18F : 1.0F));
+            shader.safeGetUniform("PixelScale").set(PointPresentation.viewportScale(Minecraft.getInstance().getMainRenderTarget().height) * pointScale);
+            shader.safeGetUniform("MaxDistance").set((float)range);
+            shader.safeGetUniform("PointHalo").set(((Double)LidarConfig.POINT_HALO.get()).floatValue());
 
             for (GpuPointPage page : this.pages) {
-               if (!page.isEmpty() && page.withinRange(camera, range * range) && event.getFrustum().m_113029_(page.bounds())) {
+               if (!page.isEmpty() && page.withinRange(camera, range * range) && event.getFrustum().isVisible(page.bounds())) {
                   this.pageView
                      .set(this.worldView)
-                     .translate((float)(page.originX - camera.f_82479_), (float)(page.originY - camera.f_82480_), (float)(page.originZ - camera.f_82481_));
-                  shader.f_173308_.m_5679_(this.pageView);
-                  shader.m_173363_();
+                     .translate((float)(page.originX - camera.x), (float)(page.originY - camera.y), (float)(page.originZ - camera.z));
+                  shader.MODEL_VIEW_MATRIX.set(this.pageView);
+                  shader.apply();
                   if (this.drawnPages == 0) {
                      RenderSystem.enableBlend();
                      RenderSystem.blendEquation(32774);
@@ -170,10 +170,10 @@ public class LidarRenderer implements AutoCloseable {
                }
             }
          } finally {
-            shader.m_173362_();
+            shader.clear();
             GlStateManager._glUseProgram(oldProgram);
             GlStateManager._glBindVertexArray(0);
-            BufferUploader.m_231208_();
+            BufferUploader.invalidate();
             if (!hadPointSize) {
                GL11.glDisable(34370);
             }

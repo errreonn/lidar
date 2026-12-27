@@ -73,15 +73,15 @@ public class PerceptionColors {
       if (tier == 0 && !LidarClient.INSTANCE.isSphereScan() && !HitAftermath.redirecting()) {
          return new PerceptionColors.Frame(0, List.of());
       } else {
-         Minecraft mc = Minecraft.m_91087_();
+         Minecraft mc = Minecraft.getInstance();
          List<PerceptionColors.EntitySample> entities = new ArrayList<>();
 
-         for (Entity entity : mc.f_91073_.m_104735_()) {
-            if (entity != mc.m_91288_() && !entity.m_20145_() && !(entity.m_20238_(origin) > (range + 4.0) * (range + 4.0))) {
-               Vec3 now = entity.m_20182_();
-               Vec3 rendered = entity.m_20318_(partialTick);
-               AABB bounds = entity.m_20191_().m_82383_(rendered.m_82546_(now)).m_82400_(0.035);
-               int category = entity instanceof Mob mob ? (!(entity instanceof Enemy) && mob.m_5448_() != mc.f_91074_ ? 619077887 : -3197953) : -522133249;
+         for (Entity entity : mc.level.entitiesForRendering()) {
+            if (entity != mc.getCameraEntity() && !entity.isInvisible() && !(entity.distanceToSqr(origin) > (range + 4.0) * (range + 4.0))) {
+               Vec3 now = entity.position();
+               Vec3 rendered = entity.getPosition(partialTick);
+               AABB bounds = entity.getBoundingBox().move(rendered.subtract(now)).inflate(0.035);
+               int category = entity instanceof Mob mob ? (!(entity instanceof Enemy) && mob.getTarget() != mc.player ? 619077887 : -3197953) : -522133249;
                int palette = tier == 2 && !upgrades.entityCategories() ? entityPalette(entity) : category;
                entities.add(new PerceptionColors.EntitySample(entity, bounds, category, palette));
             }
@@ -97,19 +97,19 @@ public class PerceptionColors {
       } else {
          if (frame.tier == 3) {
             for (PerceptionColors.EntitySample entity : frame.entities) {
-               if (entity.bounds.m_82393_(x, y, z)) {
+               if (entity.bounds.contains(x, y, z)) {
                   return linearRgba(renderedRgb);
                }
             }
          }
 
-         Minecraft mc = Minecraft.m_91087_();
-         double dx = x - origin.f_82479_;
-         double dy = y - origin.f_82480_;
-         double dz = z - origin.f_82481_;
+         Minecraft mc = Minecraft.getInstance();
+         double dx = x - origin.x;
+         double dy = y - origin.y;
+         double dz = z - origin.z;
          double length = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
-         BLOCK.m_122169_(x + dx / length * 0.006, y + dy / length * 0.006, z + dz / length * 0.006);
-         BlockState state = mc.f_91073_.m_8055_(BLOCK);
+         BLOCK.set(x + dx / length * 0.006, y + dy / length * 0.006, z + dz / length * 0.006);
+         BlockState state = mc.level.getBlockState(BLOCK);
          if (frame.tier != 1 && frame.tier != 2) {
             int texel = blockTexel(state, BLOCK, x, y, z);
             return linearRgba(texel < 0 ? renderedRgb : texel);
@@ -120,16 +120,16 @@ public class PerceptionColors {
                return blockPalette(state, owner.pos(), owner.fluid());
             } else {
                if (owner.fluid()) {
-                  if (state.m_60819_().m_205070_(FluidTags.f_13131_)) {
+                  if (state.getFluidState().is(FluidTags.WATER)) {
                      return 915144703;
                   }
 
-                  if (state.m_60819_().m_205070_(FluidTags.f_13132_)) {
+                  if (state.getFluidState().is(FluidTags.LAVA)) {
                      return -8707841;
                   }
                }
 
-               return state.m_204336_(Blocks.ORES) ? 1125779711 : -522133249;
+               return state.is(Blocks.ORES) ? 1125779711 : -522133249;
             }
          }
       }
@@ -140,31 +140,31 @@ public class PerceptionColors {
    }
 
    private static List<BakedQuad> bake(BlockState state, long seed) {
-      BakedModel model = Minecraft.m_91087_().m_91289_().m_110910_(state);
-      RandomSource random = RandomSource.m_216335_(seed);
-      List<BakedQuad> result = new ArrayList<>(model.m_213637_(state, null, random));
+      BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+      RandomSource random = RandomSource.create(seed);
+      List<BakedQuad> result = new ArrayList<>(model.getQuads(state, null, random));
 
       for (Direction face : Direction.values()) {
-         random.m_188584_(seed);
-         result.addAll(model.m_213637_(state, face, random));
+         random.setSeed(seed);
+         result.addAll(model.getQuads(state, face, random));
       }
 
       return result;
    }
 
    static List<BakedQuad> surfaceQuads(BlockState state, BlockPos pos) {
-      return HIT_QUADS.computeIfAbsent(new PerceptionColors.ModelKey(state, state.m_60726_(pos)), key -> bake(key.state, key.seed));
+      return HIT_QUADS.computeIfAbsent(new PerceptionColors.ModelKey(state, state.getSeed(pos)), key -> bake(key.state, key.seed));
    }
 
    private static int blockPalette(BlockState state, BlockPos pos, boolean fluid) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (state.m_60795_()) {
+      Minecraft mc = Minecraft.getInstance();
+      if (state.isAir()) {
          return -522133249;
-      } else if (fluid && state.m_60819_().m_205070_(FluidTags.f_13131_)) {
-         return linearRgba(BiomeColors.m_108811_(mc.f_91073_, pos));
-      } else if (fluid && state.m_60819_().m_205070_(FluidTags.f_13132_)) {
-         ResourceLocation texture = IClientFluidTypeExtensions.of(state.m_60819_()).getStillTexture();
-         return linearRgba(spritePalette((TextureAtlasSprite)mc.m_91258_(InventoryMenu.f_39692_).apply(texture)));
+      } else if (fluid && state.getFluidState().is(FluidTags.WATER)) {
+         return linearRgba(BiomeColors.getAverageWaterColor(mc.level, pos));
+      } else if (fluid && state.getFluidState().is(FluidTags.LAVA)) {
+         ResourceLocation texture = IClientFluidTypeExtensions.of(state.getFluidState()).getStillTexture();
+         return linearRgba(spritePalette((TextureAtlasSprite)mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture)));
       } else {
          long r = 0L;
          long g = 0L;
@@ -172,7 +172,7 @@ public class PerceptionColors {
          int count = 0;
 
          for (BakedQuad quad : quads(state)) {
-            int rgb = tint(spritePalette(quad.m_173410_()), state, pos, quad);
+            int rgb = tint(spritePalette(quad.getSprite()), state, pos, quad);
             r += rgb >> 16 & 0xFF;
             g += rgb >> 8 & 0xFF;
             b += rgb & 0xFF;
@@ -180,26 +180,26 @@ public class PerceptionColors {
          }
 
          return count == 0
-            ? linearRgba(state.m_284242_(mc.f_91073_, pos).f_283871_)
+            ? linearRgba(state.getMapColor(mc.level, pos).col)
             : linearRgba((int)(r / count) << 16 | (int)(g / count) << 8 | (int)(b / count));
       }
    }
 
    private static int entityPalette(Entity entity) {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       if (entity instanceof ItemEntity item) {
-         BakedModel model = mc.m_91291_().m_174264_(item.m_32055_(), mc.f_91073_, null, 0);
-         return linearRgba(spritePalette(model.m_6160_()));
+         BakedModel model = mc.getItemRenderer().getModel(item.getItem(), mc.level, null, 0);
+         return linearRgba(spritePalette(model.getParticleIcon()));
       } else {
-         ResourceLocation texture = mc.m_91290_().m_114382_(entity).m_5478_(entity);
+         ResourceLocation texture = mc.getEntityRenderDispatcher().getRenderer(entity).getTextureLocation(entity);
          int rgb = TEXTURES.computeIfAbsent(texture, key -> {
             try {
                Integer var20;
-               try (InputStream input = mc.m_91098_().m_215595_(key)) {
-                  NativeImage image = NativeImage.m_85058_(input);
+               try (InputStream input = mc.getResourceManager().open(key)) {
+                  NativeImage image = NativeImage.read(input);
 
                   try {
-                     var20 = average(image, image.m_84982_(), image.m_85084_());
+                     var20 = average(image, image.getWidth(), image.getHeight());
                   } catch (Throwable var16) {
                      if (image != null) {
                         try {
@@ -219,14 +219,14 @@ public class PerceptionColors {
 
                return var20;
             } catch (Exception var18) {
-               AbstractTexture liveTexture = mc.m_91097_().m_118506_(key);
+               AbstractTexture liveTexture = mc.getTextureManager().getTexture(key);
                if (liveTexture == null) {
                   return 12105912;
                } else {
                   Integer var8;
                   try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
                      GL15.glBindBuffer(35051, 0);
-                     RenderSystem.bindTexture(liveTexture.m_117963_());
+                     RenderSystem.bindTexture(liveTexture.getId());
                      int width = GL11.glGetTexLevelParameteri(3553, 0, 4096);
                      int height = GL11.glGetTexLevelParameteri(3553, 0, 4097);
                      if (width <= 0 || height <= 0 || width > 1024 || height > 1024) {
@@ -236,7 +236,7 @@ public class PerceptionColors {
                      NativeImage image = new NativeImage(width, height, false);
 
                      try {
-                        image.m_85045_(0, false);
+                        image.downloadTexture(0, false);
                         var8 = average(image, width, height);
                      } catch (Throwable var12) {
                         try {
@@ -260,7 +260,7 @@ public class PerceptionColors {
    }
 
    private static int spritePalette(TextureAtlasSprite sprite) {
-      return SPRITES.computeIfAbsent(sprite, key -> average(key.m_245424_().getOriginalImage(), key.m_245424_().m_246492_(), key.m_245424_().m_245330_()));
+      return SPRITES.computeIfAbsent(sprite, key -> average(key.contents().getOriginalImage(), key.contents().width(), key.contents().height()));
    }
 
    private static int average(NativeImage image, int width, int height) {
@@ -272,7 +272,7 @@ public class PerceptionColors {
 
       for (int y = 0; y < height; y += step) {
          for (int x = 0; x < width; x += step) {
-            int abgr = image.m_84985_(x, y);
+            int abgr = image.getPixelRGBA(x, y);
             int alpha = abgr >>> 24;
             if (alpha >= 32) {
                r += (long)(abgr & 0xFF) * alpha;
@@ -287,10 +287,10 @@ public class PerceptionColors {
    }
 
    private static int tint(int rgb, BlockState state, BlockPos pos, BakedQuad quad) {
-      if (!quad.m_111304_()) {
+      if (!quad.isTinted()) {
          return rgb;
       } else {
-         int tint = Minecraft.m_91087_().m_91298_().m_92577_(state, Minecraft.m_91087_().f_91073_, pos, quad.m_111305_());
+         int tint = Minecraft.getInstance().getBlockColors().getColor(state, Minecraft.getInstance().level, pos, quad.getTintIndex());
          return tint == -1
             ? rgb
             : (rgb >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 255 << 16 | (rgb >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 255 << 8 | (rgb & 0xFF) * (tint & 0xFF) / 255;
@@ -298,13 +298,13 @@ public class PerceptionColors {
    }
 
    private static int blockTexel(BlockState state, BlockPos pos, double x, double y, double z) {
-      if (state.m_60795_()) {
+      if (state.isAir()) {
          return -1;
       } else {
-         Vec3 offset = state.m_60824_(Minecraft.m_91087_().f_91073_, pos);
-         Vec3 point = new Vec3(x - pos.m_123341_() - offset.f_82479_, y - pos.m_123342_() - offset.f_82480_, z - pos.m_123343_() - offset.f_82481_);
+         Vec3 offset = state.getOffset(Minecraft.getInstance().level, pos);
+         Vec3 point = new Vec3(x - pos.getX() - offset.x, y - pos.getY() - offset.y, z - pos.getZ() - offset.z);
 
-         for (BakedQuad quad : HIT_QUADS.computeIfAbsent(new PerceptionColors.ModelKey(state, state.m_60726_(pos)), key -> bake(key.state, key.seed))) {
+         for (BakedQuad quad : HIT_QUADS.computeIfAbsent(new PerceptionColors.ModelKey(state, state.getSeed(pos)), key -> bake(key.state, key.seed))) {
             int rgb = triangle(quad, point, 0, 1, 2);
             if (rgb < 0) {
                rgb = triangle(quad, point, 0, 2, 3);
@@ -320,44 +320,44 @@ public class PerceptionColors {
    }
 
    private static int triangle(BakedQuad quad, Vec3 point, int ia, int ib, int ic) {
-      int[] data = quad.m_111303_();
+      int[] data = quad.getVertices();
       int stride = data.length / 4;
       Vec3 a = position(data, ia * stride);
-      Vec3 ab = position(data, ib * stride).m_82546_(a);
-      Vec3 ac = position(data, ic * stride).m_82546_(a);
-      Vec3 ap = point.m_82546_(a);
-      Vec3 normal = ab.m_82537_(ac);
-      if (Math.abs(ap.m_82526_(normal)) > 0.008 * normal.m_82553_()) {
+      Vec3 ab = position(data, ib * stride).subtract(a);
+      Vec3 ac = position(data, ic * stride).subtract(a);
+      Vec3 ap = point.subtract(a);
+      Vec3 normal = ab.cross(ac);
+      if (Math.abs(ap.dot(normal)) > 0.008 * normal.length()) {
          return -1;
       } else {
-         double aa = ab.m_82526_(ab);
-         double bb = ac.m_82526_(ac);
-         double cross = ab.m_82526_(ac);
+         double aa = ab.dot(ab);
+         double bb = ac.dot(ac);
+         double cross = ab.dot(ac);
          double determinant = aa * bb - cross * cross;
          if (determinant < 1.0E-12) {
             return -1;
          } else {
-            double s = (bb * ap.m_82526_(ab) - cross * ap.m_82526_(ac)) / determinant;
-            double t = (aa * ap.m_82526_(ac) - cross * ap.m_82526_(ab)) / determinant;
+            double s = (bb * ap.dot(ab) - cross * ap.dot(ac)) / determinant;
+            double t = (aa * ap.dot(ac) - cross * ap.dot(ab)) / determinant;
             if (!(s < -0.008) && !(t < -0.008) && !(s + t > 1.008)) {
                float u = (float)((1.0 - s - t) * value(data, ia * stride + 4) + s * value(data, ib * stride + 4) + t * value(data, ic * stride + 4));
                float v = (float)((1.0 - s - t) * value(data, ia * stride + 5) + s * value(data, ib * stride + 5) + t * value(data, ic * stride + 5));
-               TextureAtlasSprite sprite = quad.m_173410_();
-               if (ANIMATED.computeIfAbsent(sprite, key -> key.m_245424_().m_245638_().limit(2L).count() > 1L)) {
+               TextureAtlasSprite sprite = quad.getSprite();
+               if (ANIMATED.computeIfAbsent(sprite, key -> key.contents().getUniqueFrames().limit(2L).count() > 1L)) {
                   return -1;
                } else {
                   int px = Math.max(
                      0,
                      Math.min(
-                        sprite.m_245424_().m_246492_() - 1,
-                        (int)((u - sprite.m_118409_()) / (sprite.m_118410_() - sprite.m_118409_()) * sprite.m_245424_().m_246492_())
+                        sprite.contents().width() - 1,
+                        (int)((u - sprite.getU0()) / (sprite.getU1() - sprite.getU0()) * sprite.contents().width())
                      )
                   );
                   int py = Math.max(
                      0,
                      Math.min(
-                        sprite.m_245424_().m_245330_() - 1,
-                        (int)((v - sprite.m_118411_()) / (sprite.m_118412_() - sprite.m_118411_()) * sprite.m_245424_().m_245330_())
+                        sprite.contents().height() - 1,
+                        (int)((v - sprite.getV0()) / (sprite.getV1() - sprite.getV0()) * sprite.contents().height())
                      )
                   );
                   int abgr = sprite.getPixelRGBA(0, px, py);

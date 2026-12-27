@@ -54,14 +54,14 @@ class GpuPointPage implements AutoCloseable {
          }
 
          staging.flip();
-         this.bounds = new AABB(minX, minY, minZ, maxX, maxY, maxZ).m_82400_(0.1);
-         BufferUploader.m_231208_();
+         this.bounds = new AABB(minX, minY, minZ, maxX, maxY, maxZ).inflate(0.1);
+         BufferUploader.invalidate();
          if (this.vao == -1) {
             this.vao = GL30.glGenVertexArrays();
             this.vbo = GL15.glGenBuffers();
             GlStateManager._glBindVertexArray(this.vao);
             GlStateManager._glBindBuffer(34962, this.vbo);
-            DefaultVertexFormat.f_85815_.m_166912_();
+            DefaultVertexFormat.POSITION_COLOR.setupBufferState();
          } else {
             GlStateManager._glBindVertexArray(this.vao);
             GlStateManager._glBindBuffer(34962, this.vbo);
@@ -74,9 +74,9 @@ class GpuPointPage implements AutoCloseable {
    }
 
    boolean withinRange(Vec3 camera, double rangeSquared) {
-      double dx = Math.max(Math.max(this.bounds.f_82288_ - camera.f_82479_, camera.f_82479_ - this.bounds.f_82291_), 0.0);
-      double dy = Math.max(Math.max(this.bounds.f_82289_ - camera.f_82480_, camera.f_82480_ - this.bounds.f_82292_), 0.0);
-      double dz = Math.max(Math.max(this.bounds.f_82290_ - camera.f_82481_, camera.f_82481_ - this.bounds.f_82293_), 0.0);
+      double dx = Math.max(Math.max(this.bounds.minX - camera.x, camera.x - this.bounds.maxX), 0.0);
+      double dy = Math.max(Math.max(this.bounds.minY - camera.y, camera.y - this.bounds.maxY), 0.0);
+      double dz = Math.max(Math.max(this.bounds.minZ - camera.z, camera.z - this.bounds.maxZ), 0.0);
       return dx * dx + dy * dy + dz * dz <= rangeSquared;
    }
 

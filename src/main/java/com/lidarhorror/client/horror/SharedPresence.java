@@ -21,8 +21,8 @@ public class SharedPresence {
    private static final Map<Integer, Integer> COLORS = new HashMap<>();
 
    public static void receive(SharedManifestationMessage message) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && mc.f_91074_ != null && message.dimension() == mc.f_91073_.m_46472_() && !message.owner().equals(mc.f_91074_.m_20148_())) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null && message.dimension() == mc.level.dimension() && !message.owner().equals(mc.player.getUUID())) {
          HorrorMessage visual = message.visual();
          if (visual.action() == 1) {
             SharedPresence.Observed old = ACTIVE.get(visual.id());
@@ -34,15 +34,15 @@ public class SharedPresence {
             KNOWN.add(form.id());
             COLORS.put(form.id(), message.color());
             LidarClient.INSTANCE.memory().sourceSeverity(form.id(), form.form() == ManifestationForm.BARRIER ? 2 : 3);
-            ACTIVE.put(form.id(), new SharedPresence.Observed(message.owner(), form, message.color(), mc.f_91073_.m_46467_() + form.durationTicks()));
+            ACTIVE.put(form.id(), new SharedPresence.Observed(message.owner(), form, message.color(), mc.level.getGameTime() + form.durationTicks()));
          }
       }
    }
 
    public static void tick() {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
-         ACTIVE.values().removeIf(entry -> entry.until <= level.m_46467_());
+         ACTIVE.values().removeIf(entry -> entry.until <= level.getGameTime());
       }
    }
 

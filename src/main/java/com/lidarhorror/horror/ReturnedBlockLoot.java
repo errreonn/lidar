@@ -23,10 +23,10 @@ public class ReturnedBlockLoot extends LootModifier {
    }
 
    protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generated, LootContext context) {
-      Vec3 at = (Vec3)context.m_78953_(LootContextParams.f_81460_);
+      Vec3 at = (Vec3)context.getParamOrNull(LootContextParams.ORIGIN);
       if (at != null
-         && context.m_78936_(LootContextParams.f_81461_)
-         && WorldEditJournal.get(context.m_78952_()).suppressLoot(BlockPos.m_274446_(at), context.m_78952_().m_46467_())) {
+         && context.hasParam(LootContextParams.BLOCK_STATE)
+         && WorldEditJournal.get(context.getLevel()).suppressLoot(BlockPos.containing(at), context.getLevel().getGameTime())) {
          generated.clear();
       }
 

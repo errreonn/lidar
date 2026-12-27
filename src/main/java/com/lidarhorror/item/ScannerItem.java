@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class ScannerItem extends Item {
    public ScannerItem() {
-      super(new Properties().m_41487_(1));
+      super(new Properties().stacksTo(1));
    }
 
    public EquipmentSlot getEquipmentSlot(ItemStack stack) {
@@ -35,8 +35,8 @@ public class ScannerItem extends Item {
    }
 
    public static boolean carriedBy(Player player) {
-      for (int slot = 0; slot < player.m_150109_().m_6643_(); slot++) {
-         if (player.m_150109_().m_8020_(slot).m_41720_() instanceof ScannerItem) {
+      for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+         if (player.getInventory().getItem(slot).getItem() instanceof ScannerItem) {
             return true;
          }
       }
@@ -44,53 +44,53 @@ public class ScannerItem extends Item {
       return false;
    }
 
-   public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
-      if (player.m_6144_() && player instanceof ServerPlayer serverPlayer) {
-         int slot = hand == InteractionHand.MAIN_HAND ? player.m_150109_().f_35977_ : 40;
+   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+      if (player.isShiftKeyDown() && player instanceof ServerPlayer serverPlayer) {
+         int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : 40;
          NetworkHooks.openScreen(
             serverPlayer,
-            new SimpleMenuProvider((id, inventory, owner) -> new ScannerMenu(id, inventory, slot), Component.m_237115_("menu.lidar.scanner")),
-            data -> data.m_130130_(slot)
+            new SimpleMenuProvider((id, inventory, owner) -> new ScannerMenu(id, inventory, slot), Component.translatable("menu.lidar.scanner")),
+            data -> data.writeVarInt(slot)
          );
       }
 
-      return InteractionResultHolder.m_19092_(player.m_21120_(hand), level.f_46443_);
+      return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
    }
 
-   public void m_7373_(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-      tooltip.add(Component.m_237115_("tooltip.lidar.scanner_upgrades").m_130940_(ChatFormatting.AQUA));
+   public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+      tooltip.add(Component.translatable("tooltip.lidar.scanner_upgrades").withStyle(ChatFormatting.AQUA));
       UpgradeLevels upgrades = ScannerUpgrades.read(stack);
-      MutableComponent modes = Component.m_237119_();
+      MutableComponent modes = Component.empty();
       if (upgrades.fullScan()) {
-         modes.m_7220_(Component.m_237115_("scan_feature.lidar.full_scan"));
+         modes.append(Component.translatable("scan_feature.lidar.full_scan"));
       }
 
       if (upgrades.debugger()) {
          if (!modes.getString().isEmpty()) {
-            modes.m_130946_(" · ");
+            modes.append(" · ");
          }
 
-         modes.m_130946_("Debugger");
+         modes.append("Debugger");
       }
 
       if (upgrades.sphereScan()) {
          if (!modes.getString().isEmpty()) {
-            modes.m_130946_(" · ");
+            modes.append(" · ");
          }
 
-         modes.m_130946_("360°");
+         modes.append("360°");
       }
 
       if (!modes.getString().isEmpty()) {
-         tooltip.add(modes.m_130940_(ChatFormatting.AQUA));
+         tooltip.add(modes.withStyle(ChatFormatting.AQUA));
       }
 
       tooltip.add(
-         Component.m_237110_(
+         Component.translatable(
                "tooltip.lidar.installed",
-               new Object[]{upgrades.memoryKiB(), upgrades.speedMultiplier(), Component.m_237115_(upgrades.perceptionTranslationKey()), upgrades.size()}
+               new Object[]{upgrades.memoryKiB(), upgrades.speedMultiplier(), Component.translatable(upgrades.perceptionTranslationKey()), upgrades.size()}
             )
-            .m_130940_(ChatFormatting.DARK_GRAY)
+            .withStyle(ChatFormatting.DARK_GRAY)
       );
    }
 }

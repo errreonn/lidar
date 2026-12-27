@@ -26,9 +26,9 @@ public class ScannerAudio implements AutoCloseable {
    private static long entityHitAt = Long.MIN_VALUE;
 
    public void entityHit() {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
-         entityHitAt = level.m_46467_();
+         entityHitAt = level.getGameTime();
       }
    }
 
@@ -44,14 +44,14 @@ public class ScannerAudio implements AutoCloseable {
    public void update(ScanMode mode, boolean audible, double progress) {
       float volume = ((Double)LidarConfig.SCAN_VOLUME.get()).floatValue() * 0.8F;
       if (mode != null && audible && volume != 0.0F) {
-         SoundManager manager = Minecraft.m_91087_().m_91106_();
+         SoundManager manager = Minecraft.getInstance().getSoundManager();
          boolean sphere = mode == ScanMode.SPHERE;
          boolean inverse = HitAftermath.inverseSound();
          if (this.loop != null
             && (
                this.loopMode != mode
                   || this.loopInverse != inverse
-                  || !sphere && System.nanoTime() - this.startedAt > 500000000L && !manager.m_120403_(this.loop)
+                  || !sphere && System.nanoTime() - this.startedAt > 500000000L && !manager.isActive(this.loop)
             )) {
             this.close();
          }
@@ -76,7 +76,7 @@ public class ScannerAudio implements AutoCloseable {
             this.startedAt = System.nanoTime();
             this.loopsStarted++;
             this.loop.setLevels(volume * 0.7F, 1.0F);
-            manager.m_120367_(this.loop);
+            manager.play(this.loop);
          }
 
          this.loop.setLevels(volume * 0.7F, 1.0F);
@@ -88,7 +88,7 @@ public class ScannerAudio implements AutoCloseable {
    private static void cue(SoundEvent sound, float gain) {
       float volume = ((Double)LidarConfig.SCAN_VOLUME.get()).floatValue() * gain * 0.8F * 4.0F;
       if (volume > 0.0F) {
-         Minecraft.m_91087_().m_91106_().m_120367_(SimpleSoundInstance.m_119755_(sound, 1.0F, volume));
+         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F, volume));
       }
    }
 
@@ -97,7 +97,7 @@ public class ScannerAudio implements AutoCloseable {
    }
 
    public boolean isLoopPlaying() {
-      return this.loop != null && Minecraft.m_91087_().m_91106_().m_120403_(this.loop);
+      return this.loop != null && Minecraft.getInstance().getSoundManager().isActive(this.loop);
    }
 
    public int loopsStarted() {
@@ -112,51 +112,51 @@ public class ScannerAudio implements AutoCloseable {
    public void close() {
       if (this.loop != null) {
          this.loop.finish();
-         Minecraft.m_91087_().m_91106_().m_120399_(this.loop);
+         Minecraft.getInstance().getSoundManager().stop(this.loop);
          this.loop = null;
       }
    }
 
    private static final class ScanLoop extends AbstractTickableSoundInstance {
       ScanLoop(SoundEvent sound, boolean repeat) {
-         super(sound, SoundSource.PLAYERS, RandomSource.m_216327_());
-         this.f_119578_ = repeat;
-         this.f_119579_ = 0;
-         this.f_119582_ = true;
-         this.f_119580_ = Attenuation.NONE;
+         super(sound, SoundSource.PLAYERS, RandomSource.create());
+         this.looping = repeat;
+         this.delay = 0;
+         this.relative = true;
+         this.attenuation = Attenuation.NONE;
       }
 
       void setLevels(float volume, float pitch) {
          volume *= HitAftermath.audioGain();
-         ClientLevel level = Minecraft.m_91087_().f_91073_;
-         long time = level == null ? 0L : level.m_46467_();
+         ClientLevel level = Minecraft.getInstance().level;
+         long time = level == null ? 0L : level.getGameTime();
          int day = StoryClient.day;
-         if (!this.f_119578_) {
-            this.f_119573_ = volume;
-            this.f_119574_ = 1.0F;
+         if (!this.looping) {
+            this.volume = volume;
+            this.pitch = 1.0F;
             if (ScannerAudio.entityHitAt <= time && time - ScannerAudio.entityHitAt >= 0L && time - ScannerAudio.entityHitAt < 5L) {
-               this.f_119573_ *= time % 3L == 0L ? 0.08F : 0.8F;
+               this.volume *= time % 3L == 0L ? 0.08F : 0.8F;
             }
          } else {
             if (StoryClient.won) {
                day = 1;
             }
 
-            String path = this.m_7904_().m_135815_();
-            this.f_119574_ = path.endsWith("_inverse") ? 1.0F : pitch * CorruptionAudio.pitch(path, day, time);
-            this.f_119573_ = volume * (day >= 13 && (time + path.hashCode() & 31L) < 3L ? 0.45F : 1.0F);
+            String path = this.getLocation().getPath();
+            this.pitch = path.endsWith("_inverse") ? 1.0F : pitch * CorruptionAudio.pitch(path, day, time);
+            this.volume = volume * (day >= 13 && (time + path.hashCode() & 31L) < 3L ? 0.45F : 1.0F);
             if (ScannerAudio.entityHitAt <= time && time - ScannerAudio.entityHitAt >= 0L && time - ScannerAudio.entityHitAt < 5L) {
-               this.f_119574_ *= 0.64F + (float)(time % 3L) * 0.06F;
-               this.f_119573_ *= time % 3L == 0L ? 0.25F : 0.9F;
+               this.pitch *= 0.64F + (float)(time % 3L) * 0.06F;
+               this.volume *= time % 3L == 0L ? 0.25F : 0.9F;
             }
          }
       }
 
       void finish() {
-         this.m_119609_();
+         this.stop();
       }
 
-      public void m_7788_() {
+      public void tick() {
       }
    }
 }

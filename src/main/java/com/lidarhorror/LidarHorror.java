@@ -33,7 +33,7 @@ public class LidarHorror {
       ReturnedBlockLoot.REGISTRY.register(bus);
       HorrorNetwork.register();
       bus.addListener(ModItems::addCreativeItems);
-      bus.addListener(event -> event.put((EntityType)ModAnomalies.BOSS.get(), PresenceBossEntity.attributes().m_22265_()));
+      bus.addListener(event -> event.put((EntityType)ModAnomalies.BOSS.get(), PresenceBossEntity.attributes().build()));
       ModLoadingContext.get().registerConfig(Type.SERVER, LidarConfig.SERVER_SPEC);
       ModLoadingContext.get().registerConfig(Type.CLIENT, LidarConfig.CLIENT_SPEC);
       ModLoadingContext.get().registerConfig(Type.SERVER, HorrorConfig.SPEC, "lidar-presence.toml");

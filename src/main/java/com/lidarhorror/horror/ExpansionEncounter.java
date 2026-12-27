@@ -82,9 +82,9 @@ public class ExpansionEncounter {
       this.type = type;
       this.id = id;
       this.seed = seed;
-      this.recalled = session.recordedDimension == player.m_9236_().m_46472_() ? session.lastRecorded : null;
+      this.recalled = session.recordedDimension == player.level().dimension() ? session.lastRecorded : null;
       this.previousSource = this.recalled == null ? session.lastSource : this.recalled.id();
-      this.dimension = player.m_9236_().m_46472_();
+      this.dimension = player.level().dimension();
       this.sources.add(id);
       InteractionHistory.Observation o = InteractionHistory.get(player);
       this.startedFull = o.fullScans;
@@ -93,10 +93,10 @@ public class ExpansionEncounter {
       this.startedPlacements = o.placed;
       this.startedDoors = o.doors;
       this.learned = o.resets >= o.placed && o.resets >= o.doors ? 0 : (o.doors >= o.placed ? 1 : 2);
-      this.began = player.m_9236_().m_46467_();
-      this.direction = player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_();
-      this.anchor = player.m_20182_();
-      this.yaw = player.m_146908_();
+      this.began = player.level().getGameTime();
+      this.direction = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize();
+      this.anchor = player.position();
+      this.yaw = player.getYRot();
    }
 
    public static boolean suitable(EncounterType type, ServerPlayer player, EntityDirector.Session session) {
@@ -106,7 +106,7 @@ public class ExpansionEncounter {
          return true;
       } else {
          InteractionHistory.Observation o = InteractionHistory.get(player);
-         long now = player.m_9236_().m_46467_();
+         long now = player.level().getGameTime();
 
          return switch (type) {
             case EXTRA_STEP, SECOND_PACE, COUNTER_TURN, PLAYER_DOUBLE -> o.moving > 15 && o.trail.size() > 40;
@@ -114,35 +114,35 @@ public class ExpansionEncounter {
             case ANSWERING_BREATH -> o.idle > 60;
             case STRAIGHT_TRACE, WALL_REPLY, DOOR_HAND, EXTRA_JOINTS, RETREATING_PEEK, NEGATIVE_SHAPE, ROUTE_EDIT, INSIDE_WALL, EMPTY_NICHE -> wall(player)
                != null;
-            case EMPTY_DOORWAY, CLOSING_DOOR, REPEATING_ROOMS -> o.door != null && o.door.m_203193_(player.m_20182_()) < 324.0;
+            case EMPTY_DOORWAY, CLOSING_DOOR, REPEATING_ROOMS -> o.door != null && o.door.distToCenterSqr(player.position()) < 324.0;
             case HEAD_OVER_WALL -> {
                BlockHitResult wall = wall(player);
                yield wall != null
-                  && player.m_9236_().m_8055_(wall.m_82425_().m_7494_()).m_60795_()
-                  && player.m_9236_()
-                     .m_8055_(
-                        new BlockPos(wall.m_82425_().m_123341_(), player.m_146904_() - 1, wall.m_82425_().m_123343_()).m_121945_(wall.m_82434_().m_122424_())
+                  && player.level().getBlockState(wall.getBlockPos().above()).isAir()
+                  && player.level()
+                     .getBlockState(
+                        new BlockPos(wall.getBlockPos().getX(), player.getBlockY() - 1, wall.getBlockPos().getZ()).relative(wall.getDirection().getOpposite())
                      )
-                     .m_60795_();
+                     .isAir();
             }
             case UNDER_BED -> bed(player) != null;
             case WORK_WATCHER, BASE_SIEGE -> o.working > 80 || o.work != null && o.placed > 2 && now - o.workedAt < 300L;
             case FUTURE_RECORD, DOUBLE_ROOM, MISSING_MIDDLE, FALSE_FLOOR, REPEATED_RECORD -> session.memoryPercent > 8;
             case TURNING_RECORD, RECORD_STRIKE, ANGRY_RETURN -> session.lastRecorded != null
-               && session.recordedDimension == player.m_9236_().m_46472_()
+               && session.recordedDimension == player.level().dimension()
                && session.memoryPercent > 8;
-            case RETURNED_BLOCK -> o.broken != null && now - o.brokenAt < 1200L && player.m_9236_().m_8055_(o.broken).m_60795_() && !o.brokenState.m_155947_();
-            case GROWING_PASSAGE, PASSAGE_CLAIM, LAST_CORRIDOR -> AnomalyPlacement.fitHeight(player.m_284548_(), player.m_20182_(), 4.65) < 2.8;
+            case RETURNED_BLOCK -> o.broken != null && now - o.brokenAt < 1200L && player.level().getBlockState(o.broken).isAir() && !o.brokenState.hasBlockEntity();
+            case GROWING_PASSAGE, PASSAGE_CLAIM, LAST_CORRIDOR -> AnomalyPlacement.fitHeight(player.serverLevel(), player.position(), 4.65) < 2.8;
             case SHIFTED_ITEM -> {
-               if (o.dropped != null && player.m_284548_().m_8791_(o.dropped) instanceof ItemEntity e && e.m_20280_(player) < 400.0) {
+               if (o.dropped != null && player.serverLevel().getEntity(o.dropped) instanceof ItemEntity e && e.distanceToSqr(player) < 400.0) {
                   yield true;
                }
 
                yield false;
             }
-            case DISARM -> player.m_21205_().m_41720_() instanceof ScannerItem
-               || player.m_21206_().m_41720_() instanceof ScannerItem
-               || player.m_6844_(EquipmentSlot.HEAD).m_41720_() instanceof ScannerItem;
+            case DISARM -> player.getMainHandItem().getItem() instanceof ScannerItem
+               || player.getOffhandItem().getItem() instanceof ScannerItem
+               || player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof ScannerItem;
             case LEARNED_TRICK -> Math.max(o.resets, Math.max(o.placed, o.doors)) >= 3;
             default -> true;
          };
@@ -198,7 +198,7 @@ public class ExpansionEncounter {
 
          if ((type == EncounterType.RECORD_STRIKE || type == EncounterType.ANGRY_RETURN) && e.recalled != null) {
             e.anchor = new Vec3(e.recalled.x(), e.recalled.y(), e.recalled.z());
-            float fit = AnomalyPlacement.fitHeight(player.m_284548_(), e.anchor, 4.65);
+            float fit = AnomalyPlacement.fitHeight(player.serverLevel(), e.anchor, 4.65);
             e.height = fit > 0.0F ? fit : 1.9F;
             e.yaw = e.recalled.yaw();
          }
@@ -229,13 +229,13 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.anchor = hitx.m_82450_().m_82549_(Vec3.m_82528_(hitx.m_82434_().m_122436_()).m_82490_(0.025)).m_82520_(0.0, -1.5, 0.0);
-                  e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.m_20182_());
+                  e.anchor = hitx.getLocation().add(Vec3.atLowerCornerOf(hitx.getDirection().getNormal()).scale(0.025)).add(0.0, -1.5, 0.0);
+                  e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.position());
                   if (type != EncounterType.EMPTY_NICHE) {
                      e.edit(player, type == EncounterType.STRAIGHT_TRACE ? 2 : (type == EncounterType.ROUTE_EDIT ? 7 : 13), e.anchor, 300);
                   } else {
                      e.nicheTarget = hitx;
-                     e.nicheFloor = player.m_146904_();
+                     e.nicheFloor = player.getBlockY();
                   }
                   break;
                case DOOR_HAND:
@@ -244,7 +244,7 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.anchor = hit.m_82450_().m_82549_(Vec3.m_82528_(hit.m_82434_().m_122436_()).m_82490_(0.04)).m_82520_(0.0, -0.7, 0.0);
+                  e.anchor = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.04)).add(0.0, -0.7, 0.0);
                   e.height = 1.4F;
                   e.emit(player, ManifestationForm.HAND, e.anchor, e.height, e.yaw, 350, 1.0F);
                   break;
@@ -254,8 +254,8 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.anchor = hit.m_82450_().m_82549_(Vec3.m_82528_(hit.m_82434_().m_122436_()).m_82490_(0.1)).m_82520_(0.0, -0.25, 0.0);
-                  e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.m_20182_());
+                  e.anchor = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.1)).add(0.0, -0.25, 0.0);
+                  e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.position());
                   e.emit(player, ManifestationForm.JOINTS, e.anchor, 1.1F, e.yaw, 260, 0.85F);
                   break;
                case RETREATING_PEEK:
@@ -267,18 +267,18 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  double distance = Math.min(6.0, hit.m_82450_().m_82554_(player.m_146892_()) - 0.8);
+                  double distance = Math.min(6.0, hit.getLocation().distanceTo(player.getEyePosition()) - 0.8);
                   if (distance < 1.5) {
                      return null;
                   }
 
-                  e.anchor = player.m_20182_().m_82549_(e.direction.m_82490_(distance));
-                  e.height = AnomalyPlacement.fitHeight(player.m_284548_(), e.anchor, 4.65);
+                  e.anchor = player.position().add(e.direction.scale(distance));
+                  e.height = AnomalyPlacement.fitHeight(player.serverLevel(), e.anchor, 4.65);
                   if (e.height <= 0.0F) {
                      return null;
                   }
 
-                  e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.m_20182_());
+                  e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.position());
                   e.color(player, 2);
                   e.edit(player, 6, e.anchor, 500);
                   e.emit(player, ManifestationForm.FIGURE, e.anchor, e.height, e.yaw, 500, 1.0F);
@@ -289,10 +289,10 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.anchor = Vec3.m_82512_(o.door).m_82520_(0.0, -0.5, 0.0);
-                  BlockPos floor = o.door.m_7495_();
-                  SoundType material = player.m_9236_().m_8055_(floor).getSoundType(player.m_9236_(), floor, player);
-                  HorrorNetwork.worldSound(player, material.m_56776_(), e.anchor, 0.35F * material.m_56773_(), material.m_56774_());
+                  e.anchor = Vec3.atCenterOf(o.door).add(0.0, -0.5, 0.0);
+                  BlockPos floor = o.door.below();
+                  SoundType material = player.level().getBlockState(floor).getSoundType(player.level(), floor, player);
+                  HorrorNetwork.worldSound(player, material.getStepSound(), e.anchor, 0.35F * material.getVolume(), material.getPitch());
                   e.edit(player, 3, e.anchor, 500);
                   break;
                case CLOSING_DOOR:
@@ -300,7 +300,7 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.anchor = Vec3.m_82539_(o.door);
+                  e.anchor = Vec3.atBottomCenterOf(o.door);
                   if (!e.closeDoor(player, o.door)) {
                      return null;
                   }
@@ -314,8 +314,8 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.anchor = Vec3.m_82539_(hit.m_82425_().m_7494_()).m_82549_(Vec3.m_82528_(hit.m_82434_().m_122424_().m_122436_()).m_82490_(0.7));
-                  e.emit(player, ManifestationForm.HEAD, e.anchor, 0.85F, AnomalyPlacement.facingYaw(e.anchor, player.m_20182_()), 240, 1.0F);
+                  e.anchor = Vec3.atBottomCenterOf(hit.getBlockPos().above()).add(Vec3.atLowerCornerOf(hit.getDirection().getOpposite().getNormal()).scale(0.7));
+                  e.emit(player, ManifestationForm.HEAD, e.anchor, 0.85F, AnomalyPlacement.facingYaw(e.anchor, player.position()), 240, 1.0F);
                   break;
                case UNDER_BED:
                   BlockPos pos = bed(player);
@@ -323,16 +323,16 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  Vec3 toward = player.m_20182_().m_82546_(Vec3.m_82539_(pos)).m_82542_(1.0, 0.0, 1.0).m_82541_();
-                  e.anchor = Vec3.m_82539_(pos).m_82549_(toward.m_82490_(0.46)).m_82520_(0.0, -0.25, 0.0);
-                  e.emit(player, ManifestationForm.HEAD, e.anchor, 0.65F, AnomalyPlacement.facingYaw(e.anchor, player.m_20182_()), 240, 1.0F);
+                  Vec3 toward = player.position().subtract(Vec3.atBottomCenterOf(pos)).multiply(1.0, 0.0, 1.0).normalize();
+                  e.anchor = Vec3.atBottomCenterOf(pos).add(toward.scale(0.46)).add(0.0, -0.25, 0.0);
+                  e.emit(player, ManifestationForm.HEAD, e.anchor, 0.65F, AnomalyPlacement.facingYaw(e.anchor, player.position()), 240, 1.0F);
                   break;
                case WORK_WATCHER:
                   e.emit(player, ManifestationForm.LEANING, e.anchor, e.height, e.yaw, 1000, 1.0F);
                   e.expires = 1400;
                   break;
                case BASE_SIEGE:
-                  e.anchor = o.work == null ? player.m_20182_() : Vec3.m_82512_(o.work);
+                  e.anchor = o.work == null ? player.position() : Vec3.atCenterOf(o.work);
                   e.expires = 24000;
                   EventSounds.play(player, id, type, e.anchor, seed, 0.7F);
                   break;
@@ -344,7 +344,7 @@ public class ExpansionEncounter {
                case MISSING_MIDDLE:
                case FALSE_FLOOR:
                   if (type == EncounterType.FALSE_FLOOR) {
-                     e.anchor = player.m_20182_().m_82549_(e.direction.m_82490_(2.5));
+                     e.anchor = player.position().add(e.direction.scale(2.5));
                   }
 
                   e.edit(player, type == EncounterType.DOUBLE_ROOM ? 8 : (type == EncounterType.MISSING_MIDDLE ? 10 : 12), e.anchor, 700);
@@ -355,11 +355,11 @@ public class ExpansionEncounter {
                   e.expires = 700;
                   break;
                case TURNING_RECORD:
-                  e.edit(player, 11, player.m_20182_(), 700);
+                  e.edit(player, 11, player.position(), 700);
                   e.expires = 720;
                   break;
                case RECORD_STRIKE:
-                  e.edit(player, 11, player.m_20182_(), 140);
+                  e.edit(player, 11, player.position(), 140);
                   EventSounds.play(player, id, type, e.anchor, seed, 0.9F);
                   e.expires = 430;
                   break;
@@ -369,33 +369,33 @@ public class ExpansionEncounter {
                   e.expires = 450;
                   break;
                case RETURNED_BLOCK:
-                  if (o.broken == null || o.brokenState == null || !player.m_9236_().m_8055_(o.broken).m_60795_()) {
+                  if (o.broken == null || o.brokenState == null || !player.level().getBlockState(o.broken).isAir()) {
                      return null;
                   }
 
-                  if (!WorldEditJournal.get(player.m_284548_()).change(player, o.broken, o.brokenState, 300, true)) {
+                  if (!WorldEditJournal.get(player.serverLevel()).change(player, o.broken, o.brokenState, 300, true)) {
                      return null;
                   }
 
-                  SoundType material = o.brokenState.getSoundType(player.m_9236_(), o.broken, player);
-                  HorrorNetwork.worldSound(player, material.m_56777_(), Vec3.m_82512_(o.broken), 1.0F, material.m_56774_());
+                  SoundType material = o.brokenState.getSoundType(player.level(), o.broken, player);
+                  HorrorNetwork.worldSound(player, material.getPlaceSound(), Vec3.atCenterOf(o.broken), 1.0F, material.getPitch());
                   break;
                case GROWING_PASSAGE:
-                  e.anchor = player.m_20182_();
+                  e.anchor = player.position();
                   e.expires = 300;
                   break;
                case PASSAGE_CLAIM:
-                  e.placeSeal(player, BlockPos.m_274446_(player.m_20182_().m_82546_(e.direction.m_82490_(3.0))), 430);
+                  e.placeSeal(player, BlockPos.containing(player.position().subtract(e.direction.scale(3.0))), 430);
                   e.emit(player, ManifestationForm.FIGURE, e.anchor, e.height, e.yaw, 180, 1.0F);
                   e.expires = 480;
                   break;
                case SHIFTED_ITEM:
-                  if (o.dropped == null || !(player.m_284548_().m_8791_(o.dropped) instanceof ItemEntity drop)) {
+                  if (o.dropped == null || !(player.serverLevel().getEntity(o.dropped) instanceof ItemEntity drop)) {
                      return null;
                   }
 
-                  e.item = drop.m_20148_();
-                  e.anchor = player.m_20182_();
+                  e.item = drop.getUUID();
+                  e.anchor = player.position();
                   break;
                case DISARM:
                   e.emit(player, ManifestationForm.FIGURE, e.anchor, e.height, e.yaw, 800, 1.0F);
@@ -408,7 +408,7 @@ public class ExpansionEncounter {
                   e.emit(player, ManifestationForm.LEANING, e.anchor, e.height, e.yaw, 800, 1.0F);
                   break;
                case WRONG_DISTANCE:
-                  e.anchor = player.m_20182_().m_82549_(e.direction.m_82490_(17.0));
+                  e.anchor = player.position().add(e.direction.scale(17.0));
                   e.voice(player, PresenceCue.CALM, e.anchor, 0.6F);
                   e.expires = 200;
                   break;
@@ -438,21 +438,21 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  e.edit(player, 7, new Vec3(blocked.f_82479_, player.m_20186_(), blocked.f_82481_), 500);
+                  e.edit(player, 7, new Vec3(blocked.x, player.getY(), blocked.z), 500);
                   e.expires = 500;
                   break;
                case POWER_CUT:
-                  e.packet(player, 9, 0, player.m_20182_(), 110, 1.0F);
-                  EventSounds.play(player, id, type, player.m_20182_().m_82546_(e.direction.m_82490_(13.0)), seed, 0.35F);
+                  e.packet(player, 9, 0, player.position(), 110, 1.0F);
+                  EventSounds.play(player, id, type, player.position().subtract(e.direction.scale(13.0)), seed, 0.35F);
                   e.expires = 135;
                   break;
                case HEAVY_SHOULDERS:
-                  player.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 180, 1, false, false, true));
-                  EventSounds.play(player, id, type, player.m_146892_(), seed, 1.0F);
+                  player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 180, 1, false, false, true));
+                  EventSounds.play(player, id, type, player.getEyePosition(), seed, 1.0F);
                   e.expires = 200;
                   break;
                case CONTACT:
-                  e.edit(player, 8, player.m_20182_(), 600);
+                  e.edit(player, 8, player.position(), 600);
                   EventSounds.play(player, id, type, e.anchor, seed, 0.75F);
                   e.expires = 8000;
             }
@@ -468,12 +468,12 @@ public class ExpansionEncounter {
    }
 
    public boolean tick(ServerPlayer player, EntityDirector.Session session) {
-      if (player.m_9236_().m_46472_() != this.dimension) {
+      if (player.level().dimension() != this.dimension) {
          return true;
       } else {
          this.tick++;
          InteractionHistory.Observation o = InteractionHistory.get(player);
-         long now = player.m_9236_().m_46467_();
+         long now = player.level().getGameTime();
          if (session.seenSource == this.id && now - session.lastSeen < 20L && this.seenAt < 0L) {
             this.seenAt = this.tick;
          }
@@ -490,13 +490,13 @@ public class ExpansionEncounter {
          switch (this.type) {
             case EXTRA_STEP:
                if (this.stage == 0 && o.idle >= 3) {
-                  EventSounds.replay(player, this.id, 0, player.m_20182_().m_82546_(this.direction.m_82490_(2.5)), 1.0F);
+                  EventSounds.replay(player, this.id, 0, player.position().subtract(this.direction.scale(2.5)), 1.0F);
                   this.stage = 1;
                   this.expires = this.tick + 160;
                } else if (this.stage == 1 && o.moving > 5) {
                   this.stage = 2;
                } else if (this.stage == 2 && o.idle > 2) {
-                  EventSounds.replay(player, this.id, 0, player.m_20182_().m_82546_(player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_().m_82490_(2.0)), 0.8F);
+                  EventSounds.replay(player, this.id, 0, player.position().subtract(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(2.0)), 0.8F);
                   return true;
                }
                break;
@@ -506,13 +506,13 @@ public class ExpansionEncounter {
                }
 
                InteractionHistory.Moment past = o.past(8);
-               boolean walking = past != null && player.m_20182_().m_82546_(past.feet()).m_165925_() > 0.012 && o.idle < 8;
+               boolean walking = past != null && player.position().subtract(past.feet()).horizontalDistanceSqr() > 0.012 && o.idle < 8;
                if (walking && this.tick >= this.nextPace) {
                   EventSounds.replay(
                      player,
                      this.id,
                      0,
-                     player.m_20182_().m_82546_(this.direction.m_82490_(2.8)).m_82520_(-this.direction.f_82481_ * 0.3, 0.0, this.direction.f_82479_ * 0.3),
+                     player.position().subtract(this.direction.scale(2.8)).add(-this.direction.z * 0.3, 0.0, this.direction.x * 0.3),
                      0.35F + 0.55F * Math.min(1.0F, this.tick / 200.0F)
                   );
                   this.nextPace = this.tick + (this.stage++ % 2 == 0 ? 9 : 12);
@@ -533,13 +533,13 @@ public class ExpansionEncounter {
                }
 
                if (this.stage == 1 && this.tick % 5 == 0) {
-                  Vec3 next = this.anchor.m_82549_(player.m_20182_().m_82546_(this.anchor).m_82542_(1.0, 0.0, 1.0).m_82541_().m_82490_(0.3));
-                  if (AnomalyPlacement.fitHeight(player.m_284548_(), next, this.height) > 0.0F) {
+                  Vec3 next = this.anchor.add(player.position().subtract(this.anchor).multiply(1.0, 0.0, 1.0).normalize().scale(0.3));
+                  if (AnomalyPlacement.fitHeight(player.serverLevel(), next, this.height) > 0.0F) {
                      this.anchor = next;
                      this.emit(player, ManifestationForm.FIGURE, this.anchor, this.height, this.yaw, 60, 1.0F);
                   }
 
-                  if (this.anchor.m_82557_(player.m_20182_()) < 20.0) {
+                  if (this.anchor.distanceToSqr(player.position()) < 20.0) {
                      return true;
                   }
                }
@@ -549,15 +549,15 @@ public class ExpansionEncounter {
                break;
             case AFTER_PULSE:
                if (this.stage == 0 && o.localStopped >= this.began) {
-                  this.edit(player, 1, player.m_20182_(), 600);
-                  EventSounds.play(player, this.id, this.type, player.m_20182_().m_82549_(this.direction.m_82490_(2.0)), this.seed, 0.85F);
+                  this.edit(player, 1, player.position(), 600);
+                  EventSounds.play(player, this.id, this.type, player.position().add(this.direction.scale(2.0)), this.seed, 0.85F);
                   this.expires = this.tick + 620;
                   this.stage++;
                }
                break;
             case ANSWERING_BREATH:
                if (this.stage == 0 && o.idle > 65) {
-                  EventSounds.play(player, this.id, this.type, player.m_20182_().m_82546_(this.direction.m_82490_(2.0)), this.seed, 0.8F);
+                  EventSounds.play(player, this.id, this.type, player.position().subtract(this.direction.scale(2.0)), this.seed, 0.8F);
                   this.stage = 1;
                }
 
@@ -567,7 +567,7 @@ public class ExpansionEncounter {
                }
 
                if (this.stage == 2 && o.turns > this.startedTurns + 1) {
-                  EventSounds.play(player, this.id, this.type, player.m_20182_().m_82549_(this.direction.m_82490_(3.0)), this.seed + 1L, 0.9F);
+                  EventSounds.play(player, this.id, this.type, player.position().add(this.direction.scale(3.0)), this.seed + 1L, 0.9F);
                   this.stage = 3;
                   this.expires = this.tick + 160;
                }
@@ -596,7 +596,7 @@ public class ExpansionEncounter {
                if (this.rhythm == null && o.taps.size() == 3 && o.taps.getLast() >= this.began) {
                   long[] taps = o.taps.stream().mapToLong(Long::longValue).toArray();
                   this.rhythm = new long[]{this.tick + 18, this.tick + 18 + taps[1] - taps[0], this.tick + 18 + taps[2] - taps[0]};
-                  this.anchor = Vec3.m_82512_(o.tapped).m_82549_(this.direction.m_82490_(2.0));
+                  this.anchor = Vec3.atCenterOf(o.tapped).add(this.direction.scale(2.0));
                   this.expires = (int)this.rhythm[2] + 100;
                }
 
@@ -610,20 +610,20 @@ public class ExpansionEncounter {
                break;
             case DOOR_HAND:
                if (this.tick > 180 && this.tick % 5 == 0 && this.form != null) {
-                  this.anchor = this.anchor.m_82549_(this.direction.m_82490_(0.06));
+                  this.anchor = this.anchor.add(this.direction.scale(0.06));
                   this.emit(player, ManifestationForm.HAND, this.anchor, 1.4F, this.yaw, 40, 1.0F);
                }
                break;
             case EXTRA_JOINTS:
                if (this.tick == 110) {
-                  this.anchor = this.anchor.m_82520_(1.7, 0.2, 1.0);
+                  this.anchor = this.anchor.add(1.7, 0.2, 1.0);
                   this.emit(player, ManifestationForm.HAND, this.anchor, 2.2F, this.yaw + 45.0F, 180, 1.0F);
                }
                break;
             case RETREATING_PEEK:
-               if (player.m_20182_().m_82557_(this.anchor) < 36.0 && this.tick % 5 == 0) {
-                  Vec3 next = this.anchor.m_82549_(this.anchor.m_82546_(player.m_20182_()).m_82542_(1.0, 0.0, 1.0).m_82541_().m_82490_(1.1));
-                  float fit = AnomalyPlacement.fitHeight(player.m_284548_(), next, this.height);
+               if (player.position().distanceToSqr(this.anchor) < 36.0 && this.tick % 5 == 0) {
+                  Vec3 next = this.anchor.add(this.anchor.subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize().scale(1.1));
+                  float fit = AnomalyPlacement.fitHeight(player.serverLevel(), next, this.height);
                   if (fit == 0.0F) {
                      return true;
                   }
@@ -636,7 +636,7 @@ public class ExpansionEncounter {
                if (this.stage == 0 && this.tick > 80 && o.fullScans > this.startedFull) {
                   Vec3 alternate = falseExit(player, this.anchor);
                   if (alternate != null) {
-                     this.edit(player, 7, new Vec3(alternate.f_82479_, player.m_20186_(), alternate.f_82481_), 500);
+                     this.edit(player, 7, new Vec3(alternate.x, player.getY(), alternate.z), 500);
                   }
 
                   this.stage = 1;
@@ -654,7 +654,7 @@ public class ExpansionEncounter {
                }
                break;
             case WORK_WATCHER:
-               boolean busy = player.f_36096_ != player.f_36095_ || now - o.workedAt < 40L;
+               boolean busy = player.containerMenu != player.inventoryMenu || now - o.workedAt < 40L;
                if (busy && this.stage == 0) {
                   this.formUntil = this.tick + 200;
                   this.expires = this.tick + 300;
@@ -671,7 +671,7 @@ public class ExpansionEncounter {
                   this.packet(player, 1, 1, this.anchor, 0, 0.0F);
                }
 
-               if (this.tick > 2400 && this.stage == 0 && player.m_20182_().m_82557_(this.anchor) < 784.0) {
+               if (this.tick > 2400 && this.stage == 0 && player.position().distanceToSqr(this.anchor) < 784.0) {
                   this.emit(player, ManifestationForm.FIGURE, this.anchor, this.height, this.yaw, 300, 1.0F);
                   this.stage = 1;
                   this.expires = this.tick + 310;
@@ -694,8 +694,8 @@ public class ExpansionEncounter {
                break;
             case GROWING_PASSAGE:
                if (this.tick % 35 == 0 && this.tick <= 210) {
-                  Vec3 behind = player.m_20182_().m_82546_(this.direction.m_82490_(3 + this.stage));
-                  this.placeSeal(player, BlockPos.m_274446_(behind), 300);
+                  Vec3 behind = player.position().subtract(this.direction.scale(3 + this.stage));
+                  this.placeSeal(player, BlockPos.containing(behind), 300);
                   this.stage++;
                }
                break;
@@ -705,12 +705,12 @@ public class ExpansionEncounter {
                }
                break;
             case SHIFTED_ITEM:
-               if ((this.tick == 50 || this.tick == 150) && player.m_284548_().m_8791_(this.item) instanceof ItemEntity drop) {
-                  Vec3 at = player.m_20182_().m_82549_(player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_().m_82490_(3.0));
-                  AnomalyPlacement.Spot floor = EchoPlacement.find(player.m_284548_(), at.m_82520_(0.0, 1.0, 0.0));
+               if ((this.tick == 50 || this.tick == 150) && player.serverLevel().getEntity(this.item) instanceof ItemEntity drop) {
+                  Vec3 at = player.position().add(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(3.0));
+                  AnomalyPlacement.Spot floor = EchoPlacement.find(player.serverLevel(), at.add(0.0, 1.0, 0.0));
                   if (floor != null) {
-                     drop.m_146884_(floor.feet().m_82520_(0.0, 0.15, 0.0));
-                     drop.m_20256_(Vec3.f_82478_);
+                     drop.setPos(floor.feet().add(0.0, 0.15, 0.0));
+                     drop.setDeltaMovement(Vec3.ZERO);
                   }
                }
                break;
@@ -721,7 +721,7 @@ public class ExpansionEncounter {
                      return true;
                   }
 
-                  if (!ScannerRecovery.disarm(player, spot.feet().m_82520_(0.0, 0.15, 0.0), 480)) {
+                  if (!ScannerRecovery.disarm(player, spot.feet().add(0.0, 0.15, 0.0), 480)) {
                      return true;
                   }
 
@@ -747,16 +747,16 @@ public class ExpansionEncounter {
                   if (this.learned == 0) {
                      this.edit(player, 5, this.anchor, 500);
                   } else if (this.learned == 1 && o.door != null) {
-                     BlockState state = player.m_9236_().m_8055_(o.door);
-                     if (state.m_60734_() instanceof DoorBlock) {
-                        this.setDoor(player, o.door, !(Boolean)state.m_61143_(DoorBlock.f_52727_));
+                     BlockState state = player.level().getBlockState(o.door);
+                     if (state.getBlock() instanceof DoorBlock) {
+                        this.setDoor(player, o.door, !(Boolean)state.getValue(DoorBlock.OPEN));
                      }
                   } else {
-                     Vec3 side = player.m_20182_().m_82520_(-this.direction.f_82481_ * 3.0, 0.0, this.direction.f_82479_ * 3.0);
-                     AnomalyPlacement.Spot fit = EchoPlacement.find(player.m_284548_(), side.m_82520_(0.0, 1.0, 0.0));
+                     Vec3 side = player.position().add(-this.direction.z * 3.0, 0.0, this.direction.x * 3.0);
+                     AnomalyPlacement.Spot fit = EchoPlacement.find(player.serverLevel(), side.add(0.0, 1.0, 0.0));
                      if (fit != null) {
                         this.emit(
-                           player, ManifestationForm.HEADLESS, fit.feet(), fit.height(), AnomalyPlacement.facingYaw(fit.feet(), player.m_20182_()), 400, 1.0F
+                           player, ManifestationForm.HEADLESS, fit.feet(), fit.height(), AnomalyPlacement.facingYaw(fit.feet(), player.position()), 400, 1.0F
                         );
                      }
                   }
@@ -769,7 +769,7 @@ public class ExpansionEncounter {
             case WRONG_DISTANCE:
                if (this.tick == 95) {
                   this.packet(player, 11, 0, this.anchor, 0, 0.0F);
-                  this.voice(player, PresenceCue.DATA_BREATH, player.m_146892_().m_82549_(this.direction), 0.9F);
+                  this.voice(player, PresenceCue.DATA_BREATH, player.getEyePosition().add(this.direction), 0.9F);
                }
                break;
             case BACK_TURN:
@@ -802,13 +802,13 @@ public class ExpansionEncounter {
                break;
             case TOUCH:
                if (this.tick == 45) {
-                  Vec3 forward = player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_();
+                  Vec3 forward = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize();
                   AnomalyPlacement.Spot landing = EchoPlacement.find(
-                     player.m_284548_(), player.m_20182_().m_82549_(forward.m_82490_(0.8)).m_82520_(0.0, 0.2, 0.0)
+                     player.serverLevel(), player.position().add(forward.scale(0.8)).add(0.0, 0.2, 0.0)
                   );
-                  if (landing != null && Math.abs(landing.feet().f_82480_ - player.m_20186_()) < 0.4) {
-                     player.m_5997_(forward.f_82479_ * 0.18, 0.03, forward.f_82481_ * 0.18);
-                     player.f_19864_ = true;
+                  if (landing != null && Math.abs(landing.feet().y - player.getY()) < 0.4) {
+                     player.push(forward.x * 0.18, 0.03, forward.z * 0.18);
+                     player.hurtMarked = true;
                   }
                }
                break;
@@ -821,14 +821,14 @@ public class ExpansionEncounter {
             case POWER_CUT:
                if (this.tick <= 110 && this.tick % 4 == 0) {
                   EventSounds.move(
-                     player, this.id, player.m_146892_().m_82546_(this.direction.m_82490_(13.0 - 12 * this.tick / 110.0)), 0.35F + 0.65F * this.tick / 110.0F
+                     player, this.id, player.getEyePosition().subtract(this.direction.scale(13.0 - 12 * this.tick / 110.0)), 0.35F + 0.65F * this.tick / 110.0F
                   );
                }
                break;
             case HEAVY_SHOULDERS:
                if (o.resets > this.startedResets || o.fullScans >= this.startedFull + 2) {
-                  player.m_21195_(MobEffects.f_19597_);
-                  this.sound(player, 3, player.m_20182_(), 0.5F);
+                  player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                  this.sound(player, 3, player.position(), 0.5F);
                   return true;
                }
                break;
@@ -836,12 +836,12 @@ public class ExpansionEncounter {
                this.contact(player, o);
          }
 
-         return this.finished || this.tick >= this.expires || this.chase != null && this.chase.m_213877_();
+         return this.finished || this.tick >= this.expires || this.chase != null && this.chase.isRemoved();
       }
    }
 
    private void siege(ServerPlayer player, InteractionHistory.Observation o) {
-      if (player.m_20182_().m_82557_(this.anchor) > 4900.0) {
+      if (player.position().distanceToSqr(this.anchor) > 4900.0) {
          this.finished = true;
       } else {
          if (this.tick == 1200 || this.tick == 4800 || this.tick == 8400) {
@@ -861,8 +861,8 @@ public class ExpansionEncounter {
          }
 
          if (this.stage == 1 && !this.seals.isEmpty() && this.seals.stream().allMatch(pos -> {
-            BlockState s = player.m_9236_().m_8055_(pos);
-            return s.m_60795_() || s.m_60734_() instanceof DoorBlock && (Boolean)s.m_61143_(DoorBlock.f_52727_);
+            BlockState s = player.level().getBlockState(pos);
+            return s.isAir() || s.getBlock() instanceof DoorBlock && (Boolean)s.getValue(DoorBlock.OPEN);
          })) {
             this.finished = true;
          } else {
@@ -881,23 +881,23 @@ public class ExpansionEncounter {
          int delay = Math.max(0, 100 - this.tick / 3);
          InteractionHistory.Moment past = o.past(delay);
          if (past != null) {
-            Vec3 at = past.feet().m_82520_(-this.direction.f_82481_ * 4.0, 0.0, this.direction.f_82479_ * 4.0);
+            Vec3 at = past.feet().add(-this.direction.z * 4.0, 0.0, this.direction.x * 4.0);
             if (this.tick > 260) {
                InteractionHistory.Moment previous = o.past(10);
                if (previous != null) {
-                  at = player.m_20182_()
-                     .m_82549_(player.m_20182_().m_82546_(previous.feet()).m_82490_(2.0))
-                     .m_82520_(-this.direction.f_82481_ * 4.0, 0.0, this.direction.f_82479_ * 4.0);
+                  at = player.position()
+                     .add(player.position().subtract(previous.feet()).scale(2.0))
+                     .add(-this.direction.z * 4.0, 0.0, this.direction.x * 4.0);
                }
             }
 
-            AnomalyPlacement.Spot fit = EchoPlacement.find(player.m_284548_(), at.m_82520_(0.0, 1.0, 0.0));
+            AnomalyPlacement.Spot fit = EchoPlacement.find(player.serverLevel(), at.add(0.0, 1.0, 0.0));
             if (fit != null) {
                this.emit(player, ManifestationForm.FIGURE, fit.feet(), fit.height(), past.yaw(), 25, 1.0F);
             }
 
             if (this.tick == 328) {
-               this.placeSeal(player, BlockPos.m_274446_(player.m_20182_().m_82549_(this.direction.m_82490_(3.0))), 100);
+               this.placeSeal(player, BlockPos.containing(player.position().add(this.direction.scale(3.0))), 100);
             }
          }
       }
@@ -905,7 +905,7 @@ public class ExpansionEncounter {
 
    private void contact(ServerPlayer player, InteractionHistory.Observation o) {
       if (this.tick == 1200) {
-         this.edit(player, 8, player.m_20182_(), 650);
+         this.edit(player, 8, player.position(), 650);
          EventSounds.play(player, this.id, EncounterType.CONTACT, this.anchor, this.seed + this.tick, 0.9F);
       }
 
@@ -913,7 +913,7 @@ public class ExpansionEncounter {
          if (o.door != null) {
             this.closeDoor(player, o.door);
          } else {
-            this.sound(player, 0, player.m_20182_().m_82546_(this.direction.m_82490_(5.0)), 0.7F);
+            this.sound(player, 0, player.position().subtract(this.direction.scale(5.0)), 0.7F);
          }
       }
 
@@ -927,14 +927,14 @@ public class ExpansionEncounter {
          this.anchor = spot.feet();
          this.height = spot.height();
          this.yaw = spot.yaw();
-         this.direction = player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_();
+         this.direction = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize();
          this.emit(player, ManifestationForm.FIGURE, this.anchor, this.height, this.yaw, 400, 1.0F);
          this.startedFull = o.fullScans;
          this.stage = 1;
       }
 
       if (this.stage == 1) {
-         if (player.m_20182_().m_82546_(this.anchor).m_82526_(this.direction) > 1.0) {
+         if (player.position().subtract(this.anchor).dot(this.direction) > 1.0) {
             this.finished = true;
             return;
          }
@@ -952,26 +952,26 @@ public class ExpansionEncounter {
    }
 
    private boolean setDoor(ServerPlayer player, BlockPos door, boolean open) {
-      BlockState state = player.m_9236_().m_8055_(door);
-      if (!(state.m_60734_() instanceof DoorBlock)) {
+      BlockState state = player.level().getBlockState(door);
+      if (!(state.getBlock() instanceof DoorBlock)) {
          return false;
       } else {
-         BlockPos bottom = state.m_61143_(DoorBlock.f_52730_) == DoubleBlockHalf.UPPER ? door.m_7495_() : door;
+         BlockPos bottom = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? door.below() : door;
          ArrayList<WorldEditJournal.Change> edits = new ArrayList<>();
 
          for (int i = 0; i < 2; i++) {
-            BlockPos pos = bottom.m_6630_(i);
-            BlockState part = player.m_9236_().m_8055_(pos);
-            if (part.m_60734_() instanceof DoorBlock) {
-               edits.add(new WorldEditJournal.Change(pos, (BlockState)part.m_61124_(DoorBlock.f_52727_, open), false));
+            BlockPos pos = bottom.above(i);
+            BlockState part = player.level().getBlockState(pos);
+            if (part.getBlock() instanceof DoorBlock) {
+               edits.add(new WorldEditJournal.Change(pos, (BlockState)part.setValue(DoorBlock.OPEN, open), false));
             }
          }
 
          int duration = this.type == EncounterType.BASE_SIEGE ? Math.max(300, this.expires - this.tick + 100) : 300;
-         int result = WorldEditJournal.get(player.m_284548_()).batch(player, edits, duration);
+         int result = WorldEditJournal.get(player.serverLevel()).batch(player, edits, duration);
          if (result > 0) {
-            DoorBlock doorBlock = (DoorBlock)state.m_60734_();
-            HorrorNetwork.worldSound(player, open ? doorBlock.m_278711_().f_271141_() : doorBlock.m_278711_().f_271502_(), Vec3.m_82512_(bottom), 1.0F, 1.0F);
+            DoorBlock doorBlock = (DoorBlock)state.getBlock();
+            HorrorNetwork.worldSound(player, open ? doorBlock.type().doorOpen() : doorBlock.type().doorClose(), Vec3.atCenterOf(bottom), 1.0F, 1.0F);
          }
 
          return result > 0;
@@ -983,9 +983,9 @@ public class ExpansionEncounter {
 
       for (Direction d : Plane.HORIZONTAL) {
          for (int distance = 2; distance <= 8 && found < count; distance++) {
-            BlockPos pos = player.m_20183_().m_5484_(d, distance);
-            BlockState block = player.m_9236_().m_8055_(pos);
-            if (block.m_60734_() instanceof DoorBlock) {
+            BlockPos pos = player.blockPosition().relative(d, distance);
+            BlockState block = player.level().getBlockState(pos);
+            if (block.getBlock() instanceof DoorBlock) {
                if (this.closeDoor(player, pos)) {
                   found++;
                   this.seals.add(pos);
@@ -993,10 +993,10 @@ public class ExpansionEncounter {
                break;
             }
 
-            Direction side = d.m_122427_();
-            boolean narrow = !player.m_9236_().m_8055_(pos.m_121945_(side)).m_60812_(player.m_9236_(), pos.m_121945_(side)).m_83281_()
-               && !player.m_9236_().m_8055_(pos.m_121945_(side.m_122424_())).m_60812_(player.m_9236_(), pos.m_121945_(side.m_122424_())).m_83281_();
-            if (narrow && block.m_60795_()) {
+            Direction side = d.getClockWise();
+            boolean narrow = !player.level().getBlockState(pos.relative(side)).getCollisionShape(player.level(), pos.relative(side)).isEmpty()
+               && !player.level().getBlockState(pos.relative(side.getOpposite())).getCollisionShape(player.level(), pos.relative(side.getOpposite())).isEmpty();
+            if (narrow && block.isAir()) {
                this.placeSeal(player, pos, Math.min(24000, this.expires + 60));
                found++;
                break;
@@ -1005,34 +1005,34 @@ public class ExpansionEncounter {
       }
 
       if (found == 0) {
-         Vec3 behind = player.m_20182_().m_82546_(this.direction.m_82490_(3.0));
-         this.placeSeal(player, BlockPos.m_274446_(behind), Math.min(24000, this.expires + 60));
+         Vec3 behind = player.position().subtract(this.direction.scale(3.0));
+         this.placeSeal(player, BlockPos.containing(behind), Math.min(24000, this.expires + 60));
       }
    }
 
    private void placeSeal(ServerPlayer player, BlockPos pos, int duration) {
       List<WorldEditJournal.Change> changes = List.of(
-         new WorldEditJournal.Change(pos, ((GhostBlock)ModGhostBlocks.BRITTLE.get()).m_49966_(), false),
-         new WorldEditJournal.Change(pos.m_7494_(), ((GhostBlock)ModGhostBlocks.BRITTLE.get()).m_49966_(), false)
+         new WorldEditJournal.Change(pos, ((GhostBlock)ModGhostBlocks.BRITTLE.get()).defaultBlockState(), false),
+         new WorldEditJournal.Change(pos.above(), ((GhostBlock)ModGhostBlocks.BRITTLE.get()).defaultBlockState(), false)
       );
-      if (player.m_9236_().m_8055_(pos).m_60795_()
-         && player.m_9236_().m_8055_(pos.m_7494_()).m_60795_()
-         && !player.m_9236_().m_8055_(pos.m_7495_()).m_60812_(player.m_9236_(), pos.m_7495_()).m_83281_()
-         && WorldEditJournal.get(player.m_284548_()).batch(player, changes, duration) > 0) {
+      if (player.level().getBlockState(pos).isAir()
+         && player.level().getBlockState(pos.above()).isAir()
+         && !player.level().getBlockState(pos.below()).getCollisionShape(player.level(), pos.below()).isEmpty()
+         && WorldEditJournal.get(player.serverLevel()).batch(player, changes, duration) > 0) {
          this.seals.add(pos);
-         this.seals.add(pos.m_7494_());
-         SoundType material = player.m_9236_().m_8055_(pos).getSoundType(player.m_9236_(), pos, player);
-         HorrorNetwork.worldSound(player, material.m_56777_(), Vec3.m_82512_(pos), 1.0F, material.m_56774_());
+         this.seals.add(pos.above());
+         SoundType material = player.level().getBlockState(pos).getSoundType(player.level(), pos, player);
+         HorrorNetwork.worldSound(player, material.getPlaceSound(), Vec3.atCenterOf(pos), 1.0F, material.getPitch());
       }
    }
 
    private void startChase(ServerPlayer player) {
       if (this.chase == null && (Boolean)HorrorConfig.CHASES.get()) {
          AnomalyPlacement.Spot spot = (this.type == EncounterType.RECORD_STRIKE || this.type == EncounterType.ANGRY_RETURN) && this.recalled != null
-            ? EchoPlacement.find(player.m_284548_(), this.anchor.m_82520_(0.0, 1.0, 0.0))
+            ? EchoPlacement.find(player.serverLevel(), this.anchor.add(0.0, 1.0, 0.0))
             : null;
-         if (spot == null && this.type == EncounterType.PASSAGE_CLAIM && AnomalyPlacement.fitHeight(player.m_284548_(), this.anchor, 4.65) > 0.0F) {
-            spot = new AnomalyPlacement.Spot(this.anchor, AnomalyPlacement.fitHeight(player.m_284548_(), this.anchor, 4.65), this.yaw);
+         if (spot == null && this.type == EncounterType.PASSAGE_CLAIM && AnomalyPlacement.fitHeight(player.serverLevel(), this.anchor, 4.65) > 0.0F) {
+            spot = new AnomalyPlacement.Spot(this.anchor, AnomalyPlacement.fitHeight(player.serverLevel(), this.anchor, 4.65), this.yaw);
          }
 
          if (spot == null) {
@@ -1041,11 +1041,11 @@ public class ExpansionEncounter {
 
          if (spot != null) {
             this.form = null;
-            this.chase = (AnomalyEntity)((EntityType)ModAnomalies.ENTITY.get()).m_20615_(player.m_284548_());
+            this.chase = (AnomalyEntity)((EntityType)ModAnomalies.ENTITY.get()).create(player.serverLevel());
             if (this.chase != null) {
-               this.chase.m_146884_(spot.feet());
+               this.chase.setPos(spot.feet());
                this.chase.begin(player, this.id, this.type != EncounterType.BASE_SIEGE);
-               player.m_284548_().m_7967_(this.chase);
+               player.serverLevel().addFreshEntity(this.chase);
             }
          }
       }
@@ -1053,7 +1053,7 @@ public class ExpansionEncounter {
 
    private void emit(ServerPlayer player, ManifestationForm shape, Vec3 at, float height, float yaw, int duration, float density) {
       this.form = new Manifestation(
-         this.id, shape, at.f_82479_, at.f_82480_, at.f_82481_, yaw, height, Math.min(2400, Math.max(1, duration)), this.seed, density
+         this.id, shape, at.x, at.y, at.z, yaw, height, Math.min(2400, Math.max(1, duration)), this.seed, density
       );
       this.formUntil = this.tick + duration;
       this.send(player, this.form);
@@ -1071,7 +1071,7 @@ public class ExpansionEncounter {
       HorrorNetwork.send(
          player,
          new HorrorMessage(
-            8, this.id, kind, at.f_82479_, at.f_82480_, at.f_82481_, kind == 11 ? this.previousSource : this.yaw, this.height, duration, this.seed, 1.0F
+            8, this.id, kind, at.x, at.y, at.z, kind == 11 ? this.previousSource : this.yaw, this.height, duration, this.seed, 1.0F
          )
       );
    }
@@ -1086,12 +1086,12 @@ public class ExpansionEncounter {
 
    private void packet(ServerPlayer player, int action, int kind, Vec3 at, int duration, float strength) {
       HorrorNetwork.send(
-         player, new HorrorMessage(action, this.id, kind, at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 1.0F, duration, this.seed + this.tick, strength)
+         player, new HorrorMessage(action, this.id, kind, at.x, at.y, at.z, 0.0F, 1.0F, duration, this.seed + this.tick, strength)
       );
    }
 
    public void cancel(ServerPlayer player) {
-      if (this.chase != null && !this.chase.m_213877_()) {
+      if (this.chase != null && !this.chase.isRemoved()) {
          this.chase.finish(player);
       }
 
@@ -1099,9 +1099,9 @@ public class ExpansionEncounter {
          HorrorNetwork.send(player, new HorrorMessage(1, source, 0, 0.0, 0.0, 0.0, 0.0F, 1.0F, 0, 0L, 0.0F));
       }
 
-      ServerLevel original = player.f_8924_.m_129880_(this.dimension);
+      ServerLevel original = player.server.getLevel(this.dimension);
       if (original != null) {
-         WorldEditJournal.get(original).restore(original, player.m_20148_(), true);
+         WorldEditJournal.get(original).restore(original, player.getUUID(), true);
       }
 
       if (this.type == EncounterType.DISARM) {
@@ -1109,13 +1109,13 @@ public class ExpansionEncounter {
       }
 
       if (this.type == EncounterType.HEAVY_SHOULDERS) {
-         player.m_21195_(MobEffects.f_19597_);
+         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
       }
    }
 
    public boolean owns(int source, ServerPlayer player) {
       return this.sources.contains(source)
-         && player.m_20182_().m_82557_(this.form == null ? this.anchor : new Vec3(this.form.x(), this.form.y(), this.form.z())) < 1225.0;
+         && player.position().distanceToSqr(this.form == null ? this.anchor : new Vec3(this.form.x(), this.form.y(), this.form.z())) < 1225.0;
    }
 
    public Manifestation manifestation() {
@@ -1128,10 +1128,10 @@ public class ExpansionEncounter {
          : new Manifestation(
             this.id,
             ManifestationForm.FIGURE,
-            this.chase.m_20185_(),
-            this.chase.m_20186_(),
-            this.chase.m_20189_(),
-            AnomalyPlacement.facingYaw(this.chase.m_20182_(), player.m_20182_()),
+            this.chase.getX(),
+            this.chase.getY(),
+            this.chase.getZ(),
+            AnomalyPlacement.facingYaw(this.chase.position(), player.position()),
             this.chase.bodyHeight(),
             100,
             this.seed,
@@ -1150,9 +1150,9 @@ public class ExpansionEncounter {
    }
 
    private static BlockHitResult wall(ServerPlayer player) {
-      BlockHitResult hit = player.m_9236_()
-         .m_45547_(new ClipContext(player.m_146892_(), player.m_146892_().m_82549_(player.m_20154_().m_82490_(16.0)), Block.COLLIDER, Fluid.NONE, player));
-      return hit.m_6662_() == Type.BLOCK && hit.m_82434_().m_122434_() != Axis.Y ? hit : null;
+      BlockHitResult hit = player.level()
+         .clip(new ClipContext(player.getEyePosition(), player.getEyePosition().add(player.getLookAngle().scale(16.0)), Block.COLLIDER, Fluid.NONE, player));
+      return hit.getType() == Type.BLOCK && hit.getDirection().getAxis() != Axis.Y ? hit : null;
    }
 
    private static Vec3 falseExit(ServerPlayer player) {
@@ -1160,20 +1160,20 @@ public class ExpansionEncounter {
    }
 
    private static Vec3 falseExit(ServerPlayer player, Vec3 exclude) {
-      Vec3 look = player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_();
+      Vec3 look = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize();
 
       for (double degrees : new double[]{45.0, -45.0, 80.0, -80.0, 120.0, -120.0, 180.0, 0.0}) {
          double angle = Math.toRadians(degrees);
          Vec3 d = new Vec3(
-            look.f_82479_ * Math.cos(angle) - look.f_82481_ * Math.sin(angle), 0.0, look.f_82479_ * Math.sin(angle) + look.f_82481_ * Math.cos(angle)
+            look.x * Math.cos(angle) - look.z * Math.sin(angle), 0.0, look.x * Math.sin(angle) + look.z * Math.cos(angle)
          );
-         BlockHitResult hit = player.m_9236_()
-            .m_45547_(new ClipContext(player.m_146892_(), player.m_146892_().m_82549_(d.m_82490_(14.0)), Block.COLLIDER, Fluid.NONE, player));
-         if (hit.m_6662_() == Type.BLOCK
-            && hit.m_82434_().m_122434_() != Axis.Y
-            && hit.m_82450_().m_82557_(player.m_20182_()) > 4.0
-            && (exclude == null || hit.m_82450_().m_82557_(exclude) > 16.0)) {
-            return hit.m_82450_().m_82546_(d.m_82490_(0.02));
+         BlockHitResult hit = player.level()
+            .clip(new ClipContext(player.getEyePosition(), player.getEyePosition().add(d.scale(14.0)), Block.COLLIDER, Fluid.NONE, player));
+         if (hit.getType() == Type.BLOCK
+            && hit.getDirection().getAxis() != Axis.Y
+            && hit.getLocation().distanceToSqr(player.position()) > 4.0
+            && (exclude == null || hit.getLocation().distanceToSqr(exclude) > 16.0)) {
+            return hit.getLocation().subtract(d.scale(0.02));
          }
       }
 
@@ -1189,26 +1189,26 @@ public class ExpansionEncounter {
          for (int y = 0; y < 5; y++) {
             for (int width = 0; width < 2; width++) {
                BlockPos pos = new BlockPos(
-                  hit.m_82425_().m_123341_() + (hit.m_82434_().m_122434_() == Axis.Z ? width : 0),
+                  hit.getBlockPos().getX() + (hit.getDirection().getAxis() == Axis.Z ? width : 0),
                   this.nicheFloor + y,
-                  hit.m_82425_().m_123343_() + (hit.m_82434_().m_122434_() == Axis.X ? width : 0)
+                  hit.getBlockPos().getZ() + (hit.getDirection().getAxis() == Axis.X ? width : 0)
                );
-               before.put(pos, player.m_9236_().m_8055_(pos));
-               changes.add(new WorldEditJournal.Change(pos, Blocks.f_50016_.m_49966_(), false));
+               before.put(pos, player.level().getBlockState(pos));
+               changes.add(new WorldEditJournal.Change(pos, Blocks.AIR.defaultBlockState(), false));
             }
          }
 
-         if (WorldEditJournal.get(player.m_284548_()).batch(player, changes, 800) != 0) {
+         if (WorldEditJournal.get(player.serverLevel()).batch(player, changes, 800) != 0) {
             List<BlockPos> removed = before.entrySet()
                .stream()
-               .filter(e -> !e.getValue().m_60795_() && player.m_9236_().m_8055_(e.getKey()).m_60795_())
+               .filter(e -> !e.getValue().isAir() && player.level().getBlockState(e.getKey()).isAir())
                .map(Entry::getKey)
                .toList();
             if (!removed.isEmpty()) {
                HorrorNetwork.erasedBlocks(player, this.id, removed, 800);
                BlockPos at = removed.get(0);
-               SoundType material = before.get(at).getSoundType(player.m_9236_(), at, player);
-               HorrorNetwork.worldSound(player, material.m_56775_(), Vec3.m_82512_(at), 1.0F, material.m_56774_());
+               SoundType material = before.get(at).getSoundType(player.level(), at, player);
+               HorrorNetwork.worldSound(player, material.getBreakSound(), Vec3.atCenterOf(at), 1.0F, material.getPitch());
             }
          }
       }
@@ -1218,16 +1218,16 @@ public class ExpansionEncounter {
       if (this.nicheTarget == null) {
          return false;
       } else {
-         BlockPos p = this.nicheTarget.m_82425_();
-         Vec3 eye = player.m_146892_();
-         Vec3 look = player.m_20154_();
-         int widthX = this.nicheTarget.m_82434_().m_122434_() == Axis.Z ? 2 : 1;
-         int widthZ = this.nicheTarget.m_82434_().m_122434_() == Axis.X ? 2 : 1;
+         BlockPos p = this.nicheTarget.getBlockPos();
+         Vec3 eye = player.getEyePosition();
+         Vec3 look = player.getLookAngle();
+         int widthX = this.nicheTarget.getDirection().getAxis() == Axis.Z ? 2 : 1;
+         int widthZ = this.nicheTarget.getDirection().getAxis() == Axis.X ? 2 : 1;
 
          for (int x : new int[]{0, widthX}) {
             for (int y : new int[]{0, 5}) {
                for (int z : new int[]{0, widthZ}) {
-                  if (new Vec3(p.m_123341_() + x, this.nicheFloor + y, p.m_123343_() + z).m_82546_(eye).m_82526_(look) > 0.0) {
+                  if (new Vec3(p.getX() + x, this.nicheFloor + y, p.getZ() + z).subtract(eye).dot(look) > 0.0) {
                      return false;
                   }
                }
@@ -1239,13 +1239,13 @@ public class ExpansionEncounter {
    }
 
    private static BlockPos bed(ServerPlayer player) {
-      BlockPos base = player.m_20183_();
+      BlockPos base = player.blockPosition();
 
       for (int x = -7; x <= 7; x++) {
          for (int z = -7; z <= 7; z++) {
             for (int y = -2; y <= 2; y++) {
-               BlockPos pos = base.m_7918_(x, y, z);
-               if (player.m_9236_().m_8055_(pos).m_60734_() instanceof BedBlock) {
+               BlockPos pos = base.offset(x, y, z);
+               if (player.level().getBlockState(pos).getBlock() instanceof BedBlock) {
                   return pos;
                }
             }

@@ -41,22 +41,22 @@ public class VhsPostProcessor implements AutoCloseable {
       float strength = this.isEnabled() ? ((Double)LidarConfig.VHS_STRENGTH.get()).floatValue() : 0.0F;
       float softness = this.isEnabled() ? ((Double)LidarConfig.VHS_SOFTNESS.get()).floatValue() : 0.0F;
       strength = Math.max(strength, HorrorClient.INSTANCE.interference() * 0.7F);
-      int width = output.f_83915_;
-      int height = output.f_83916_;
+      int width = output.width;
+      int height = output.height;
 
       try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
          RenderSystem.disableScissor();
          RenderSystem.colorMask(true, true, true, true);
-         boolean fresh = this.cloud == null || this.cloud.f_83915_ != width || this.cloud.f_83916_ != height;
+         boolean fresh = this.cloud == null || this.cloud.width != width || this.cloud.height != height;
          if (this.cloud == null) {
-            this.cloud = new TextureTarget(width, height, false, Minecraft.f_91002_);
+            this.cloud = new TextureTarget(width, height, false, Minecraft.ON_OSX);
             this.floatStorage(width, height);
-            this.cloud.m_83931_(0.0F, 0.0F, 0.0F, 1.0F);
-            this.cloud.m_83936_(9729);
-         } else if (this.cloud.f_83915_ != width || this.cloud.f_83916_ != height) {
-            this.cloud.m_83941_(width, height, Minecraft.f_91002_);
+            this.cloud.setClearColor(0.0F, 0.0F, 0.0F, 1.0F);
+            this.cloud.setFilterMode(9729);
+         } else if (this.cloud.width != width || this.cloud.height != height) {
+            this.cloud.resize(width, height, Minecraft.ON_OSX);
             this.floatStorage(width, height);
-            this.cloud.m_83936_(9729);
+            this.cloud.setFilterMode(9729);
          }
 
          int requestedHit = HitAftermath.snapshotSource();
@@ -69,9 +69,9 @@ public class VhsPostProcessor implements AutoCloseable {
             WorldImprints.captureCloud(this.cloud);
          }
 
-         this.cloud.m_83954_(Minecraft.f_91002_);
-         this.cloud.m_83947_(true);
-         drawCloud.accept((double)height / output.f_83916_);
+         this.cloud.clear(Minecraft.ON_OSX);
+         this.cloud.bindWrite(true);
+         drawCloud.accept((double)height / output.height);
          if (fresh) {
             WorldImprints.captureCloud(this.cloud);
          }
@@ -81,40 +81,40 @@ public class VhsPostProcessor implements AutoCloseable {
             this.capturedHit = requestedHit;
          }
 
-         output.m_83947_(true);
+         output.bindWrite(true);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableBlend();
          RenderSystem.disableCull();
          RenderSystem.disableScissor();
          RenderSystem.colorMask(true, true, true, true);
-         BufferUploader.m_231208_();
+         BufferUploader.invalidate();
          if (this.triangleVao == 0) {
             this.triangleVao = GL30.glGenVertexArrays();
          }
 
          GlStateManager._glBindVertexArray(this.triangleVao);
-         shader.m_173350_("CloudSampler", this.cloud.m_83975_());
-         shader.m_173350_("HistorySampler", this.hitFrame == null ? this.cloud.m_83975_() : this.hitFrame.m_83975_());
-         shader.m_173356_("HitKind").m_142617_(HitAftermath.code());
-         shader.m_173356_("HitProgress").m_5985_(HitAftermath.progress());
-         shader.m_173356_("HitStrength").m_5985_(HitAftermath.strength());
-         shader.m_173356_("HitRecovery").m_5985_(HitAftermath.recovery());
-         shader.m_173356_("HitShift").m_7971_(HitAftermath.shiftX(), HitAftermath.shiftY());
-         shader.m_173356_("SourceSize").m_7971_(width, height);
-         shader.m_173356_("DisplaySize").m_7971_(output.f_83915_, output.f_83916_);
-         shader.m_173356_("PixelScale").m_5985_(PointPresentation.viewportScale(output.f_83916_));
-         shader.m_173356_("Time").m_5985_(time);
-         shader.m_173356_("Strength").m_5985_(strength);
-         shader.m_173356_("Softness").m_5985_(softness);
-         shader.m_173356_("AnomalyNoise").m_5985_(HorrorClient.INSTANCE.interference());
+         shader.setSampler("CloudSampler", this.cloud.getColorTextureId());
+         shader.setSampler("HistorySampler", this.hitFrame == null ? this.cloud.getColorTextureId() : this.hitFrame.getColorTextureId());
+         shader.safeGetUniform("HitKind").set(HitAftermath.code());
+         shader.safeGetUniform("HitProgress").set(HitAftermath.progress());
+         shader.safeGetUniform("HitStrength").set(HitAftermath.strength());
+         shader.safeGetUniform("HitRecovery").set(HitAftermath.recovery());
+         shader.safeGetUniform("HitShift").set(HitAftermath.shiftX(), HitAftermath.shiftY());
+         shader.safeGetUniform("SourceSize").set(width, height);
+         shader.safeGetUniform("DisplaySize").set(output.width, output.height);
+         shader.safeGetUniform("PixelScale").set(PointPresentation.viewportScale(output.height));
+         shader.safeGetUniform("Time").set(time);
+         shader.safeGetUniform("Strength").set(strength);
+         shader.safeGetUniform("Softness").set(softness);
+         shader.safeGetUniform("AnomalyNoise").set(HorrorClient.INSTANCE.interference());
 
          try {
-            shader.m_173363_();
+            shader.apply();
             GL11.glDrawArrays(4, 0, 3);
             this.extraDraws = 1;
          } finally {
-            shader.m_173362_();
+            shader.clear();
          }
       }
    }
@@ -128,38 +128,38 @@ public class VhsPostProcessor implements AutoCloseable {
    }
 
    private void captureHitFrame(int width, int height) {
-      if (this.hitFrame != null && (this.hitFrame.f_83915_ != width || this.hitFrame.f_83916_ != height)) {
-         this.hitFrame.m_83930_();
+      if (this.hitFrame != null && (this.hitFrame.width != width || this.hitFrame.height != height)) {
+         this.hitFrame.destroyBuffers();
          this.hitFrame = null;
       }
 
       if (this.hitFrame == null) {
-         this.hitFrame = new TextureTarget(width, height, false, Minecraft.f_91002_);
-         this.hitFrame.m_83936_(9729);
-         RenderSystem.bindTexture(this.hitFrame.m_83975_());
+         this.hitFrame = new TextureTarget(width, height, false, Minecraft.ON_OSX);
+         this.hitFrame.setFilterMode(9729);
+         RenderSystem.bindTexture(this.hitFrame.getColorTextureId());
          GL11.glTexImage2D(3553, 0, 34842, width, height, 0, 6408, 5126, 0L);
       }
 
-      GlStateManager._glBindFramebuffer(36008, this.cloud.f_83920_);
-      GlStateManager._glBindFramebuffer(36009, this.hitFrame.f_83920_);
+      GlStateManager._glBindFramebuffer(36008, this.cloud.frameBufferId);
+      GlStateManager._glBindFramebuffer(36009, this.hitFrame.frameBufferId);
       GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, 16384, 9728);
    }
 
    private void floatStorage(int width, int height) {
-      RenderSystem.bindTexture(this.cloud.m_83975_());
+      RenderSystem.bindTexture(this.cloud.getColorTextureId());
       GL11.glTexImage2D(3553, 0, 34842, width, height, 0, 6408, 5126, 0L);
    }
 
    @Override
    public void close() {
       if (this.hitFrame != null) {
-         this.hitFrame.m_83930_();
+         this.hitFrame.destroyBuffers();
          this.hitFrame = null;
       }
 
       this.capturedHit = 0;
       if (this.cloud != null) {
-         this.cloud.m_83930_();
+         this.cloud.destroyBuffers();
          this.cloud = null;
       }
 

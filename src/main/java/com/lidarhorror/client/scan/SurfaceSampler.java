@@ -84,7 +84,7 @@ public class SurfaceSampler implements AutoCloseable {
       boolean prepared = true;
       if (deflected) {
          try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
-            prepared = this.sphere.prepareDeflected(event.getCamera().m_90583_());
+            prepared = this.sphere.prepareDeflected(event.getCamera().getPosition());
          }
 
          this.sphereAllocated = true;
@@ -111,17 +111,17 @@ public class SurfaceSampler implements AutoCloseable {
       if (client.sweepEmissionComplete() && this.queued == 0) {
          client.finishSweep();
       } else if (prepared && client.canEmit() && shader != null && this.queued != this.readbacks.length) {
-         Minecraft mc = Minecraft.m_91087_();
-         RenderTarget main = mc.m_91385_();
+         Minecraft mc = Minecraft.getInstance();
+         RenderTarget main = mc.getMainRenderTarget();
 
          try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
             if (this.samples == null) {
                this.initialize();
             }
 
-            RenderTarget translucent = Minecraft.m_91085_() ? event.getLevelRenderer().m_109828_() : null;
-            RenderTarget items = Minecraft.m_91085_() ? event.getLevelRenderer().m_109829_() : null;
-            Vec3 origin = event.getCamera().m_90583_();
+            RenderTarget translucent = Minecraft.useShaderTransparency() ? event.getLevelRenderer().getTranslucentTarget() : null;
+            RenderTarget items = Minecraft.useShaderTransparency() ? event.getLevelRenderer().getItemEntityTarget() : null;
+            Vec3 origin = event.getCamera().getPosition();
             PerceptionColors.Frame colors = PerceptionColors.capture(client.upgrades(), event.getPartialTick(), origin, client.range());
             if (client.isSphereScan() || redirect) {
                this.sphereHudProjection.set(event.getProjectionMatrix()).mul(view);
@@ -132,7 +132,7 @@ public class SurfaceSampler implements AutoCloseable {
                   client.spherePrepared();
                }
 
-               int count = client.writeSamples(this.samples, event.getProjectionMatrix(), main.f_83915_, main.f_83916_);
+               int count = client.writeSamples(this.samples, event.getProjectionMatrix(), main.width, main.height);
                if (count == 0) {
                   return;
                }
@@ -142,7 +142,7 @@ public class SurfaceSampler implements AutoCloseable {
                return;
             }
 
-            int count = client.writeSamples(this.samples, event.getProjectionMatrix(), main.f_83915_, main.f_83916_);
+            int count = client.writeSamples(this.samples, event.getProjectionMatrix(), main.width, main.height);
             if (count == 0) {
                return;
             }
@@ -153,15 +153,15 @@ public class SurfaceSampler implements AutoCloseable {
                maskTexture = this.entityMask.capture(colors, origin, view, event.getProjectionMatrix(), event.getPartialTick(), main, translucent, items);
             } else {
                this.entityMask.close();
-               maskTexture = main.m_83975_();
+               maskTexture = main.getColorTextureId();
             }
 
-            int anomalyTexture = this.anomalySurface.capture(origin, view, event.getProjectionMatrix(), main.f_83915_, main.f_83916_, colors.tier());
+            int anomalyTexture = this.anomalySurface.capture(origin, view, event.getProjectionMatrix(), main.width, main.height, colors.tier());
             if (anomalyTexture == 0) {
                this.anomalySurface.releaseTarget();
             }
 
-            BufferUploader.m_231208_();
+            BufferUploader.invalidate();
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableBlend();
@@ -175,25 +175,25 @@ public class SurfaceSampler implements AutoCloseable {
             GlStateManager._glBindBuffer(34962, this.vbo);
             GL15.glBufferData(34962, this.samples, 35040);
             this.inverseViewProjection.set(event.getProjectionMatrix()).mul(view).invert();
-            shader.m_173356_("InverseViewProjection").m_5679_(this.inverseViewProjection);
-            shader.m_173356_("InputSize").m_7971_(main.f_83915_, main.f_83916_);
-            shader.m_173356_("OutputWidth").m_5985_(8192.0F);
-            shader.m_173356_("OutputHeight").m_5985_(8.0F);
-            shader.m_173356_("MaxRange").m_5985_((float)client.range());
-            shader.m_173350_("SceneDepth", main.m_83980_());
-            shader.m_173350_("TranslucentDepth", translucent == null ? main.m_83980_() : translucent.m_83980_());
-            shader.m_173350_("ItemDepth", items == null ? main.m_83980_() : items.m_83980_());
-            shader.m_173350_("SceneColor", main.m_83975_());
-            shader.m_173350_("TranslucentColor", translucent == null ? main.m_83975_() : translucent.m_83975_());
-            shader.m_173350_("ItemColor", items == null ? main.m_83975_() : items.m_83975_());
-            shader.m_173356_("CaptureColor").m_142617_(colors.tier() == 3 ? 1 : 0);
-            shader.m_173350_("EntityMask", maskTexture);
-            shader.m_173356_("EntityMaskEnabled").m_142617_(useEntityMask ? 1 : 0);
-            shader.m_173350_("AnomalySurface", anomalyTexture == 0 ? main.m_83975_() : anomalyTexture);
-            shader.m_173356_("AnomalyEnabled").m_142617_(anomalyTexture == 0 ? 0 : 1);
-            shader.m_173363_();
+            shader.safeGetUniform("InverseViewProjection").set(this.inverseViewProjection);
+            shader.safeGetUniform("InputSize").set(main.width, main.height);
+            shader.safeGetUniform("OutputWidth").set(8192.0F);
+            shader.safeGetUniform("OutputHeight").set(8.0F);
+            shader.safeGetUniform("MaxRange").set((float)client.range());
+            shader.setSampler("SceneDepth", main.getDepthTextureId());
+            shader.setSampler("TranslucentDepth", translucent == null ? main.getDepthTextureId() : translucent.getDepthTextureId());
+            shader.setSampler("ItemDepth", items == null ? main.getDepthTextureId() : items.getDepthTextureId());
+            shader.setSampler("SceneColor", main.getColorTextureId());
+            shader.setSampler("TranslucentColor", translucent == null ? main.getColorTextureId() : translucent.getColorTextureId());
+            shader.setSampler("ItemColor", items == null ? main.getColorTextureId() : items.getColorTextureId());
+            shader.safeGetUniform("CaptureColor").set(colors.tier() == 3 ? 1 : 0);
+            shader.setSampler("EntityMask", maskTexture);
+            shader.safeGetUniform("EntityMaskEnabled").set(useEntityMask ? 1 : 0);
+            shader.setSampler("AnomalySurface", anomalyTexture == 0 ? main.getColorTextureId() : anomalyTexture);
+            shader.safeGetUniform("AnomalyEnabled").set(anomalyTexture == 0 ? 0 : 1);
+            shader.apply();
             GL11.glDrawArrays(0, 0, count);
-            shader.m_173362_();
+            shader.clear();
             SurfaceSampler.Readback slot = this.readbacks[(this.head + this.queued) % this.readbacks.length];
             GL15.glBindBuffer(35051, slot.pbo);
             GL11.glPixelStorei(3333, 1);
@@ -223,7 +223,7 @@ public class SurfaceSampler implements AutoCloseable {
       if (sphereShader == null) {
          throw new IllegalStateException("360 gather shader unavailable");
       } else {
-         BufferUploader.m_231208_();
+         BufferUploader.invalidate();
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableBlend();
@@ -236,21 +236,21 @@ public class SurfaceSampler implements AutoCloseable {
          GlStateManager._glBindVertexArray(this.vao);
          GlStateManager._glBindBuffer(34962, this.vbo);
          GL15.glBufferData(34962, this.samples, 35040);
-         sphereShader.m_173350_("SphereScene", this.sphere.sceneTexture());
-         sphereShader.m_173350_("SphereHidden", this.sphere.hiddenTexture());
-         sphereShader.m_173350_("SphereWeights", client.isSphereScan() ? this.sphereArea.texture() : this.sphere.factorTexture());
-         sphereShader.m_173356_("Weighted").m_142617_(client.isSphereScan() && this.sphereArea.weighted() ? 1 : 0);
-         sphereShader.m_173356_("ScreenSamples").m_142617_(client.isSphereScan() ? 0 : 1);
-         sphereShader.m_173356_("InverseViewProjection").m_5679_(this.inverseViewProjection);
-         RenderTarget main = Minecraft.m_91087_().m_91385_();
-         sphereShader.m_173356_("InputSize").m_7971_(main.f_83915_, main.f_83916_);
+         sphereShader.setSampler("SphereScene", this.sphere.sceneTexture());
+         sphereShader.setSampler("SphereHidden", this.sphere.hiddenTexture());
+         sphereShader.setSampler("SphereWeights", client.isSphereScan() ? this.sphereArea.texture() : this.sphere.factorTexture());
+         sphereShader.safeGetUniform("Weighted").set(client.isSphereScan() && this.sphereArea.weighted() ? 1 : 0);
+         sphereShader.safeGetUniform("ScreenSamples").set(client.isSphereScan() ? 0 : 1);
+         sphereShader.safeGetUniform("InverseViewProjection").set(this.inverseViewProjection);
+         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+         sphereShader.safeGetUniform("InputSize").set(main.width, main.height);
          HitAftermath.redirectUniforms(sphereShader, origin);
-         sphereShader.m_173356_("OutputWidth").m_5985_(8192.0F);
-         sphereShader.m_173356_("OutputHeight").m_5985_(8.0F);
-         sphereShader.m_173356_("MaxRange").m_5985_((float)client.range());
-         sphereShader.m_173363_();
+         sphereShader.safeGetUniform("OutputWidth").set(8192.0F);
+         sphereShader.safeGetUniform("OutputHeight").set(8.0F);
+         sphereShader.safeGetUniform("MaxRange").set((float)client.range());
+         sphereShader.apply();
          GL11.glDrawArrays(0, 0, count);
-         sphereShader.m_173362_();
+         sphereShader.clear();
          SurfaceSampler.Readback slot = this.readbacks[(this.head + this.queued) % this.readbacks.length];
          GL15.glBindBuffer(35051, slot.pbo);
          GL11.glPixelStorei(3333, 1);
@@ -298,7 +298,7 @@ public class SurfaceSampler implements AutoCloseable {
          this.vbo = GL15.glGenBuffers();
          GlStateManager._glBindVertexArray(this.vao);
          GlStateManager._glBindBuffer(34962, this.vbo);
-         DefaultVertexFormat.f_85814_.m_166912_();
+         DefaultVertexFormat.POSITION.setupBufferState();
 
          for (SurfaceSampler.Readback slot : this.readbacks) {
             slot.pbo = GL15.glGenBuffers();
@@ -355,9 +355,9 @@ public class SurfaceSampler implements AutoCloseable {
                            int dropout = i * -1640531527 + slot.effectSeed;
                            dropout ^= dropout >>> 16;
                            if (!(slot.dropRate > 0.0F) || !((dropout & 65535) / 65536.0F < slot.dropRate)) {
-                              double worldX = slot.origin.f_82479_ + x;
-                              double worldY = slot.origin.f_82480_ + y;
-                              double worldZ = slot.origin.f_82481_ + z;
+                              double worldX = slot.origin.x + x;
+                              double worldY = slot.origin.y + y;
+                              double worldZ = slot.origin.z + z;
                               if (slot.eraser != null) {
                                  slot.eraser.hit(worldX, worldY, worldZ);
                               } else if (valid < -8000000.0F) {
@@ -521,7 +521,7 @@ public class SurfaceSampler implements AutoCloseable {
 
          this.effectSource = HitAftermath.source();
          this.dropRate = HitAftermath.dropRate();
-         this.effectSeed = (int)(this.epoch * 12345L + Minecraft.m_91087_().f_91073_.m_46467_());
+         this.effectSeed = (int)(this.epoch * 12345L + Minecraft.getInstance().level.getGameTime());
       }
    }
 }

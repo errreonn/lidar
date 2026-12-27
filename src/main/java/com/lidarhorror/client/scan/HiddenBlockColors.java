@@ -26,11 +26,11 @@ public class HiddenBlockColors {
       } else {
          NativeImage im = IMAGES.get(material);
          if (im == null && !MISSING.contains(material)) {
-            try (InputStream stream = Minecraft.m_91087_()
-                  .m_91098_()
-                  .m_215593_(new ResourceLocation("lidar", "textures/block/" + material.texture + ".png"))
-                  .m_215507_()) {
-               im = NativeImage.m_85058_(stream);
+            try (InputStream stream = Minecraft.getInstance()
+                  .getResourceManager()
+                  .getResourceOrThrow(new ResourceLocation("lidar", "textures/block/" + material.texture + ".png"))
+                  .open()) {
+               im = NativeImage.read(stream);
                IMAGES.put(material, im);
             } catch (Exception var29) {
                MISSING.add(material);
@@ -49,7 +49,7 @@ public class HiddenBlockColors {
             double dz = Math.min(fz, 1.0 - fz);
             double u = dy <= dx && dy <= dz ? fx : (dx < dz ? fz : fx);
             double v = dy <= dx && dy <= dz ? fz : 1.0 - fy;
-            int pixel = im.m_84985_(Math.min(im.m_84982_() - 1, (int)(u * im.m_84982_())), Math.min(im.m_85084_() - 1, (int)(v * im.m_85084_())));
+            int pixel = im.getPixelRGBA(Math.min(im.getWidth() - 1, (int)(u * im.getWidth())), Math.min(im.getHeight() - 1, (int)(v * im.getHeight())));
             return (pixel & 0xFF) << 24 | (pixel >>> 8 & 0xFF) << 16 | (pixel >>> 16 & 0xFF) << 8 | 0xFF;
          }
       }

@@ -21,16 +21,16 @@ public record ScanReport(int mode, int memoryPercent, int seenId, int hits) {
    public void encode(FriendlyByteBuf b) {
       b.writeByte(this.mode);
       b.writeByte(this.memoryPercent);
-      b.m_130130_(this.seenId);
-      b.m_130130_(this.hits);
+      b.writeVarInt(this.seenId);
+      b.writeVarInt(this.hits);
    }
 
    public static ScanReport decode(FriendlyByteBuf b) {
       int mode = b.readUnsignedByte();
       int memory = b.readUnsignedByte();
-      int seen = b.m_130242_();
+      int seen = b.readVarInt();
       if (mode <= 3 && memory <= 100 && seen >= 0 && seen <= 1000000) {
-         return new ScanReport(mode, memory, seen, b.m_130242_());
+         return new ScanReport(mode, memory, seen, b.readVarInt());
       } else {
          throw new IllegalArgumentException("Invalid scanner telemetry");
       }

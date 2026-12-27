@@ -47,26 +47,26 @@ public class WorldEditJournal extends SavedData {
    }
 
    public static WorldEditJournal get(ServerLevel level) {
-      return (WorldEditJournal)level.m_8895_().m_164861_(WorldEditJournal::load, WorldEditJournal::new, "lidar_world_edits");
+      return (WorldEditJournal)level.getDataStorage().computeIfAbsent(WorldEditJournal::load, WorldEditJournal::new, "lidar_world_edits");
    }
 
    public static WorldEditJournal load(CompoundTag tag) {
       WorldEditJournal out = new WorldEditJournal();
 
-      for (Tag raw : tag.m_128437_("Entries", 10)) {
+      for (Tag raw : tag.getList("Entries", 10)) {
          CompoundTag t = (CompoundTag)raw;
-         if (t.m_128403_("Owner")) {
-            BlockPos pos = BlockPos.m_122022_(t.m_128454_("Pos"));
+         if (t.hasUUID("Owner")) {
+            BlockPos pos = BlockPos.of(t.getLong("Pos"));
             out.entries
                .put(
                   pos,
                   new WorldEditJournal.Entry(
                      pos,
-                     NbtUtils.m_247651_(BuiltInRegistries.f_256975_.m_255303_(), t.m_128469_("Before")),
-                     NbtUtils.m_247651_(BuiltInRegistries.f_256975_.m_255303_(), t.m_128469_("After")),
-                     t.m_128342_("Owner"),
-                     t.m_128454_("Until"),
-                     t.m_128471_("NoDrops")
+                     NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), t.getCompound("Before")),
+                     NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), t.getCompound("After")),
+                     t.getUUID("Owner"),
+                     t.getLong("Until"),
+                     t.getBoolean("NoDrops")
                   )
                );
          }
@@ -75,21 +75,21 @@ public class WorldEditJournal extends SavedData {
       return out;
    }
 
-   public CompoundTag m_7176_(CompoundTag tag) {
+   public CompoundTag save(CompoundTag tag) {
       ListTag list = new ListTag();
 
       for (WorldEditJournal.Entry e : this.entries.values()) {
          CompoundTag t = new CompoundTag();
-         t.m_128356_("Pos", e.pos.m_121878_());
-         t.m_128365_("Before", NbtUtils.m_129202_(e.before));
-         t.m_128365_("After", NbtUtils.m_129202_(e.after));
-         t.m_128362_("Owner", e.owner);
-         t.m_128356_("Until", e.until);
-         t.m_128379_("NoDrops", e.noDrops);
+         t.putLong("Pos", e.pos.asLong());
+         t.put("Before", NbtUtils.writeBlockState(e.before));
+         t.put("After", NbtUtils.writeBlockState(e.after));
+         t.putUUID("Owner", e.owner);
+         t.putLong("Until", e.until);
+         t.putBoolean("NoDrops", e.noDrops);
          list.add(t);
       }
 
-      tag.m_128365_("Entries", list);
+      tag.put("Entries", list);
       return tag;
    }
 
@@ -98,31 +98,31 @@ public class WorldEditJournal extends SavedData {
    }
 
    public int batch(ServerPlayer player, List<WorldEditJournal.Change> changes, int ticks) {
-      ServerLevel level = player.m_284548_();
-      if ((Boolean)HorrorConfig.WORLD_INTERFERENCE.get() && level.m_46469_().m_46207_(GameRules.f_46132_)) {
+      ServerLevel level = player.serverLevel();
+      if ((Boolean)HorrorConfig.WORLD_INTERFERENCE.get() && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
          ArrayList<WorldEditJournal.Entry> accepted = new ArrayList<>();
          HashSet<BlockPos> unique = new HashSet<>();
 
          for (WorldEditJournal.Change change : changes) {
-            BlockPos pos = change.pos.m_7949_();
-            if (unique.add(pos) && this.entries.size() + accepted.size() < 2048 && level.m_46805_(pos) && level.m_7966_(player, pos)) {
+            BlockPos pos = change.pos.immutable();
+            if (unique.add(pos) && this.entries.size() + accepted.size() < 2048 && level.hasChunkAt(pos) && level.mayInteract(player, pos)) {
                WorldEditJournal.Entry previous = this.entries.get(pos);
-               if (previous != null && !level.m_8055_(pos).equals(previous.after)) {
+               if (previous != null && !level.getBlockState(pos).equals(previous.after)) {
                   this.entries.remove(pos);
-                  this.m_77762_();
+                  this.setDirty();
                } else if (previous != null) {
                   continue;
                }
 
-               BlockState before = level.m_8055_(pos);
+               BlockState before = level.getBlockState(pos);
                if (!before.equals(change.after)
-                  && !before.m_155947_()
-                  && before.m_60819_().m_76178_()
-                  && !(before.m_60800_(level, pos) < 0.0F)
-                  && (change.after.m_60795_() || level.m_45976_(LivingEntity.class, new AABB(pos).m_82400_(0.05)).isEmpty())) {
+                  && !before.hasBlockEntity()
+                  && before.getFluidState().isEmpty()
+                  && !(before.getDestroySpeed(level, pos) < 0.0F)
+                  && (change.after.isAir() || level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(0.05)).isEmpty())) {
                   accepted.add(
                      new WorldEditJournal.Entry(
-                        pos, before, change.after, player.m_20148_(), level.m_46467_() + Math.max(20, Math.min(36000, ticks)), change.noDrops
+                        pos, before, change.after, player.getUUID(), level.getGameTime() + Math.max(20, Math.min(36000, ticks)), change.noDrops
                      )
                   );
                }
@@ -136,21 +136,21 @@ public class WorldEditJournal extends SavedData {
                this.entries.put(e.pos, e);
             }
 
-            this.m_77762_();
-            level.m_8895_().m_78151_();
+            this.setDirty();
+            level.getDataStorage().save();
             boolean canceled = false;
             APPLYING.set(true);
 
             try {
                for (WorldEditJournal.Entry e : accepted) {
-                  if (e.after.m_60795_() && MinecraftForge.EVENT_BUS.post(new BreakEvent(level, e.pos, e.before, player))) {
+                  if (e.after.isAir() && MinecraftForge.EVENT_BUS.post(new BreakEvent(level, e.pos, e.before, player))) {
                      canceled = true;
                      break;
                   }
 
-                  BlockSnapshot snapshot = BlockSnapshot.create(level.m_46472_(), level, e.pos);
-                  level.m_46597_(e.pos, e.after);
-                  if (!e.after.m_60795_() && ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
+                  BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, e.pos);
+                  level.setBlockAndUpdate(e.pos, e.after);
+                  if (!e.after.isAir() && ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
                      canceled = true;
                      break;
                   }
@@ -161,14 +161,14 @@ public class WorldEditJournal extends SavedData {
 
             if (canceled) {
                for (WorldEditJournal.Entry e : accepted) {
-                  if (level.m_8055_(e.pos).equals(e.after)) {
-                     level.m_46597_(e.pos, e.before);
+                  if (level.getBlockState(e.pos).equals(e.after)) {
+                     level.setBlockAndUpdate(e.pos, e.before);
                   }
 
                   this.entries.remove(e.pos);
                }
 
-               this.m_77762_();
+               this.setDirty();
                return 0;
             } else {
                return accepted.size();
@@ -185,15 +185,15 @@ public class WorldEditJournal extends SavedData {
 
       while (it.hasNext()) {
          WorldEditJournal.Entry e = it.next();
-         if ((owner == null || owner.equals(e.owner)) && (all || e.until <= level.m_46467_()) && level.m_46805_(e.pos)) {
-            if (!level.m_8055_(e.pos).equals(e.after)) {
+         if ((owner == null || owner.equals(e.owner)) && (all || e.until <= level.getGameTime()) && level.hasChunkAt(e.pos)) {
+            if (!level.getBlockState(e.pos).equals(e.after)) {
                it.remove();
-               this.m_77762_();
-            } else if (e.before.m_60795_()
-               || level.m_7654_().m_6846_().m_11259_(e.owner) != null && level.m_45976_(LivingEntity.class, new AABB(e.pos).m_82400_(0.1)).isEmpty()) {
-               level.m_46597_(e.pos, e.before);
+               this.setDirty();
+            } else if (e.before.isAir()
+               || level.getServer().getPlayerList().getPlayer(e.owner) != null && level.getEntitiesOfClass(LivingEntity.class, new AABB(e.pos).inflate(0.1)).isEmpty()) {
+               level.setBlockAndUpdate(e.pos, e.before);
                it.remove();
-               this.m_77762_();
+               this.setDirty();
                count++;
             }
          }
@@ -218,7 +218,7 @@ public class WorldEditJournal extends SavedData {
          WorldEditJournal journal = get(level);
          WorldEditJournal.Entry e = journal.entries.get(event.getPos());
          if (e != null && e.noDrops && e.after.equals(event.getState())) {
-            journal.suppressed.put(event.getPos().m_7949_(), level.m_46467_() + 2L);
+            journal.suppressed.put(event.getPos().immutable(), level.getGameTime() + 2L);
             event.setExpToDrop(0);
          }
       }
@@ -226,16 +226,16 @@ public class WorldEditJournal extends SavedData {
 
    @SubscribeEvent
    public static void tick(LevelTickEvent event) {
-      if (event.phase == Phase.END && event.level instanceof ServerLevel level && level.m_46467_() % 20L == 0L) {
+      if (event.phase == Phase.END && event.level instanceof ServerLevel level && level.getGameTime() % 20L == 0L) {
          WorldEditJournal journal = get(level);
          journal.restore(level, null, false);
-         journal.suppressed.values().removeIf(until -> until < level.m_46467_());
+         journal.suppressed.values().removeIf(until -> until < level.getGameTime());
       }
    }
 
    @SubscribeEvent
    public static void stopping(ServerStoppingEvent event) {
-      for (ServerLevel level : event.getServer().m_129785_()) {
+      for (ServerLevel level : event.getServer().getAllLevels()) {
          get(level).restore(level, null, true);
       }
    }

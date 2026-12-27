@@ -20,16 +20,16 @@ public class CommonEvents {
    @SubscribeEvent
    public static void onLogin(PlayerLoggedInEvent event) {
       if (event.getEntity() instanceof ServerPlayer player && (Boolean)LidarConfig.STARTER_SCANNER.get()) {
-         CompoundTag persisted = player.getPersistentData().m_128469_("PlayerPersisted");
-         if (!persisted.m_128471_("lidar.starterGiven")) {
+         CompoundTag persisted = player.getPersistentData().getCompound("PlayerPersisted");
+         if (!persisted.getBoolean("lidar.starterGiven")) {
             ItemStack scanner = new ItemStack((ItemLike)ModItems.SCANNER.get());
-            if (!player.m_150109_().m_36063_(scanner) && !player.m_150109_().m_36054_(scanner)) {
-               player.m_36176_(scanner, false);
+            if (!player.getInventory().contains(scanner) && !player.getInventory().add(scanner)) {
+               player.drop(scanner, false);
             }
 
-            persisted.m_128379_("lidar.starterGiven", true);
-            player.getPersistentData().m_128365_("PlayerPersisted", persisted);
-            player.m_213846_(Component.m_237115_("message.lidar.welcome"));
+            persisted.putBoolean("lidar.starterGiven", true);
+            player.getPersistentData().put("PlayerPersisted", persisted);
+            player.sendSystemMessage(Component.translatable("message.lidar.welcome"));
          }
       }
    }

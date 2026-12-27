@@ -34,19 +34,19 @@ public class InteractionHistory {
    private static final Map<UUID, InteractionHistory.Observation> DATA = new HashMap<>();
 
    public static InteractionHistory.Observation get(ServerPlayer player) {
-      return DATA.computeIfAbsent(player.m_20148_(), ignored -> {
+      return DATA.computeIfAbsent(player.getUUID(), ignored -> {
          InteractionHistory.Observation o = new InteractionHistory.Observation();
-         CompoundTag saved = player.getPersistentData().m_128469_("PlayerPersisted").m_128469_("lidar.habits");
-         o.resets = saved.m_128451_("Resets");
-         o.placed = saved.m_128451_("Placed");
-         o.doors = saved.m_128451_("Doors");
+         CompoundTag saved = player.getPersistentData().getCompound("PlayerPersisted").getCompound("lidar.habits");
+         o.resets = saved.getInt("Resets");
+         o.placed = saved.getInt("Placed");
+         o.doors = saved.getInt("Doors");
          return o;
       });
    }
 
    public static void action(ServerPlayer player, PlayerActionReport report) {
       InteractionHistory.Observation o = get(player);
-      long now = player.m_9236_().m_46467_();
+      long now = player.level().getGameTime();
       if (now - o.actionTimes[report.action()] >= 4L) {
          o.actionTimes[report.action()] = now;
          switch (report.action()) {
@@ -67,26 +67,26 @@ public class InteractionHistory {
    public static void tick(PlayerTickEvent event) {
       if (event.phase == Phase.END && event.player instanceof ServerPlayer player) {
          InteractionHistory.Observation o = get(player);
-         if (o.dimension != player.m_9236_().m_46472_()) {
-            o.dimension = player.m_9236_().m_46472_();
-            o.previous = player.m_20182_();
-            o.turnAnchor = player.m_146908_();
+         if (o.dimension != player.level().dimension()) {
+            o.dimension = player.level().dimension();
+            o.previous = player.position();
+            o.turnAnchor = player.getYRot();
             o.trail.clear();
             o.door = o.work = o.broken = null;
          }
 
-         boolean moving = player.m_20182_().m_82546_(o.previous).m_165925_() > 4.0E-4;
+         boolean moving = player.position().subtract(o.previous).horizontalDistanceSqr() > 4.0E-4;
          o.moving = moving ? o.moving + 1 : 0;
          o.idle = moving ? 0 : o.idle + 1;
-         o.working = player.f_36096_ != player.f_36095_ ? o.working + 1 : Math.max(0, o.working - 1);
-         if (Math.abs(Mth.m_14177_(player.m_146908_() - o.turnAnchor)) >= 25.0F) {
+         o.working = player.containerMenu != player.inventoryMenu ? o.working + 1 : Math.max(0, o.working - 1);
+         if (Math.abs(Mth.wrapDegrees(player.getYRot() - o.turnAnchor)) >= 25.0F) {
             o.turns++;
-            o.turnAnchor = player.m_146908_();
+            o.turnAnchor = player.getYRot();
          }
 
-         o.previous = player.m_20182_();
-         o.previousYaw = player.m_146908_();
-         o.trail.addLast(new InteractionHistory.Moment(player.m_20182_(), player.m_146908_(), player.m_9236_().m_46467_()));
+         o.previous = player.position();
+         o.previousYaw = player.getYRot();
+         o.trail.addLast(new InteractionHistory.Moment(player.position(), player.getYRot(), player.level().getGameTime()));
 
          while (o.trail.size() > 240) {
             o.trail.removeFirst();
@@ -98,11 +98,11 @@ public class InteractionHistory {
    public static void use(RightClickBlock event) {
       if (event.getEntity() instanceof ServerPlayer player) {
          InteractionHistory.Observation var4 = get(player);
-         BlockState state = player.m_9236_().m_8055_(event.getPos());
-         var4.work = event.getPos().m_7949_();
-         var4.workedAt = player.m_9236_().m_46467_();
-         if (state.m_60734_() instanceof DoorBlock) {
-            var4.door = (state.m_61143_(DoorBlock.f_52730_) == DoubleBlockHalf.UPPER ? event.getPos().m_7495_() : event.getPos()).m_7949_();
+         BlockState state = player.level().getBlockState(event.getPos());
+         var4.work = event.getPos().immutable();
+         var4.workedAt = player.level().getGameTime();
+         if (state.getBlock() instanceof DoorBlock) {
+            var4.door = (state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? event.getPos().below() : event.getPos()).immutable();
             var4.doors++;
          }
       }
@@ -112,10 +112,10 @@ public class InteractionHistory {
    public static void tap(LeftClickBlock event) {
       if (event.getEntity() instanceof ServerPlayer player && event.getAction() == Action.START) {
          InteractionHistory.Observation o = get(player);
-         long now = player.m_9236_().m_46467_();
+         long now = player.level().getGameTime();
          if (now - o.lastTap >= 3L) {
             o.lastTap = now;
-            o.tapped = event.getPos().m_7949_();
+            o.tapped = event.getPos().immutable();
             o.taps.addLast(now);
 
             while (o.taps.size() > 3) {
@@ -129,9 +129,9 @@ public class InteractionHistory {
    public static void broken(BreakEvent event) {
       if (!WorldEditJournal.applying() && event.getPlayer() instanceof ServerPlayer player) {
          InteractionHistory.Observation o = get(player);
-         o.broken = event.getPos().m_7949_();
+         o.broken = event.getPos().immutable();
          o.brokenState = event.getState();
-         o.brokenAt = player.m_9236_().m_46467_();
+         o.brokenAt = player.level().getGameTime();
       }
    }
 
@@ -140,29 +140,29 @@ public class InteractionHistory {
       if (!WorldEditJournal.applying() && event.getEntity() instanceof ServerPlayer player) {
          InteractionHistory.Observation o = get(player);
          o.placed++;
-         o.work = event.getPos().m_7949_();
-         o.workedAt = player.m_9236_().m_46467_();
+         o.work = event.getPos().immutable();
+         o.workedAt = player.level().getGameTime();
       }
    }
 
    @SubscribeEvent
    public static void tossed(ItemTossEvent event) {
       if (event.getPlayer() instanceof ServerPlayer player) {
-         get(player).dropped = event.getEntity().m_20148_();
+         get(player).dropped = event.getEntity().getUUID();
       }
    }
 
    @SubscribeEvent
    public static void logout(PlayerLoggedOutEvent event) {
-      InteractionHistory.Observation o = DATA.remove(event.getEntity().m_20148_());
+      InteractionHistory.Observation o = DATA.remove(event.getEntity().getUUID());
       if (o != null) {
-         CompoundTag root = event.getEntity().getPersistentData().m_128469_("PlayerPersisted");
+         CompoundTag root = event.getEntity().getPersistentData().getCompound("PlayerPersisted");
          CompoundTag saved = new CompoundTag();
-         saved.m_128405_("Resets", o.resets);
-         saved.m_128405_("Placed", o.placed);
-         saved.m_128405_("Doors", o.doors);
-         root.m_128365_("lidar.habits", saved);
-         event.getEntity().getPersistentData().m_128365_("PlayerPersisted", root);
+         saved.putInt("Resets", o.resets);
+         saved.putInt("Placed", o.placed);
+         saved.putInt("Doors", o.doors);
+         root.put("lidar.habits", saved);
+         event.getEntity().getPersistentData().put("PlayerPersisted", root);
       }
    }
 
@@ -170,7 +170,7 @@ public class InteractionHistory {
    }
 
    public static final class Observation {
-      public Vec3 previous = Vec3.f_82478_;
+      public Vec3 previous = Vec3.ZERO;
       public float previousYaw;
       private float turnAnchor;
       public int moving;

@@ -17,11 +17,11 @@ public class CorruptComponentItem extends Item {
       this.tier = tier;
    }
 
-   public Component m_7626_(ItemStack stack) {
-      return Component.m_237115_(this.m_5524_()).m_130940_(ChatFormatting.OBFUSCATED);
+   public Component getName(ItemStack stack) {
+      return Component.translatable(this.getDescriptionId()).withStyle(ChatFormatting.OBFUSCATED);
    }
 
-   public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-      lines.add(Component.m_237110_("tooltip.lidar.component_tier", new Object[]{this.tier}).m_130940_(ChatFormatting.DARK_GRAY));
+   public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+      lines.add(Component.translatable("tooltip.lidar.component_tier", new Object[]{this.tier}).withStyle(ChatFormatting.DARK_GRAY));
    }
 }

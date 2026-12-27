@@ -29,14 +29,14 @@ public class HitOverlay {
    }
 
    public static void render(GuiGraphics graphics, int width, int height) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91080_ == null && mc.f_91074_ != null && mc.f_91074_.m_6084_()) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.screen == null && mc.player != null && mc.player.isAlive()) {
          int code = HitAftermath.code();
          float age = HitAftermath.age();
          float progress = HitAftermath.progress();
          if (code == HitAftereffect.HAND_PRINT.code || code == HitAftereffect.FACE_IN_BLACK.code) {
-            graphics.m_280168_().m_85836_();
-            graphics.m_280168_().m_252880_(0.0F, 0.0F, 400.0F);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0F, 0.0F, 400.0F);
 
             try {
                if (code == HitAftereffect.HAND_PRINT.code) {
@@ -48,20 +48,20 @@ public class HitOverlay {
                      if (dot.order >= recovery) {
                         int x = (int)(dot.x * width);
                         int y = (int)(dot.y * height);
-                        graphics.m_280509_(x, y, x + size, y + size, (int)(alpha * 230.0F) << 24 | dot.red << 16);
+                        graphics.fill(x, y, x + size, y + size, (int)(alpha * 230.0F) << 24 | dot.red << 16);
                      }
                   }
                } else if (code == HitAftereffect.FACE_IN_BLACK.code) {
                   int darkness = (int)(255.0 * Math.max(0.0, Math.min(1.0, (0.8 - age) / 0.45)));
                   if (darkness > 0) {
-                     graphics.m_280509_(0, 0, width, height, darkness << 24);
+                     graphics.fill(0, 0, width, height, darkness << 24);
                   }
 
-                  graphics.m_280262_();
+                  graphics.flush();
                   WorldImprints.renderOnly(HitAftermath.source());
                }
             } finally {
-               graphics.m_280168_().m_85849_();
+               graphics.pose().popPose();
             }
          }
       }

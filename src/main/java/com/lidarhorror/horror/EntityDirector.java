@@ -46,10 +46,10 @@ public class EntityDirector {
    }
 
    public static boolean eligible(ServerPlayer player) {
-      if (Edition.ENTITY && player.m_6084_() && !player.m_5833_() && (Boolean)HorrorConfig.ENABLED.get()) {
-         if (player.m_9236_().m_46472_() == Level.f_46430_
-            || player.m_9236_().m_46472_().m_135782_().toString().equals("lidar:interstice")
-            || CampaignData.get(player.f_8924_).player(player.m_20148_()).won) {
+      if (Edition.ENTITY && player.isAlive() && !player.isSpectator() && (Boolean)HorrorConfig.ENABLED.get()) {
+         if (player.level().dimension() == Level.END
+            || player.level().dimension().location().toString().equals("lidar:interstice")
+            || CampaignData.get(player.server).player(player.getUUID()).won) {
             return false;
          } else {
             return ScannerRecovery.isDisarmed(player) ? true : ScannerItem.carriedBy(player);
@@ -60,12 +60,12 @@ public class EntityDirector {
    }
 
    public static EntityDirector.Session session(ServerPlayer player) {
-      return SESSIONS.computeIfAbsent(player.m_20148_(), ignored -> new EntityDirector.Session(player));
+      return SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new EntityDirector.Session(player));
    }
 
    private static TensionState.Tuning tuning(ServerPlayer player) {
       TensionState.Tuning base = HorrorConfig.tuning();
-      int anger = CampaignData.anger(CampaignData.get(player.f_8924_).day(player.f_8924_));
+      int anger = CampaignData.anger(CampaignData.get(player.server).day(player.server));
       double speed = 1.0 + Math.min(1.5, anger * 0.07);
       return new TensionState.Tuning(
          base.joinMinimum(),
@@ -78,11 +78,11 @@ public class EntityDirector {
 
    public static void report(ServerPlayer player, ScanReport report) {
       if (Edition.ENTITY) {
-         if (player.m_9236_().m_46472_() == Level.f_46430_) {
+         if (player.level().dimension() == Level.END) {
             EndArena.scan(player, report);
          } else if (HorrorConfig.SPEC.isLoaded() && eligible(player)) {
             EntityDirector.Session state = session(player);
-            long now = player.m_284548_().m_46467_();
+            long now = player.serverLevel().getGameTime();
             if (now - state.lastReport >= 5L) {
                state.lastReport = now;
                state.mode = report.mode();
@@ -93,7 +93,7 @@ public class EntityDirector {
                   Manifestation form = state.encounter.recordedForm(player);
                   if (form != null) {
                      state.lastRecorded = form;
-                     state.recordedDimension = player.m_9236_().m_46472_();
+                     state.recordedDimension = player.level().dimension();
                   }
                }
             }
@@ -103,18 +103,18 @@ public class EntityDirector {
 
    public static void faceScanStarted(ServerPlayer player, int source) {
       if (HorrorConfig.SPEC.isLoaded() && eligible(player)) {
-         EntityDirector.Session state = SESSIONS.get(player.m_20148_());
+         EntityDirector.Session state = SESSIONS.get(player.getUUID());
          if (state != null && state.encounter != null && state.encounter.fullScanStarted(player, source)) {
             state.pacing.activated(EncounterType.FACE);
             state.lastRecorded = state.encounter.manifestation();
-            state.recordedDimension = player.m_9236_().m_46472_();
+            state.recordedDimension = player.level().dimension();
          }
       }
    }
 
    public static void disarmScanHit(ServerPlayer player, int source) {
       if (HorrorConfig.SPEC.isLoaded() && eligible(player)) {
-         EntityDirector.Session state = SESSIONS.get(player.m_20148_());
+         EntityDirector.Session state = SESSIONS.get(player.getUUID());
          if (state != null && state.encounter != null && state.encounter.type() == EncounterType.DISARM && state.encounter.owns(source, player)) {
             state.encounter.disarmHit(source);
          }
@@ -123,7 +123,7 @@ public class EntityDirector {
 
    public static void faceScanFinished(ServerPlayer player, int source) {
       if (HorrorConfig.SPEC.isLoaded()) {
-         EntityDirector.Session state = SESSIONS.get(player.m_20148_());
+         EntityDirector.Session state = SESSIONS.get(player.getUUID());
          if (state != null && state.encounter != null && state.encounter.fullScanFinished(player, source)) {
             state.encounter = null;
             state.pacing.grace((Integer)HorrorConfig.QUIET_MIN.get());
@@ -135,7 +135,7 @@ public class EntityDirector {
    public static void tick(PlayerTickEvent event) {
       if (event.phase == Phase.END && event.player instanceof ServerPlayer player && HorrorConfig.SPEC.isLoaded()) {
          if (!eligible(player)) {
-            EntityDirector.Session prior = SESSIONS.get(player.m_20148_());
+            EntityDirector.Session prior = SESSIONS.get(player.getUUID());
             if (prior != null && !prior.suspended) {
                cancel(player, prior);
                prior.suspended = true;
@@ -150,13 +150,13 @@ public class EntityDirector {
                state.pacing.grace(tuning.quietMinimum());
             }
 
-            if (player.f_19797_ % 20 == 0) {
-               long now = player.m_284548_().m_46467_();
+            if (player.tickCount % 20 == 0) {
+               long now = player.serverLevel().getGameTime();
                if (now - state.lastReport > 25L) {
                   state.mode = 0;
                }
 
-               boolean underground = !player.m_9236_().m_45527_(player.m_20183_().m_7494_());
+               boolean underground = !player.level().canSeeSky(player.blockPosition().above());
 
                double disturbance = switch (state.mode) {
                   case 1 -> 0.22;
@@ -165,21 +165,21 @@ public class EntityDirector {
                   default -> 0.0;
                };
                if (state.pacing.tick(tuning, disturbance, underground)) {
-                  player.m_213846_(
-                     Component.m_237110_("multiplayer.player.joined", new Object[]{Component.m_237113_("Entity")}).m_130940_(ChatFormatting.YELLOW)
+                  player.sendSystemMessage(
+                     Component.translatable("multiplayer.player.joined", new Object[]{Component.literal("Entity")}).withStyle(ChatFormatting.YELLOW)
                   );
                   DirectorPersistence.save(player, state.pacing);
                   WorldProgression.sync(player);
                }
 
                if (state.encounter == null) {
-                  boolean cramped = AnomalyPlacement.fitHeight(player.m_284548_(), player.m_20182_(), 4.65) < 2.7;
+                  boolean cramped = AnomalyPlacement.fitHeight(player.serverLevel(), player.position(), 4.65) < 2.7;
                   TensionState.Context context = new TensionState.Context(
                      underground,
                      cramped,
                      state.memoryPercent > 0,
-                     (Boolean)HorrorConfig.WORLD_INTERFERENCE.get() && player.m_9236_().m_46469_().m_46207_(GameRules.f_46132_),
-                     (Boolean)HorrorConfig.CHASES.get() && !player.m_7500_() && player.m_21223_() > 6.0F
+                     (Boolean)HorrorConfig.WORLD_INTERFERENCE.get() && player.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING),
+                     (Boolean)HorrorConfig.CHASES.get() && !player.isCreative() && player.getHealth() > 6.0F
                   );
                   EncounterType next = state.pacing.choose(tuning, context, type -> ExpansionEncounter.suitable(type, player, state));
                   if (next != null) {
@@ -187,7 +187,7 @@ public class EntityDirector {
                   }
                }
 
-               if (player.f_19797_ % 200 == 0) {
+               if (player.tickCount % 200 == 0) {
                   DirectorPersistence.save(player, state.pacing);
                }
             }
@@ -237,7 +237,7 @@ public class EntityDirector {
    @SubscribeEvent
    public static void logout(PlayerLoggedOutEvent event) {
       if (event.getEntity() instanceof ServerPlayer player) {
-         EntityDirector.Session state = SESSIONS.remove(player.m_20148_());
+         EntityDirector.Session state = SESSIONS.remove(player.getUUID());
          if (state != null) {
             if (state.encounter != null) {
                state.encounter.cancel(player);
@@ -251,7 +251,7 @@ public class EntityDirector {
    @SubscribeEvent
    public static void dimension(PlayerChangedDimensionEvent event) {
       if (event.getEntity() instanceof ServerPlayer player) {
-         EntityDirector.Session state = SESSIONS.get(player.m_20148_());
+         EntityDirector.Session state = SESSIONS.get(player.getUUID());
          if (state != null) {
             cancel(player, state);
             state.pacing.grace(90);
@@ -263,7 +263,7 @@ public class EntityDirector {
    @SubscribeEvent
    public static void clonePlayer(Clone event) {
       if (event.getEntity() instanceof ServerPlayer player) {
-         EntityDirector.Session state = SESSIONS.get(player.m_20148_());
+         EntityDirector.Session state = SESSIONS.get(player.getUUID());
          if (state != null) {
             cancel(player, state);
             state.pacing.grace(180);
@@ -295,7 +295,7 @@ public class EntityDirector {
 
       private Session(ServerPlayer player) {
          this.pacing = DirectorPersistence.load(player, HorrorConfig.tuning());
-         this.random = new Random(player.m_20148_().getLeastSignificantBits() ^ player.m_284548_().m_7328_() ^ player.m_9236_().m_46467_());
+         this.random = new Random(player.getUUID().getLeastSignificantBits() ^ player.serverLevel().getSeed() ^ player.level().getGameTime());
       }
    }
 }

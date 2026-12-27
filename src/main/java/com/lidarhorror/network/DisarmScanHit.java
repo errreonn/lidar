@@ -12,10 +12,10 @@ public record DisarmScanHit(int source) {
    }
 
    public void encode(FriendlyByteBuf buffer) {
-      buffer.m_130130_(this.source);
+      buffer.writeVarInt(this.source);
    }
 
    public static DisarmScanHit decode(FriendlyByteBuf buffer) {
-      return new DisarmScanHit(buffer.m_130242_());
+      return new DisarmScanHit(buffer.readVarInt());
    }
 }

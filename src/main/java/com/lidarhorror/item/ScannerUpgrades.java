@@ -13,9 +13,9 @@ public class ScannerUpgrades {
    private static final String KEY = "LidarCards";
 
    public static boolean hasSweep(Player player) {
-      for (int slot = 0; slot < player.m_150109_().m_6643_(); slot++) {
-         ItemStack stack = player.m_150109_().m_8020_(slot);
-         if (stack.m_41720_() instanceof ScannerItem) {
+      for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+         ItemStack stack = player.getInventory().getItem(slot);
+         if (stack.getItem() instanceof ScannerItem) {
             UpgradeLevels modes = read(stack);
             if (modes.fullScan() || modes.sphereScan()) {
                return true;
@@ -27,17 +27,17 @@ public class ScannerUpgrades {
    }
 
    public static UpgradeLevels read(ItemStack scanner) {
-      CompoundTag tag = scanner.m_41737_("LidarCards");
+      CompoundTag tag = scanner.getTagElement("LidarCards");
       if (tag == null) {
          return UpgradeLevels.NONE;
       } else {
          boolean[] installed = new boolean[15];
 
-         for (Tag entry : tag.m_128437_("Items", 10)) {
+         for (Tag entry : tag.getList("Items", 10)) {
             CompoundTag itemTag = (CompoundTag)entry;
-            int slot = itemTag.m_128451_("Slot");
+            int slot = itemTag.getInt("Slot");
             if (slot >= 0 && slot < 15) {
-               ItemStack card = ItemStack.m_41712_(itemTag);
+               ItemStack card = ItemStack.of(itemTag);
                if (slotFor(card) == slot) {
                   installed[slot] = true;
                }
@@ -57,21 +57,21 @@ public class ScannerUpgrades {
    }
 
    public static int slotFor(ItemStack stack) {
-      if (stack.m_41720_() instanceof UpgradeCardItem card) {
+      if (stack.getItem() instanceof UpgradeCardItem card) {
          return card.type().ordinal() * 3 + card.tier() - 1;
       } else {
-         return stack.m_41720_() instanceof ScanCardItem card ? card.feature().slot() : -1;
+         return stack.getItem() instanceof ScanCardItem card ? card.feature().slot() : -1;
       }
    }
 
    public static ItemStackHandler inventory(final ItemStack scanner, final Runnable changed) {
       ItemStackHandler handler = new ItemStackHandler(15) {
          public boolean isItemValid(int slot, ItemStack stack) {
-            return ScannerUpgrades.slotFor(stack) == slot && (slot >= 12 || slot % 3 == 0 || !this.getStackInSlot(slot - 1).m_41619_());
+            return ScannerUpgrades.slotFor(stack) == slot && (slot >= 12 || slot % 3 == 0 || !this.getStackInSlot(slot - 1).isEmpty());
          }
 
          public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return !ScannerUpgrades.canRemove(this, slot) ? ItemStack.f_41583_ : super.extractItem(slot, amount, simulate);
+            return !ScannerUpgrades.canRemove(this, slot) ? ItemStack.EMPTY : super.extractItem(slot, amount, simulate);
          }
 
          public int getSlotLimit(int slot) {
@@ -79,18 +79,18 @@ public class ScannerUpgrades {
          }
 
          protected void onContentsChanged(int slot) {
-            scanner.m_41784_().m_128365_("LidarCards", this.serializeNBT());
+            scanner.getOrCreateTag().put("LidarCards", this.serializeNBT());
             changed.run();
          }
       };
-      CompoundTag saved = scanner.m_41737_("LidarCards");
+      CompoundTag saved = scanner.getTagElement("LidarCards");
       if (saved != null) {
          ItemStack[] loaded = new ItemStack[15];
 
-         for (Tag entry : saved.m_128437_("Items", 10)) {
+         for (Tag entry : saved.getList("Items", 10)) {
             CompoundTag itemTag = (CompoundTag)entry;
-            int slot = itemTag.m_128451_("Slot");
-            ItemStack card = ItemStack.m_41712_(itemTag);
+            int slot = itemTag.getInt("Slot");
+            ItemStack card = ItemStack.of(itemTag);
             if (slot >= 0 && slot < 15) {
                loaded[slot] = card;
             }
@@ -99,7 +99,7 @@ public class ScannerUpgrades {
          for (int slot = 0; slot < 15; slot++) {
             ItemStack card = loaded[slot];
             if (card != null && handler.isItemValid(slot, card)) {
-               card.m_41764_(1);
+               card.setCount(1);
                handler.setStackInSlot(slot, card);
             }
          }
@@ -116,7 +116,7 @@ public class ScannerUpgrades {
             int end = (slot / 3 + 1) * 3;
 
             for (int next = slot + 1; next < end; next++) {
-               if (!cards.getStackInSlot(next).m_41619_()) {
+               if (!cards.getStackInSlot(next).isEmpty()) {
                   return false;
                }
             }

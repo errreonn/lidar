@@ -32,7 +32,7 @@ public class SurfaceAreaCapture implements AutoCloseable {
    }
 
    public int texture() {
-      return this.target.m_83975_();
+      return this.target.getColorTextureId();
    }
 
    public boolean weighted() {
@@ -46,16 +46,16 @@ public class SurfaceAreaCapture implements AutoCloseable {
          SurfaceDistribution var8;
          try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
             if (this.target == null) {
-               this.target = new TextureTarget(1024, 512, false, Minecraft.f_91002_);
-               RenderSystem.bindTexture(this.target.m_83975_());
-               GL11.glTexImage2D(3553, 0, 33326, this.target.f_83915_, this.target.f_83916_, 0, 6403, 5126, 0L);
+               this.target = new TextureTarget(1024, 512, false, Minecraft.ON_OSX);
+               RenderSystem.bindTexture(this.target.getColorTextureId());
+               GL11.glTexImage2D(3553, 0, 33326, this.target.width, this.target.height, 0, 6403, 5126, 0L);
                GL11.glTexParameteri(3553, 33085, 2);
                GL11.glTexParameteri(3553, 10241, 9984);
                this.vao = GL30.glGenVertexArrays();
                this.vbo = GL15.glGenBuffers();
                GlStateManager._glBindVertexArray(this.vao);
                GlStateManager._glBindBuffer(34962, this.vbo);
-               DefaultVertexFormat.f_85814_.m_166912_();
+               DefaultVertexFormat.POSITION.setupBufferState();
                FloatBuffer vertices = MemoryUtil.memAllocFloat(9);
 
                try {
@@ -66,8 +66,8 @@ public class SurfaceAreaCapture implements AutoCloseable {
                }
             }
 
-            BufferUploader.m_231208_();
-            this.target.m_83947_(true);
+            BufferUploader.invalidate();
+            this.target.bindWrite(true);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableBlend();
@@ -75,14 +75,14 @@ public class SurfaceAreaCapture implements AutoCloseable {
             RenderSystem.disableScissor();
             RenderSystem.colorMask(true, true, true, true);
             GlStateManager._glBindVertexArray(this.vao);
-            shader.m_173350_("SphereScene", sphere.sceneTexture());
-            shader.m_173350_("SphereHidden", sphere.hiddenTexture());
-            shader.m_173350_("SphereFactors", sphere.factorTexture());
-            shader.m_173356_("MaxRange").m_5985_((float)range);
-            shader.m_173363_();
+            shader.setSampler("SphereScene", sphere.sceneTexture());
+            shader.setSampler("SphereHidden", sphere.hiddenTexture());
+            shader.setSampler("SphereFactors", sphere.factorTexture());
+            shader.safeGetUniform("MaxRange").set((float)range);
+            shader.apply();
             GL11.glDrawArrays(4, 0, 3);
-            shader.m_173362_();
-            RenderSystem.bindTexture(this.target.m_83975_());
+            shader.clear();
+            RenderSystem.bindTexture(this.target.getColorTextureId());
             GL30.glGenerateMipmap(3553);
             GL15.glBindBuffer(35051, 0);
             GL11.glPixelStorei(3333, 1);
@@ -109,7 +109,7 @@ public class SurfaceAreaCapture implements AutoCloseable {
    @Override
    public void close() {
       if (this.target != null) {
-         this.target.m_83930_();
+         this.target.destroyBuffers();
       }
 
       this.target = null;

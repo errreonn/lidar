@@ -30,16 +30,16 @@ public class ModItems {
    public static final RegistryObject<CreativeModeTab> TAB;
 
    public static void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
-      if (event.getTabKey() == CreativeModeTabs.f_256869_) {
+      if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
          displayItems(event);
       }
    }
 
    private static void displayItems(Output output) {
-      output.m_246326_((ItemLike)SCANNER.get());
-      CARDS.forEach(card -> output.m_246326_((ItemLike)card.get()));
-      SCAN_CARDS.forEach(card -> output.m_246326_((ItemLike)card.get()));
-      COMPONENTS.forEach(component -> output.m_246326_((ItemLike)component.get()));
+      output.accept((ItemLike)SCANNER.get());
+      CARDS.forEach(card -> output.accept((ItemLike)card.get()));
+      SCAN_CARDS.forEach(card -> output.accept((ItemLike)card.get()));
+      COMPONENTS.forEach(component -> output.accept((ItemLike)component.get()));
    }
 
    static {
@@ -51,14 +51,14 @@ public class ModItems {
       }
 
       SCAN_CARDS = Arrays.stream(ScanFeature.values()).map(feature -> ITEMS.register(feature.id + "_card", () -> new ScanCardItem(feature))).toList();
-      TABS = DeferredRegister.create(Registries.f_279569_, "lidar");
+      TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "lidar");
       TAB = TABS.register(
          "main",
          () -> CreativeModeTab.builder()
-            .m_257941_(Component.m_237115_("itemGroup.lidar"))
-            .m_257737_(() -> ((Item)SCANNER.get()).m_7968_())
-            .m_257501_((parameters, output) -> displayItems(output))
-            .m_257652_()
+            .title(Component.translatable("itemGroup.lidar"))
+            .icon(() -> ((Item)SCANNER.get()).getDefaultInstance())
+            .displayItems((parameters, output) -> displayItems(output))
+            .build()
       );
    }
 }

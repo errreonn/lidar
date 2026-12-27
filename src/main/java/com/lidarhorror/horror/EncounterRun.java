@@ -32,7 +32,7 @@ public class EncounterRun {
       this.type = type;
       this.source = source;
       this.seed = seed;
-      this.dimension = player.m_9236_().m_46472_();
+      this.dimension = player.level().dimension();
       this.expires = 520;
    }
 
@@ -49,13 +49,13 @@ public class EncounterRun {
             return run;
          }
       } else if (type.soundOnly()) {
-         Vec3 back = player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_().m_82490_(type == EncounterType.FOOTSTEPS ? -5.0 : 14.0);
-         run.soundPosition = player.m_20182_().m_82549_(back).m_82520_((random.nextDouble() - 0.5) * 5.0, 0.0, (random.nextDouble() - 0.5) * 5.0);
+         Vec3 back = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(type == EncounterType.FOOTSTEPS ? -5.0 : 14.0);
+         run.soundPosition = player.position().add(back).add((random.nextDouble() - 0.5) * 5.0, 0.0, (random.nextDouble() - 0.5) * 5.0);
          run.expires = type == EncounterType.FOOTSTEPS ? 125 : 95;
          return run;
       } else if (type == EncounterType.SENSOR_DRIFT) {
          run.effect(player, 0, 50, 0.45F);
-         EventSounds.play(player, source, type, player.m_146892_(), run.seed, 0.9F);
+         EventSounds.play(player, source, type, player.getEyePosition(), run.seed, 0.9F);
          run.expires = 80;
          return run;
       } else if (type == EncounterType.VANISHING_TRACE) {
@@ -63,7 +63,7 @@ public class EncounterRun {
             return null;
          } else {
             HorrorNetwork.send(player, new HorrorMessage(1, state.lastSource, 1, 0.0, 0.0, 0.0, 0.0F, 1.0F, 0, 0L, 0.0F));
-            EventSounds.play(player, source, type, player.m_146892_(), run.seed, 0.9F);
+            EventSounds.play(player, source, type, player.getEyePosition(), run.seed, 0.9F);
             run.effect(player, 1, 18, 0.2F);
             run.expires = 80;
             return run;
@@ -81,17 +81,17 @@ public class EncounterRun {
          if (!(Boolean)HorrorConfig.WORLD_INTERFERENCE.get()) {
             return null;
          } else {
-            Vec3 behind = player.m_20182_().m_82546_(player.m_20154_().m_82542_(1.0, 0.0, 1.0).m_82541_().m_82490_(3.0));
-            BlockPos pos = BlockPos.m_274446_(behind);
-            if (player.m_9236_().m_8055_(pos.m_7495_()).m_60812_(player.m_9236_(), pos.m_7495_()).m_83281_()) {
+            Vec3 behind = player.position().subtract(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(3.0));
+            BlockPos pos = BlockPos.containing(behind);
+            if (player.level().getBlockState(pos.below()).getCollisionShape(player.level(), pos.below()).isEmpty()) {
                return null;
             } else {
-               TemporaryObstructions journal = TemporaryObstructions.get(player.m_284548_());
+               TemporaryObstructions journal = TemporaryObstructions.get(player.serverLevel());
                if (!journal.place(player, pos, 130)) {
                   return null;
                } else {
-                  journal.place(player, pos.m_7494_(), 130);
-                  run.soundPosition = Vec3.m_82512_(pos);
+                  journal.place(player, pos.above(), 130);
+                  run.soundPosition = Vec3.atCenterOf(pos);
                   EventSounds.play(player, source, type, run.soundPosition, run.seed, 1.0F);
                   run.expires = 150;
                   return run;
@@ -143,8 +143,8 @@ public class EncounterRun {
                }
 
                if (shape == ManifestationForm.FLOATING || shape == ManifestationForm.FLYING) {
-                  Vec3 floating = feet.m_82520_(0.0, 1.2, 0.0);
-                  if (AnomalyPlacement.fitHeight(player.m_284548_(), floating, 4.65) >= 4.65F) {
+                  Vec3 floating = feet.add(0.0, 1.2, 0.0);
+                  if (AnomalyPlacement.fitHeight(player.serverLevel(), floating, 4.65) >= 4.65F) {
                      feet = floating;
                      height = 4.65F;
                   } else {
@@ -154,14 +154,14 @@ public class EncounterRun {
             }
 
             if (type == EncounterType.FALSE_RETURN) {
-               feet = feet.m_82520_(0.0, 1.0, 0.0);
+               feet = feet.add(0.0, 1.0, 0.0);
             }
 
             run.form = new Manifestation(
-               source, shape, feet.f_82479_, feet.f_82480_, feet.f_82481_, spot.yaw(), height, 520, run.seed, type == EncounterType.FALSE_RETURN ? 0.22F : 1.0F
+               source, shape, feet.x, feet.y, feet.z, spot.yaw(), height, 520, run.seed, type == EncounterType.FALSE_RETURN ? 0.22F : 1.0F
             );
             state.lastSource = source;
-            run.playerPosition = player.m_20182_();
+            run.playerPosition = player.position();
             if (type == EncounterType.TUNNEL_PROBE || type == EncounterType.BEHIND_YOU) {
                run.expires = Integer.MAX_VALUE;
             }
@@ -171,14 +171,14 @@ public class EncounterRun {
                   return null;
                }
 
-               run.core = (AnomalyEntity)((EntityType)ModAnomalies.ENTITY.get()).m_20615_(player.m_284548_());
+               run.core = (AnomalyEntity)((EntityType)ModAnomalies.ENTITY.get()).create(player.serverLevel());
                if (run.core == null) {
                   return null;
                }
 
-               run.core.m_146884_(feet);
+               run.core.setPos(feet);
                run.core.begin(player, source);
-               player.m_284548_().m_7967_(run.core);
+               player.serverLevel().addFreshEntity(run.core);
                run.expires = 350;
             } else if (type != EncounterType.MEMORY_ECHO && type != EncounterType.MEMORY_STORM) {
                run.send(player);
@@ -201,7 +201,7 @@ public class EncounterRun {
                   )
                );
                run.expires = type == EncounterType.MEMORY_STORM ? 360 : 90 + random.nextInt(90);
-               EventSounds.play(player, source, type, player.m_146892_(), run.seed, 0.85F);
+               EventSounds.play(player, source, type, player.getEyePosition(), run.seed, 0.85F);
             }
 
             return run;
@@ -217,19 +217,19 @@ public class EncounterRun {
          }
 
          return done;
-      } else if (player.m_9236_().m_46472_() != this.dimension) {
+      } else if (player.level().dimension() != this.dimension) {
          this.cancel(player);
          return true;
       } else if (this.waitingForScan) {
          return false;
       } else {
          this.tick++;
-         if (state.seenSource == this.source && player.m_9236_().m_46467_() - state.lastSeen < 15L && this.seenAt < 0) {
+         if (state.seenSource == this.source && player.level().getGameTime() - state.lastSeen < 15L && this.seenAt < 0) {
             this.seenAt = this.tick;
          }
 
          if (this.type == EncounterType.FOOTSTEPS && this.tick % 18 == 1 && this.tick < 110) {
-            this.soundPosition = this.soundPosition.m_82549_(player.m_20182_().m_82546_(this.soundPosition).m_82541_().m_82490_(0.35));
+            this.soundPosition = this.soundPosition.add(player.position().subtract(this.soundPosition).normalize().scale(0.35));
             this.sound(player, 1, 0.42F + this.tick % 3 * 0.04F);
          }
 
@@ -238,18 +238,18 @@ public class EncounterRun {
          }
 
          if (this.type == EncounterType.BEHIND_YOU && this.seenAt < 0 && this.form != null) {
-            Vec3 shift = player.m_20182_().m_82546_(this.playerPosition);
-            this.playerPosition = player.m_20182_();
-            Vec3 at = new Vec3(this.form.x(), this.form.y(), this.form.z()).m_82549_(shift);
-            float fit = AnomalyPlacement.fitHeight(player.m_284548_(), at, 4.65);
+            Vec3 shift = player.position().subtract(this.playerPosition);
+            this.playerPosition = player.position();
+            Vec3 at = new Vec3(this.form.x(), this.form.y(), this.form.z()).add(shift);
+            float fit = AnomalyPlacement.fitHeight(player.serverLevel(), at, 4.65);
             if (fit > 0.0F) {
                this.form = new Manifestation(
                   this.source,
                   this.form.form(),
-                  at.f_82479_,
-                  at.f_82480_,
-                  at.f_82481_,
-                  AnomalyPlacement.facingYaw(at, player.m_20182_()),
+                  at.x,
+                  at.y,
+                  at.z,
+                  AnomalyPlacement.facingYaw(at, player.position()),
                   fit,
                   120,
                   this.seed,
@@ -268,7 +268,7 @@ public class EncounterRun {
             }
 
             Vec3 atx = new Vec3(this.form.x(), this.form.y(), this.form.z());
-            if (this.seenAt >= 0 && player.m_20182_().m_82557_(atx) < 4.0) {
+            if (this.seenAt >= 0 && player.position().distanceToSqr(atx) < 4.0) {
                this.remove(player, false);
                return true;
             } else {
@@ -291,7 +291,7 @@ public class EncounterRun {
                if (spot != null && !AnomalyPlacement.inView(player, spot.feet(), spot.height())) {
                   Vec3 p = spot.feet();
                   this.form = new Manifestation(
-                     this.source, ManifestationForm.FIGURE, p.f_82479_, p.f_82480_, p.f_82481_, spot.yaw(), spot.height(), 300, this.seed, 1.0F
+                     this.source, ManifestationForm.FIGURE, p.x, p.y, p.z, spot.yaw(), spot.height(), 300, this.seed, 1.0F
                   );
                   this.send(player);
                   this.stage++;
@@ -302,10 +302,10 @@ public class EncounterRun {
             if (this.type == EncounterType.PASSING_SHAPE && this.form != null && this.tick % 5 == 0 && this.tick < 60) {
                double yaw = Math.toRadians(this.form.yaw());
                Vec3 pos = new Vec3(this.form.x() + Math.cos(yaw) * 0.22, this.form.y(), this.form.z() + Math.sin(yaw) * 0.22);
-               float fitx = AnomalyPlacement.fitHeight(player.m_284548_(), pos, this.form.height());
+               float fitx = AnomalyPlacement.fitHeight(player.serverLevel(), pos, this.form.height());
                if (fitx > 0.0F) {
                   this.form = new Manifestation(
-                     this.source, this.form.form(), pos.f_82479_, pos.f_82480_, pos.f_82481_, this.form.yaw(), fitx, 50, this.seed, 1.0F
+                     this.source, this.form.form(), pos.x, pos.y, pos.z, this.form.yaw(), fitx, 50, this.seed, 1.0F
                   );
                   this.send(player);
                }
@@ -322,7 +322,7 @@ public class EncounterRun {
                this.expires = Math.min(this.expires, this.seenAt + delay);
             }
 
-            if (this.core != null && this.core.m_213877_()) {
+            if (this.core != null && this.core.isRemoved()) {
                this.cancel(player);
                return true;
             } else if (this.tick < this.expires) {
@@ -342,8 +342,8 @@ public class EncounterRun {
       } else if (id != this.source) {
          return false;
       } else {
-         Vec3 at = this.core != null ? this.core.m_20182_() : (this.form == null ? null : new Vec3(this.form.x(), this.form.y(), this.form.z()));
-         return at != null && player.m_20182_().m_82557_(at) < 1225.0;
+         Vec3 at = this.core != null ? this.core.position() : (this.form == null ? null : new Vec3(this.form.x(), this.form.y(), this.form.z()));
+         return at != null && player.position().distanceToSqr(at) < 1225.0;
       }
    }
 
@@ -374,7 +374,7 @@ public class EncounterRun {
          this.waitingForScan = false;
          this.tick = 0;
          this.expires = 2400;
-         this.form = FacePlacement.create(player.m_9236_(), player.m_146892_(), player.m_20154_(), player.m_20186_(), this.source, this.seed, this.expires);
+         this.form = FacePlacement.create(player.level(), player.getEyePosition(), player.getLookAngle(), player.getY(), this.source, this.seed, this.expires);
          if (this.form != null) {
             SharedManifestations.publish(player, this.form);
          }
@@ -406,10 +406,10 @@ public class EncounterRun {
             ? new Manifestation(
                this.source,
                ManifestationForm.FIGURE,
-               this.core.m_20185_(),
-               this.core.m_20186_(),
-               this.core.m_20189_(),
-               AnomalyPlacement.facingYaw(this.core.m_20182_(), player.m_20182_()),
+               this.core.getX(),
+               this.core.getY(),
+               this.core.getZ(),
+               AnomalyPlacement.facingYaw(this.core.position(), player.position()),
                this.core.bodyHeight(),
                100,
                this.seed,
@@ -426,11 +426,11 @@ public class EncounterRun {
          this.remove(player, false);
       }
 
-      TemporaryObstructions.get(player.m_284548_()).restore(player.m_284548_(), player.m_20148_(), true);
+      TemporaryObstructions.get(player.serverLevel()).restore(player.serverLevel(), player.getUUID(), true);
    }
 
    private void remove(ServerPlayer player, boolean erase) {
-      if (this.core != null && !this.core.m_213877_()) {
+      if (this.core != null && !this.core.isRemoved()) {
          this.core.finish(player);
       }
 
@@ -452,9 +452,9 @@ public class EncounterRun {
             4,
             this.source,
             kind,
-            this.soundPosition.f_82479_,
-            this.soundPosition.f_82480_,
-            this.soundPosition.f_82481_,
+            this.soundPosition.x,
+            this.soundPosition.y,
+            this.soundPosition.z,
             0.0F,
             1.0F,
             0,

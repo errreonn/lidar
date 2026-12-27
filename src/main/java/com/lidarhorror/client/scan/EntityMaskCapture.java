@@ -52,7 +52,7 @@ public class EntityMaskCapture implements AutoCloseable {
       if (shader == null) {
          throw new IllegalStateException("Entity ownership shader is not loaded");
       } else {
-         Minecraft mc = Minecraft.m_91087_();
+         Minecraft mc = Minecraft.getInstance();
          ShaderInstance previousShader = RenderSystem.getShader();
          int[] previousTextures = new int[3];
 
@@ -71,19 +71,19 @@ public class EntityMaskCapture implements AutoCloseable {
 
             try (RenderStateSnapshot ignored = new RenderStateSnapshot()) {
                if (this.target == null) {
-                  this.target = new TextureTarget(main.f_83915_, main.f_83916_, true, Minecraft.f_91002_);
-                  this.target.m_83931_(0.0F, 0.0F, 0.0F, 0.0F);
-                  this.target.m_83936_(9728);
-               } else if (this.target.f_83915_ != main.f_83915_ || this.target.f_83916_ != main.f_83916_) {
-                  this.target.m_83941_(main.f_83915_, main.f_83916_, Minecraft.f_91002_);
-                  this.target.m_83936_(9728);
+                  this.target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+                  this.target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+                  this.target.setFilterMode(9728);
+               } else if (this.target.width != main.width || this.target.height != main.height) {
+                  this.target.resize(main.width, main.height, Minecraft.ON_OSX);
+                  this.target.setFilterMode(9728);
                }
 
                RenderSystem.disableScissor();
                RenderSystem.colorMask(true, true, true, true);
                RenderSystem.depthMask(true);
-               this.target.m_83954_(Minecraft.f_91002_);
-               this.target.m_83947_(true);
+               this.target.clear(Minecraft.ON_OSX);
+               this.target.bindWrite(true);
                GL11.glDisable(3024);
 
                for (EntityMaskCapture.Batch batch : this.batches.values()) {
@@ -92,36 +92,36 @@ public class EntityMaskCapture implements AutoCloseable {
 
                for (int i = 0; i < frame.entities().size(); i++) {
                   Entity entity = frame.entities().get(i).entity();
-                  EntityRenderer<Entity> renderer = mc.m_91290_().m_114382_(entity);
-                  Vec3 position = entity.m_20318_(partialTick).m_82546_(origin).m_82549_(renderer.m_7860_(entity, partialTick));
+                  EntityRenderer<Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
+                  Vec3 position = entity.getPosition(partialTick).subtract(origin).add(renderer.getRenderOffset(entity, partialTick));
                   PoseStack poses = new PoseStack();
-                  poses.m_252931_(view);
-                  poses.m_85837_(position.f_82479_, position.f_82480_, position.f_82481_);
+                  poses.mulPoseMatrix(view);
+                  poses.translate(position.x, position.y, position.z);
                   int id = i + 1;
                   MultiBufferSource output = typex -> {
-                     if (typex.m_110508_() != DefaultVertexFormat.f_85812_ && typex.m_110508_() != DefaultVertexFormat.f_85811_) {
+                     if (typex.format() != DefaultVertexFormat.NEW_ENTITY && typex.format() != DefaultVertexFormat.BLOCK) {
                         return DROP;
                      } else {
                         EntityMaskCapture.Batch batchx = this.batches.computeIfAbsent(typex, key -> new EntityMaskCapture.Batch());
                         if (!batchx.used) {
-                           batchx.builder.m_166779_(typex.m_173186_(), DefaultVertexFormat.f_85818_);
+                           batchx.builder.begin(typex.mode(), DefaultVertexFormat.POSITION_COLOR_TEX);
                            batchx.used = true;
                         }
 
                         return new EntityMaskCapture.MaskVertex(batchx.builder, id);
                      }
                   };
-                  renderer.m_7392_(
+                  renderer.render(
                      entity,
-                     Mth.m_14179_(partialTick, entity.f_19859_, entity.m_146908_()),
+                     Mth.lerp(partialTick, entity.yRotO, entity.getYRot()),
                      partialTick,
                      poses,
                      output,
-                     mc.m_91290_().m_114394_(entity, partialTick)
+                     mc.getEntityRenderDispatcher().getPackedLightCoords(entity, partialTick)
                   );
                }
 
-               this.target.m_83954_(Minecraft.f_91002_);
+               this.target.clear(Minecraft.ON_OSX);
                if (this.vertices == null) {
                   this.vertices = new VertexBuffer(Usage.DYNAMIC);
                }
@@ -129,14 +129,14 @@ public class EntityMaskCapture implements AutoCloseable {
                for (Entry<RenderType, EntityMaskCapture.Batch> entry : this.batches.entrySet()) {
                   EntityMaskCapture.Batch batch = entry.getValue();
                   if (batch.used) {
-                     RenderedBuffer data = batch.builder.m_231168_();
+                     RenderedBuffer data = batch.builder.endOrDiscardIfEmpty();
                      if (data != null) {
                         RenderType type = entry.getKey();
-                        type.m_110185_();
+                        type.setupRenderState();
 
                         try {
                            int texture = RenderSystem.getShaderTexture(0);
-                           this.target.m_83947_(true);
+                           this.target.bindWrite(true);
                            RenderSystem.disableBlend();
                            RenderSystem.blendEquation(32774);
                            RenderSystem.enableDepthTest();
@@ -144,26 +144,26 @@ public class EntityMaskCapture implements AutoCloseable {
                            RenderSystem.depthMask(true);
                            RenderSystem.disableScissor();
                            RenderSystem.colorMask(true, true, true, true);
-                           shader.m_173350_("Sampler0", texture);
-                           shader.m_173350_("SceneDepth", main.m_83980_());
-                           shader.m_173350_("TranslucentDepth", translucent == null ? main.m_83980_() : translucent.m_83980_());
-                           shader.m_173350_("ItemDepth", items == null ? main.m_83980_() : items.m_83980_());
-                           shader.f_173309_.m_5679_(projection);
-                           shader.m_173356_("TextureMat").m_5679_(RenderSystem.getTextureMatrix());
-                           this.vertices.m_85921_();
-                           this.vertices.m_231221_(data);
-                           shader.m_173363_();
-                           this.vertices.m_166882_();
-                           shader.m_173362_();
-                           VertexBuffer.m_85931_();
+                           shader.setSampler("Sampler0", texture);
+                           shader.setSampler("SceneDepth", main.getDepthTextureId());
+                           shader.setSampler("TranslucentDepth", translucent == null ? main.getDepthTextureId() : translucent.getDepthTextureId());
+                           shader.setSampler("ItemDepth", items == null ? main.getDepthTextureId() : items.getDepthTextureId());
+                           shader.PROJECTION_MATRIX.set(projection);
+                           shader.safeGetUniform("TextureMat").set(RenderSystem.getTextureMatrix());
+                           this.vertices.bind();
+                           this.vertices.upload(data);
+                           shader.apply();
+                           this.vertices.draw();
+                           shader.clear();
+                           VertexBuffer.unbind();
                         } finally {
-                           type.m_110188_();
+                           type.clearRenderState();
                         }
                      }
                   }
                }
 
-               var43 = this.target.m_83975_();
+               var43 = this.target.getColorTextureId();
             }
 
             var31 = false;
@@ -190,8 +190,8 @@ public class EntityMaskCapture implements AutoCloseable {
                      ;
                   } else {
                      EntityMaskCapture.Batch batch = (EntityMaskCapture.Batch)var53.next();
-                     if (batch.builder.m_85732_()) {
-                        batch.builder.m_85730_();
+                     if (batch.builder.building()) {
+                        batch.builder.discard();
                      }
                   }
                }
@@ -213,8 +213,8 @@ public class EntityMaskCapture implements AutoCloseable {
          }
 
          for (EntityMaskCapture.Batch batch : this.batches.values()) {
-            if (batch.builder.m_85732_()) {
-               batch.builder.m_85730_();
+            if (batch.builder.building()) {
+               batch.builder.discard();
             }
          }
 
@@ -225,7 +225,7 @@ public class EntityMaskCapture implements AutoCloseable {
    @Override
    public void close() {
       if (this.target != null) {
-         this.target.m_83930_();
+         this.target.destroyBuffers();
       }
 
       if (this.vertices != null) {
@@ -236,7 +236,7 @@ public class EntityMaskCapture implements AutoCloseable {
       this.vertices = null;
 
       for (EntityMaskCapture.Batch batch : this.batches.values()) {
-         batch.builder.m_85730_();
+         batch.builder.discard();
       }
 
       this.batches.clear();
@@ -262,53 +262,53 @@ public class EntityMaskCapture implements AutoCloseable {
          this.id = id;
       }
 
-      public VertexConsumer m_5483_(double x, double y, double z) {
+      public VertexConsumer vertex(double x, double y, double z) {
          this.x = x;
          this.y = y;
          this.z = z;
          return this;
       }
 
-      public VertexConsumer m_6122_(int r, int g, int b, int a) {
+      public VertexConsumer color(int r, int g, int b, int a) {
          this.alpha = a;
          return this;
       }
 
-      public VertexConsumer m_7421_(float u, float v) {
+      public VertexConsumer uv(float u, float v) {
          this.u = u;
          this.v = v;
          return this;
       }
 
-      public VertexConsumer m_7122_(int u, int v) {
+      public VertexConsumer overlayCoords(int u, int v) {
          return this;
       }
 
-      public VertexConsumer m_7120_(int u, int v) {
+      public VertexConsumer uv2(int u, int v) {
          return this;
       }
 
-      public VertexConsumer m_5601_(float x, float y, float z) {
+      public VertexConsumer normal(float x, float y, float z) {
          return this;
       }
 
-      public void m_5752_() {
+      public void endVertex() {
          if (this.output != null) {
             this.output
-               .m_5483_(this.x, this.y, this.z)
-               .m_6122_(this.id >> 16 & 0xFF, this.id >> 8 & 0xFF, this.id & 0xFF, this.alpha)
-               .m_7421_(this.u, this.v)
-               .m_5752_();
+               .vertex(this.x, this.y, this.z)
+               .color(this.id >> 16 & 0xFF, this.id >> 8 & 0xFF, this.id & 0xFF, this.alpha)
+               .uv(this.u, this.v)
+               .endVertex();
          }
 
          this.alpha = 255;
       }
 
-      public void m_7404_(int r, int g, int b, int a) {
+      public void defaultColor(int r, int g, int b, int a) {
          this.alpha = a;
       }
 
-      public void m_141991_() {
+      public void unsetDefaultColor() {
          this.alpha = 255;
       }
    }

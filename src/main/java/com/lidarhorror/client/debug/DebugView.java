@@ -19,9 +19,9 @@ public class DebugView {
    }
 
    public boolean contains(double x, double y, double z) {
-      double dx = x - this.eye.f_82479_;
-      double dy = y - this.eye.f_82480_;
-      double dz = z - this.eye.f_82481_;
+      double dx = x - this.eye.x;
+      double dy = y - this.eye.y;
+      double dz = z - this.eye.z;
       if (dx * dx + dy * dy + dz * dz > this.range * this.range) {
          return false;
       } else {
@@ -38,18 +38,18 @@ public class DebugView {
    }
 
    public boolean intersects(AABB box) {
-      double dx = Math.max(0.0, Math.max(box.f_82288_ - this.eye.f_82479_, this.eye.f_82479_ - box.f_82291_));
-      double dy = Math.max(0.0, Math.max(box.f_82289_ - this.eye.f_82480_, this.eye.f_82480_ - box.f_82292_));
-      double dz = Math.max(0.0, Math.max(box.f_82290_ - this.eye.f_82481_, this.eye.f_82481_ - box.f_82293_));
+      double dx = Math.max(0.0, Math.max(box.minX - this.eye.x, this.eye.x - box.maxX));
+      double dy = Math.max(0.0, Math.max(box.minY - this.eye.y, this.eye.y - box.maxY));
+      double dz = Math.max(0.0, Math.max(box.minZ - this.eye.z, this.eye.z - box.maxZ));
       return dx * dx + dy * dy + dz * dz <= this.range * this.range
          && this.frustum
             .testAab(
-               (float)(box.f_82288_ - this.eye.f_82479_),
-               (float)(box.f_82289_ - this.eye.f_82480_),
-               (float)(box.f_82290_ - this.eye.f_82481_),
-               (float)(box.f_82291_ - this.eye.f_82479_),
-               (float)(box.f_82292_ - this.eye.f_82480_),
-               (float)(box.f_82293_ - this.eye.f_82481_)
+               (float)(box.minX - this.eye.x),
+               (float)(box.minY - this.eye.y),
+               (float)(box.minZ - this.eye.z),
+               (float)(box.maxX - this.eye.x),
+               (float)(box.maxY - this.eye.y),
+               (float)(box.maxZ - this.eye.z)
             );
    }
 }

@@ -28,19 +28,19 @@ public class PresenceAudio {
 
    public static void faceDetected(int source, Vec3 at) {
       SimpleSoundInstance sound = new SimpleSoundInstance(
-         (SoundEvent)ModSounds.FACE_DETECTED.get(), SoundSource.AMBIENT, volume(1.0F), 1.0F, RandomSource.m_216327_(), at.f_82479_, at.f_82480_, at.f_82481_
+         (SoundEvent)ModSounds.FACE_DETECTED.get(), SoundSource.AMBIENT, volume(1.0F), 1.0F, RandomSource.create(), at.x, at.y, at.z
       );
       track(-source, sound);
-      Minecraft.m_91087_().m_91106_().m_120367_(sound);
-      faceExpiry.put(-source, Minecraft.m_91087_().f_91073_.m_46467_() + 40L);
+      Minecraft.getInstance().getSoundManager().play(sound);
+      faceExpiry.put(-source, Minecraft.getInstance().level.getGameTime() + 40L);
    }
 
    public static void tick() {
-      ClientLevel level = Minecraft.m_91087_().f_91073_;
+      ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
          ArrayList<Integer> expired = new ArrayList<>();
          faceExpiry.forEach((idx, until) -> {
-            if (level.m_46467_() >= until) {
+            if (level.getGameTime() >= until) {
                expired.add(idx);
             }
          });
@@ -53,12 +53,12 @@ public class PresenceAudio {
    }
 
    public static void play(HorrorMessage message) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && !StoryClient.won && HorrorConfig.SPEC.isLoaded()) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && !StoryClient.won && HorrorConfig.SPEC.isLoaded()) {
          PresenceCue extra = PresenceCue.fromCode(message.kind());
          if (extra != null) {
             if (extra.voice && voice != null) {
-               mc.m_91106_().m_120399_(voice);
+               mc.getSoundManager().stop(voice);
             }
 
             PresenceAudio.MovingSound instance = new PresenceAudio.MovingSound((SoundEvent)ModSounds.CUES.get(extra).get(), message, extra.gain);
@@ -67,7 +67,7 @@ public class PresenceAudio {
             }
 
             track(message.id(), instance);
-            mc.m_91106_().m_120367_(instance);
+            mc.getSoundManager().play(instance);
          } else {
             SoundEvent sound = switch (message.kind()) {
                case 1 -> (SoundEvent)ModSounds.PRESENCE_STEP.get();
@@ -77,26 +77,26 @@ public class PresenceAudio {
                case 5 -> (SoundEvent)ModSounds.PRESENCE_OVERLOAD.get();
                default -> (SoundEvent)ModSounds.PRESENCE_KNOCK.get();
             };
-            playing.removeIf(instancex -> !mc.m_91106_().m_120403_(instancex));
+            playing.removeIf(instancex -> !mc.getSoundManager().isActive(instancex));
             SimpleSoundInstance instance = new SimpleSoundInstance(
                sound,
                SoundSource.AMBIENT,
                volume(message.strength() * gain(message.kind())),
                0.88F + (float)(message.seed() & 7L) * 0.025F,
-               RandomSource.m_216335_(message.seed()),
+               RandomSource.create(message.seed()),
                message.x(),
                message.y(),
                message.z()
             );
             track(message.id(), instance);
-            mc.m_91106_().m_120367_(instance);
+            mc.getSoundManager().play(instance);
          }
       }
    }
 
    public static void track(int source, SoundInstance sound) {
-      SoundManager manager = Minecraft.m_91087_().m_91106_();
-      playing.removeIf(s -> !manager.m_120403_(s));
+      SoundManager manager = Minecraft.getInstance().getSoundManager();
+      playing.removeIf(s -> !manager.isActive(s));
       playing.add(sound);
       sources.computeIfAbsent(source, id -> new ArrayList<>()).add(sound);
    }
@@ -113,10 +113,10 @@ public class PresenceAudio {
    }
 
    public static void stop() {
-      SoundManager manager = Minecraft.m_91087_().m_91106_();
+      SoundManager manager = Minecraft.getInstance().getSoundManager();
 
       for (SoundInstance sound : playing) {
-         manager.m_120399_(sound);
+         manager.stop(sound);
       }
 
       playing.clear();
@@ -129,15 +129,15 @@ public class PresenceAudio {
       List<SoundInstance> items = sources.remove(id);
       if (items != null) {
          for (SoundInstance sound : items) {
-            Minecraft.m_91087_().m_91106_().m_120399_(sound);
+            Minecraft.getInstance().getSoundManager().stop(sound);
             playing.remove(sound);
          }
       }
    }
 
    public static float volume(float strength) {
-      Minecraft mc = Minecraft.m_91087_();
-      float dimension = mc.f_91073_ != null && mc.f_91073_.m_46472_() == Level.f_46430_ ? 2.0F : 1.0F;
+      Minecraft mc = Minecraft.getInstance();
+      float dimension = mc.level != null && mc.level.dimension() == Level.END ? 2.0F : 1.0F;
       return 3.0F * Math.min(1.0F, ((Double)HorrorConfig.VOLUME.get()).floatValue() * strength * 4.0F * dimension);
    }
 
@@ -155,22 +155,22 @@ public class PresenceAudio {
       private final float gain;
 
       MovingSound(SoundEvent sound, HorrorMessage message, float gain) {
-         super(sound, SoundSource.AMBIENT, RandomSource.m_216335_(message.seed()));
+         super(sound, SoundSource.AMBIENT, RandomSource.create(message.seed()));
          this.gain = gain;
-         this.f_119574_ = 0.94F + (float)(message.seed() & 3L) * 0.025F;
+         this.pitch = 0.94F + (float)(message.seed() & 3L) * 0.025F;
          this.move(message);
       }
 
       void move(HorrorMessage message) {
-         this.f_119575_ = message.x();
-         this.f_119576_ = message.y();
-         this.f_119577_ = message.z();
-         this.f_119573_ = PresenceAudio.volume(message.strength() * this.gain);
+         this.x = message.x();
+         this.y = message.y();
+         this.z = message.z();
+         this.volume = PresenceAudio.volume(message.strength() * this.gain);
       }
 
-      public void m_7788_() {
-         if (Minecraft.m_91087_().f_91073_ == null || StoryClient.won) {
-            this.m_119609_();
+      public void tick() {
+         if (Minecraft.getInstance().level == null || StoryClient.won) {
+            this.stop();
          }
       }
    }

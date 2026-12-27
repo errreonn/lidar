@@ -32,15 +32,15 @@ public record SharedManifestationMessage(UUID owner, ResourceKey<Level> dimensio
    }
 
    public void encode(FriendlyByteBuf buffer) {
-      buffer.m_130077_(this.owner);
-      buffer.m_130085_(this.dimension.m_135782_());
+      buffer.writeUUID(this.owner);
+      buffer.writeResourceLocation(this.dimension.location());
       this.visual.encode(buffer);
       buffer.writeInt(this.color);
    }
 
    public static SharedManifestationMessage decode(FriendlyByteBuf buffer) {
       return new SharedManifestationMessage(
-         buffer.m_130259_(), ResourceKey.m_135785_(Registries.f_256858_, buffer.m_130281_()), HorrorMessage.decode(buffer), buffer.readInt()
+         buffer.readUUID(), ResourceKey.create(Registries.DIMENSION, buffer.readResourceLocation()), HorrorMessage.decode(buffer), buffer.readInt()
       );
    }
 }

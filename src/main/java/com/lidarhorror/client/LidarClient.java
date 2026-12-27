@@ -64,14 +64,14 @@ public class LidarClient {
    private boolean sensorPreparing;
 
    public void tick() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != this.level || mc.f_91074_ != this.player) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != this.level || mc.player != this.player) {
          this.stopScanning();
          this.control.reset();
          HorrorClient.INSTANCE.reset();
          MemoryTransitions.settle();
          if (this.memoryDimension != null) {
-            if (!this.memoryDimension.equals(PocketRealms.LEVEL) || mc.f_91073_ != null && mc.f_91073_.m_46472_().equals(this.memoryDimension)) {
+            if (!this.memoryDimension.equals(PocketRealms.LEVEL) || mc.level != null && mc.level.dimension().equals(this.memoryDimension)) {
                this.memories.put(this.memoryDimension, this.memory);
             } else {
                WorldImprints.forget(this.memory);
@@ -81,8 +81,8 @@ public class LidarClient {
             }
          }
 
-         if (mc.f_91073_ != null) {
-            this.memoryDimension = mc.f_91073_.m_46472_();
+         if (mc.level != null) {
+            this.memoryDimension = mc.level.dimension();
             this.memory = this.memories.computeIfAbsent(this.memoryDimension, key -> new PointMemory());
             MemoryEffects.dimension(this.memoryDimension);
             this.memory.markAllDirty();
@@ -90,32 +90,32 @@ public class LidarClient {
 
          this.epoch++;
          this.renderer.close();
-         this.level = mc.f_91073_;
-         this.player = mc.f_91074_;
+         this.level = mc.level;
+         this.player = mc.player;
       }
 
       if (this.player != null && this.level != null && LidarConfig.SERVER_SPEC.isLoaded()) {
          this.equipped = false;
-         ItemStack selected = ItemStack.f_41583_;
-         if (isScanner(this.player.m_21205_())) {
-            selected = this.player.m_21205_();
-         } else if (isScanner(this.player.m_21206_())) {
-            selected = this.player.m_21206_();
-         } else if (isScanner(this.player.m_6844_(EquipmentSlot.HEAD))) {
-            selected = this.player.m_6844_(EquipmentSlot.HEAD);
+         ItemStack selected = ItemStack.EMPTY;
+         if (isScanner(this.player.getMainHandItem())) {
+            selected = this.player.getMainHandItem();
+         } else if (isScanner(this.player.getOffhandItem())) {
+            selected = this.player.getOffhandItem();
+         } else if (isScanner(this.player.getItemBySlot(EquipmentSlot.HEAD))) {
+            selected = this.player.getItemBySlot(EquipmentSlot.HEAD);
          }
 
-         for (int slot = 0; slot < this.player.m_150109_().m_6643_(); slot++) {
-            if (isScanner(this.player.m_150109_().m_8020_(slot))) {
+         for (int slot = 0; slot < this.player.getInventory().getContainerSize(); slot++) {
+            if (isScanner(this.player.getInventory().getItem(slot))) {
                this.equipped = true;
-               if (selected.m_41619_()) {
-                  selected = this.player.m_150109_().m_8020_(slot);
+               if (selected.isEmpty()) {
+                  selected = this.player.getInventory().getItem(slot);
                }
                break;
             }
          }
 
-         UpgradeLevels installed = selected.m_41619_() ? this.upgrades : ScannerUpgrades.read(selected);
+         UpgradeLevels installed = selected.isEmpty() ? this.upgrades : ScannerUpgrades.read(selected);
          if (!installed.equals(this.upgrades)) {
             this.stopScanning();
             this.control.cancel();
@@ -128,40 +128,40 @@ public class LidarClient {
             this.control.reset();
          }
 
-         while (ClientSetup.SCAN.m_90859_()) {
+         while (ClientSetup.SCAN.consumeClick()) {
          }
 
-         boolean controlsUsable = mc.f_91080_ == null && mc.m_91302_() && !mc.m_91104_();
+         boolean controlsUsable = mc.screen == null && mc.isWindowActive() && !mc.isPaused();
 
-         while (ClientSetup.FULL_SCAN.m_90859_()) {
+         while (ClientSetup.FULL_SCAN.consumeClick()) {
          }
 
-         while (ClientSetup.SPHERE_SCAN.m_90859_()) {
+         while (ClientSetup.SPHERE_SCAN.consumeClick()) {
          }
 
-         while (ClientSetup.CONE_UP.m_90859_()) {
+         while (ClientSetup.CONE_UP.consumeClick()) {
             if (controlsUsable && this.isActive()) {
                this.changeConeDegrees(5.0);
             }
          }
 
-         while (ClientSetup.CONE_DOWN.m_90859_()) {
+         while (ClientSetup.CONE_DOWN.consumeClick()) {
             if (controlsUsable && this.isActive()) {
                this.changeConeDegrees(-5.0);
             }
          }
 
-         if (mc.f_91080_ == null && mc.m_91302_() && !mc.m_91104_()) {
-            while (ClientSetup.CLEAR.m_90859_()) {
+         if (mc.screen == null && mc.isWindowActive() && !mc.isPaused()) {
+            while (ClientSetup.CLEAR.consumeClick()) {
                this.clearMemory();
             }
 
-            while (ClientSetup.VHS.m_90859_()) {
+            while (ClientSetup.VHS.consumeClick()) {
                VhsControls.cycle();
             }
          }
 
-         if (mc.f_91080_ != null || !mc.m_91302_() || mc.m_91104_()) {
+         if (mc.screen != null || !mc.isWindowActive() || mc.isPaused()) {
             this.audio.close();
          }
       }
@@ -178,26 +178,26 @@ public class LidarClient {
    }
 
    public boolean updateScanInput() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (this.isActive() && mc.m_91288_() == this.player) {
+      Minecraft mc = Minecraft.getInstance();
+      if (this.isActive() && mc.getCameraEntity() == this.player) {
          long now = System.nanoTime();
-         boolean usable = !mc.m_91104_()
-            && mc.f_91080_ == null
-            && mc.m_91265_() == null
-            && mc.m_91302_()
+         boolean usable = !mc.isPaused()
+            && mc.screen == null
+            && mc.getOverlay() == null
+            && mc.isWindowActive()
             && !MemoryEffects.powerCut()
             && !HitAftermath.powerCut()
             && !DebuggerClient.INSTANCE.exclusive();
-         boolean fullDown = this.holdingScanner() && mc.f_91066_.f_92095_.m_90857_()
-            || ClientSetup.FULL_SCAN.m_90857_()
-            || this.mode == ScanMode.SWEEP && ClientSetup.SCAN.m_90857_();
-         boolean menuGesture = this.holdingScanner() && this.player.m_6144_() && mc.f_91066_.f_92095_.m_90857_();
+         boolean fullDown = this.holdingScanner() && mc.options.keyUse.isDown()
+            || ClientSetup.FULL_SCAN.isDown()
+            || this.mode == ScanMode.SWEEP && ClientSetup.SCAN.isDown();
+         boolean menuGesture = this.holdingScanner() && this.player.isShiftKeyDown() && mc.options.keyUse.isDown();
          if (this.isSphereScan() && !usable) {
             this.stopScanning();
             this.control.cancel();
          }
 
-         if (this.control.update(fullDown, ClientSetup.SPHERE_SCAN.m_90857_(), usable && !menuGesture, this.upgrades.fullScan(), this.upgrades.sphereScan())) {
+         if (this.control.update(fullDown, ClientSetup.SPHERE_SCAN.isDown(), usable && !menuGesture, this.upgrades.fullScan(), this.upgrades.sphereScan())) {
             this.stopScanning();
             this.activeMode = this.control.isSphere() ? ScanMode.SPHERE : ScanMode.SWEEP;
             this.profile = this.activeMode == ScanMode.SPHERE ? this.activeMode.profile() : this.activeMode.profile().acceleratedSweep(1.5);
@@ -208,9 +208,9 @@ public class LidarClient {
          if (!this.control.isSweeping()) {
             ScanMode requested = null;
             if (usable && !HitAftermath.reversing()) {
-               if (this.holdingScanner() && mc.f_91066_.f_92096_.m_90857_()) {
+               if (this.holdingScanner() && mc.options.keyAttack.isDown()) {
                   requested = this.mode == ScanMode.SWEEP ? ScanMode.SPREAD : this.mode;
-               } else if (this.mode != ScanMode.SWEEP && ClientSetup.SCAN.m_90857_()) {
+               } else if (this.mode != ScanMode.SWEEP && ClientSetup.SCAN.isDown()) {
                   requested = this.mode;
                }
             }
@@ -260,7 +260,7 @@ public class LidarClient {
    }
 
    public void requestFullScan() {
-      if (this.isActive() && Minecraft.m_91087_().f_91080_ == null) {
+      if (this.isActive() && Minecraft.getInstance().screen == null) {
          if (this.upgrades.fullScan()) {
             this.control.requestFullScan();
          } else {
@@ -270,7 +270,7 @@ public class LidarClient {
    }
 
    public void requestSphereScan() {
-      if (this.isActive() && Minecraft.m_91087_().f_91080_ == null) {
+      if (this.isActive() && Minecraft.getInstance().screen == null) {
          if (this.upgrades.sphereScan()) {
             this.control.requestSphereScan();
          } else {
@@ -281,7 +281,7 @@ public class LidarClient {
 
    public void missingCard(ScanFeature feature) {
       if (this.player != null) {
-         this.player.m_5661_(Component.m_237110_("hud.lidar.card_required", new Object[]{Component.m_237115_("item.lidar." + feature.id + "_card")}), true);
+         this.player.displayClientMessage(Component.translatable("hud.lidar.card_required", new Object[]{Component.translatable("item.lidar." + feature.id + "_card")}), true);
       }
    }
 
@@ -388,7 +388,7 @@ public class LidarClient {
    }
 
    public void clearMemory() {
-      if (Minecraft.m_91087_().m_91403_() != null) {
+      if (Minecraft.getInstance().getConnection() != null) {
          HorrorNetwork.action(0);
       }
 
@@ -402,7 +402,7 @@ public class LidarClient {
    }
 
    private void stopScanning() {
-      if (this.activeMode != null && !this.activeMode.isSweep() && Minecraft.m_91087_().f_91074_ != null) {
+      if (this.activeMode != null && !this.activeMode.isSweep() && Minecraft.getInstance().player != null) {
          MemoryEffects.scanCompleted();
       }
 
@@ -413,9 +413,9 @@ public class LidarClient {
       if (this.activeMode != null && this.activeMode.isSweep()) {
          HorrorClient.INSTANCE.fullScanEnded();
       } else if (this.activeMode != null
-         && !Minecraft.m_91087_().f_91066_.f_92096_.m_90857_()
-         && !ClientSetup.SCAN.m_90857_()
-         && Minecraft.m_91087_().m_91403_() != null) {
+         && !Minecraft.getInstance().options.keyAttack.isDown()
+         && !ClientSetup.SCAN.isDown()
+         && Minecraft.getInstance().getConnection() != null) {
          HorrorNetwork.action(2);
       }
 
@@ -458,20 +458,20 @@ public class LidarClient {
    }
 
    public static boolean isScanner(ItemStack stack) {
-      return stack.m_41720_() instanceof ScannerItem;
+      return stack.getItem() instanceof ScannerItem;
    }
 
    public boolean holdingScanner() {
-      return this.player != null && (isScanner(this.player.m_21205_()) || isScanner(this.player.m_21206_()));
+      return this.player != null && (isScanner(this.player.getMainHandItem()) || isScanner(this.player.getOffhandItem()));
    }
 
    public boolean isActive() {
-      return this.equipped && this.player != null && this.player.m_6084_() && !this.player.m_5833_() && !MemoryEffects.disarmed();
+      return this.equipped && this.player != null && this.player.isAlive() && !this.player.isSpectator() && !MemoryEffects.disarmed();
    }
 
    public boolean isDark() {
-      Minecraft mc = Minecraft.m_91087_();
-      return mc.f_91073_ != null && mc.f_91074_ != null && (!LidarConfig.SERVER_SPEC.isLoaded() || (Boolean)LidarConfig.DARK_WORLD.get());
+      Minecraft mc = Minecraft.getInstance();
+      return mc.level != null && mc.player != null && (!LidarConfig.SERVER_SPEC.isLoaded() || (Boolean)LidarConfig.DARK_WORLD.get());
    }
 
    public boolean isScanning() {

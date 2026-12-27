@@ -38,14 +38,14 @@ public record HorrorMessage(int action, int id, int kind, double x, double y, do
 
    public void encode(FriendlyByteBuf b) {
       b.writeByte(this.action);
-      b.m_130130_(this.id);
-      b.m_130130_(this.kind);
+      b.writeVarInt(this.id);
+      b.writeVarInt(this.kind);
       b.writeDouble(this.x);
       b.writeDouble(this.y);
       b.writeDouble(this.z);
       b.writeFloat(this.yaw);
       b.writeFloat(this.height);
-      b.m_130130_(this.duration);
+      b.writeVarInt(this.duration);
       b.writeLong(this.seed);
       b.writeFloat(this.strength);
    }
@@ -53,14 +53,14 @@ public record HorrorMessage(int action, int id, int kind, double x, double y, do
    public static HorrorMessage decode(FriendlyByteBuf b) {
       HorrorMessage m = new HorrorMessage(
          b.readUnsignedByte(),
-         b.m_130242_(),
-         b.m_130242_(),
+         b.readVarInt(),
+         b.readVarInt(),
          b.readDouble(),
          b.readDouble(),
          b.readDouble(),
          b.readFloat(),
          b.readFloat(),
-         b.m_130242_(),
+         b.readVarInt(),
          b.readLong(),
          b.readFloat()
       );

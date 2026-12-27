@@ -35,14 +35,14 @@ public class EventSounds {
    }
 
    public static void play(ServerPlayer player, int source, EncounterType type, Vec3 at, long seed, float strength) {
-      HorrorNetwork.send(player, new HorrorMessage(4, source, pick(type, seed).code(), at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 1.0F, 0, seed, strength));
+      HorrorNetwork.send(player, new HorrorMessage(4, source, pick(type, seed).code(), at.x, at.y, at.z, 0.0F, 1.0F, 0, seed, strength));
    }
 
    public static void move(ServerPlayer player, int source, Vec3 at, float strength) {
-      HorrorNetwork.send(player, new HorrorMessage(12, source, 0, at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 1.0F, 0, 0L, strength));
+      HorrorNetwork.send(player, new HorrorMessage(12, source, 0, at.x, at.y, at.z, 0.0F, 1.0F, 0, 0L, strength));
    }
 
    public static void replay(ServerPlayer player, int source, int kind, Vec3 at, float strength) {
-      HorrorNetwork.send(player, new HorrorMessage(13, source, kind, at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 1.0F, 0, 0L, strength));
+      HorrorNetwork.send(player, new HorrorMessage(13, source, kind, at.x, at.y, at.z, 0.0F, 1.0F, 0, 0L, strength));
    }
 }

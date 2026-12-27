@@ -85,11 +85,11 @@ public class DebugAnalysis {
    }
 
    public int liveDanger() {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       HorrorClient horror = HorrorClient.INSTANCE;
       if (horror.chasing()) {
          return 5;
-      } else if (mc.f_91074_ != null && mc.f_91073_ != null) {
+      } else if (mc.player != null && mc.level != null) {
          for (Manifestation form : horror.visible()) {
             if (!horror.negative(form.id()) && form.form() != ManifestationForm.BARRIER) {
                AABB bounds = new AABB(form.x() - 1.0, form.y(), form.z() - 1.0, form.x() + 1.0, form.y() + form.height(), form.z() + 1.0);
@@ -103,9 +103,9 @@ public class DebugAnalysis {
                   for (int sample = 0; sample < 256; sample++) {
                      AnomalyGeometry.Point p = mesh.sample(random);
                      Vec3 at = new Vec3(form.x() + cos * p.x() - sin * p.z(), form.y() + form.modelOffsetY() + p.y(), form.z() + sin * p.x() + cos * p.z());
-                     if (!(at.f_82480_ < form.clipBottom()) && !(at.f_82480_ > form.clipTop()) && this.view.contains(at.f_82479_, at.f_82480_, at.f_82481_)) {
-                        BlockHitResult hit = mc.f_91073_.m_45547_(new ClipContext(this.view.eye, at, Block.COLLIDER, Fluid.NONE, mc.f_91074_));
-                        if (hit.m_6662_() == Type.MISS || hit.m_82450_().m_82557_(this.view.eye) >= at.m_82557_(this.view.eye) - 0.05) {
+                     if (!(at.y < form.clipBottom()) && !(at.y > form.clipTop()) && this.view.contains(at.x, at.y, at.z)) {
+                        BlockHitResult hit = mc.level.clip(new ClipContext(this.view.eye, at, Block.COLLIDER, Fluid.NONE, mc.player));
+                        if (hit.getType() == Type.MISS || hit.getLocation().distanceToSqr(this.view.eye) >= at.distanceToSqr(this.view.eye) - 0.05) {
                            return 4;
                         }
                      }

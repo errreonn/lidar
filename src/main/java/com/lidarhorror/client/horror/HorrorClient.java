@@ -57,13 +57,13 @@ public class HorrorClient {
    private int lastEchoPoints;
 
    public void tick() {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != this.level) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != this.level) {
          this.reset();
-         this.level = mc.f_91073_;
+         this.level = mc.level;
       }
 
-      if (this.level != null && mc.f_91074_ != null && !mc.m_91104_()) {
+      if (this.level != null && mc.player != null && !mc.isPaused()) {
          HitAftermath.tick();
          MemoryEffects.tick();
          MemoryTransitions.tick();
@@ -88,7 +88,7 @@ public class HorrorClient {
                this.glitchAge++;
             }
 
-            if (this.tick % 10L == 0L && mc.m_91403_() != null) {
+            if (this.tick % 10L == 0L && mc.getConnection() != null) {
                LidarClient lidar = LidarClient.INSTANCE;
                int mode = lidar.isScanning() ? lidar.displayedMode().reportId() : 0;
                int id = this.seen.contains(StoryClient.bossSource) ? StoryClient.bossSource : (this.seen.isEmpty() ? 0 : this.seen.iterator().next());
@@ -109,11 +109,11 @@ public class HorrorClient {
    }
 
    public void receive(HorrorMessage message) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && mc.f_91074_ != null) {
-         if (this.level != mc.f_91073_) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null) {
+         if (this.level != mc.level) {
             this.reset();
-            this.level = mc.f_91073_;
+            this.level = mc.level;
          }
 
          switch (message.action()) {
@@ -165,7 +165,7 @@ public class HorrorClient {
             case 7:
                boolean storm = message.action() == 7;
                int firstIndex = LidarClient.INSTANCE.memory().size();
-               MemoryEchoes.Result result = MemoryEchoes.emit(LidarClient.INSTANCE.memory(), message.form(), mc.f_91074_.m_20182_(), storm ? 20 : 1);
+               MemoryEchoes.Result result = MemoryEchoes.emit(LidarClient.INSTANCE.memory(), message.form(), mc.player.position(), storm ? 20 : 1);
                this.lastEchoCopies = result.copies();
                this.lastEchoPoints = result.points();
 
@@ -266,11 +266,11 @@ public class HorrorClient {
    }
 
    public void receiveShared(SharedManifestationMessage message) {
-      Minecraft mc = Minecraft.m_91087_();
-      if (mc.f_91073_ != null && mc.f_91074_ != null) {
-         if (this.level != mc.f_91073_) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null) {
+         if (this.level != mc.level) {
             this.reset();
-            this.level = mc.f_91073_;
+            this.level = mc.level;
          }
 
          SharedPresence.receive(message);
@@ -290,7 +290,7 @@ public class HorrorClient {
 
          if (source == this.armedDisarm) {
             this.armedDisarm = 0;
-            if (Minecraft.m_91087_().m_91403_() != null) {
+            if (Minecraft.getInstance().getConnection() != null) {
                HorrorNetwork.disarmHit(source);
             }
          }
@@ -298,7 +298,7 @@ public class HorrorClient {
          if (source == this.scanningFace && !this.faceSoundPlayed && this.sourceColor(source) == -16776961) {
             this.faceSoundPlayed = true;
             Manifestation form = this.remembered.get(source);
-            PresenceAudio.faceDetected(source, form == null ? Minecraft.m_91087_().f_91074_.m_146892_() : new Vec3(form.x(), form.y() + 1.6, form.z()));
+            PresenceAudio.faceDetected(source, form == null ? Minecraft.getInstance().player.getEyePosition() : new Vec3(form.x(), form.y() + 1.6, form.z()));
          }
 
          this.seen.add(source);
@@ -366,17 +366,17 @@ public class HorrorClient {
    }
 
    public void fullScanStarted() {
-      Minecraft mc = Minecraft.m_91087_();
+      Minecraft mc = Minecraft.getInstance();
       MemoryEffects.scanStarted();
       NegativeSpace.scanStarted();
-      if (mc.m_91403_() != null) {
+      if (mc.getConnection() != null) {
          HorrorNetwork.action(1);
       }
 
-      if (this.armedFace != null && mc.f_91074_ != null && mc.f_91073_ != null) {
+      if (this.armedFace != null && mc.player != null && mc.level != null) {
          int duration = 2400;
          Manifestation form = FacePlacement.create(
-            mc.f_91073_, mc.f_91074_.m_146892_(), mc.f_91074_.m_20154_(), mc.f_91074_.m_20186_(), this.armedFace.id(), this.armedFace.seed(), duration
+            mc.level, mc.player.getEyePosition(), mc.player.getLookAngle(), mc.player.getY(), this.armedFace.id(), this.armedFace.seed(), duration
          );
          if (form != null) {
             this.armedFace = null;
@@ -397,7 +397,7 @@ public class HorrorClient {
          int source = this.scanningFace;
          this.scanningFace = 0;
          this.active.remove(source);
-         if (Minecraft.m_91087_().m_91403_() != null) {
+         if (Minecraft.getInstance().getConnection() != null) {
             HorrorNetwork.faceFinished(source);
          }
       }

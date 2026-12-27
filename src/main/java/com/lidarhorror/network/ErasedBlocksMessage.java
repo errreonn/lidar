@@ -18,21 +18,21 @@ public record ErasedBlocksMessage(int source, List<BlockPos> blocks, int duratio
    }
 
    public void encode(FriendlyByteBuf b) {
-      b.m_130130_(this.source);
-      b.m_130130_(this.duration);
-      b.m_130130_(this.blocks.size());
-      this.blocks.forEach(b::m_130064_);
+      b.writeVarInt(this.source);
+      b.writeVarInt(this.duration);
+      b.writeVarInt(this.blocks.size());
+      this.blocks.forEach(b::writeBlockPos);
    }
 
    public static ErasedBlocksMessage decode(FriendlyByteBuf b) {
-      int source = b.m_130242_();
-      int duration = b.m_130242_();
-      int count = b.m_130242_();
+      int source = b.readVarInt();
+      int duration = b.readVarInt();
+      int count = b.readVarInt();
       if (count >= 0 && count <= 64) {
          ArrayList<BlockPos> blocks = new ArrayList<>();
 
          for (int i = 0; i < count; i++) {
-            blocks.add(b.m_130135_());
+            blocks.add(b.readBlockPos());
          }
 
          return new ErasedBlocksMessage(source, blocks, duration);

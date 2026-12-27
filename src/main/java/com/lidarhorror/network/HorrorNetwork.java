@@ -98,7 +98,7 @@ public class HorrorNetwork {
       CHANNEL.registerMessage(5, PlayerActionReport.class, PlayerActionReport::encode, PlayerActionReport::decode, (message, context) -> {
          Context ctx = (Context)context.get();
          ctx.enqueueWork(() -> {
-            if (ctx.getSender() != null && ctx.getSender().m_6084_()) {
+            if (ctx.getSender() != null && ctx.getSender().isAlive()) {
                InteractionHistory.action(ctx.getSender(), message);
             }
          });
@@ -168,7 +168,7 @@ public class HorrorNetwork {
    }
 
    public static void worldSound(ServerPlayer player, SoundEvent sound, Vec3 at, float volume, float pitch) {
-      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WorldSoundMessage(sound.m_11660_(), at, volume, pitch));
+      CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WorldSoundMessage(sound.getLocation(), at, volume, pitch));
    }
 
    public static void erasedBlocks(ServerPlayer player, int source, List<BlockPos> blocks, int duration) {

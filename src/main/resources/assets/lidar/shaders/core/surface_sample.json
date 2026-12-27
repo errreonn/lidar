@@ -1,0 +1,16 @@
+{
+  "vertex": "lidar:surface_sample",
+  "fragment": "lidar:surface_sample",
+  "attributes": ["Position"],
+  "samplers": [{"name":"SceneDepth"}, {"name":"TranslucentDepth"}, {"name":"ItemDepth"}, {"name":"SceneColor"}, {"name":"TranslucentColor"}, {"name":"ItemColor"}, {"name":"EntityMask"}, {"name":"AnomalySurface"}],
+  "uniforms": [
+    {"name":"InverseViewProjection", "type":"matrix4x4", "count":16, "values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"InputSize", "type":"float", "count":2, "values":[1280,800]},
+    {"name":"OutputWidth", "type":"float", "count":1, "values":[8192]},
+    {"name":"OutputHeight", "type":"float", "count":1, "values":[8]},
+    {"name":"MaxRange", "type":"float", "count":1, "values":[48]},
+    {"name":"CaptureColor", "type":"int", "count":1, "values":[0]},
+    {"name":"EntityMaskEnabled", "type":"int", "count":1, "values":[0]},
+    {"name":"AnomalyEnabled", "type":"int", "count":1, "values":[0]}
+  ]
+}

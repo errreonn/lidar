@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MSM",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "tag": "forge:ingots/gold"
+    },
+    "C": {
+      "item": "lidar:corrupt_component_3"
+    },
+    "S": {
+      "tag": "forge:ingots/copper"
+    }
+  },
+  "result": {
+    "item": "lidar:size_card_3"
+  }
+}

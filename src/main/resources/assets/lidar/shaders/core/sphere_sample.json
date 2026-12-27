@@ -1,0 +1,133 @@
+{
+  "vertex": "lidar:sphere_sample",
+  "fragment": "lidar:surface_sample",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    {
+      "name": "SphereScene"
+    },
+    {
+      "name": "SphereHidden"
+    },
+    {
+      "name": "SphereWeights"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "Weighted",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "OutputWidth",
+      "type": "float",
+      "count": 1,
+      "values": [
+        8192
+      ]
+    },
+    {
+      "name": "OutputHeight",
+      "type": "float",
+      "count": 1,
+      "values": [
+        8
+      ]
+    },
+    {
+      "name": "MaxRange",
+      "type": "float",
+      "count": 1,
+      "values": [
+        25
+      ]
+    },
+    {
+      "name": "ScreenSamples",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "InverseViewProjection",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "AimRotation",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "InputSize",
+      "type": "float",
+      "count": 2,
+      "values": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "AimTarget",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "AimAmount",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
+      ]
+    }
+  ]
+}

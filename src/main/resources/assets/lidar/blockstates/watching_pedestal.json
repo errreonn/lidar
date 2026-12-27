@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "lidar:block/watching_pedestal"
+    }
+  }
+}

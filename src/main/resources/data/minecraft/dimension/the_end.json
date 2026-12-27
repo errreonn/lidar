@@ -1,0 +1,7 @@
+{
+  "type": "lidar:presence_end",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {"biome": "minecraft:the_void", "layers": [{"height": 1, "block": "minecraft:air"}], "features": false, "lakes": false, "structure_overrides": []}
+  }
+}

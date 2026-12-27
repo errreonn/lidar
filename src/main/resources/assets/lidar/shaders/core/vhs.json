@@ -1,0 +1,20 @@
+{
+  "vertex": "lidar:vhs",
+  "fragment": "lidar:vhs",
+  "attributes": [],
+  "samplers": [{"name": "CloudSampler"},{"name":"HistorySampler"}],
+  "uniforms": [
+    {"name":"HitKind","type":"int","count":1,"values":[0]},
+    {"name":"HitProgress","type":"float","count":1,"values":[0]},
+    {"name":"HitStrength","type":"float","count":1,"values":[0]},
+    {"name":"HitRecovery","type":"float","count":1,"values":[0]},
+    {"name":"HitShift","type":"float","count":2,"values":[0,0]},
+    {"name":"AnomalyNoise","type":"float","count":1,"values":[0]},
+    {"name": "SourceSize", "type": "float", "count": 2, "values": [1280,800]},
+    {"name": "DisplaySize", "type": "float", "count": 2, "values": [1280,800]},
+    {"name": "PixelScale", "type": "float", "count": 1, "values": [1.0]},
+    {"name": "Time", "type": "float", "count": 1, "values": [0]},
+    {"name": "Strength", "type": "float", "count": 1, "values": [0.4]},
+    {"name": "Softness", "type": "float", "count": 1, "values": [0.65]}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MSM",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "tag": "minecraft:logs"
+    },
+    "C": {
+      "item": "lidar:corrupt_component_1"
+    },
+    "S": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "lidar:speed_card_1"
+  }
+}

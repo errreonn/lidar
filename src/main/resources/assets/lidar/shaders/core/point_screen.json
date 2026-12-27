@@ -1,0 +1,106 @@
+{
+  "vertex": "lidar:point_screen",
+  "fragment": "lidar:point_screen",
+  "attributes": [],
+  "samplers": [
+    {
+      "name": "Image"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "FrozenPlane",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "View",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Projection",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Grid",
+      "type": "float",
+      "count": 2,
+      "values": [
+        640,
+        360
+      ]
+    },
+    {
+      "name": "PointSize",
+      "type": "float",
+      "count": 1,
+      "values": [
+        2
+      ]
+    },
+    {
+      "name": "Kind",
+      "type": "int",
+      "count": 1,
+      "values": [
+        2
+      ]
+    }
+  ]
+}

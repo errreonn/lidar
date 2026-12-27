@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "lidar:silent_island",
+    "lidar:arrival_stone",
+    "lidar:watching_pedestal",
+    "lidar:ward_eye",
+    "lidar:presence_core",
+    "lidar:brittle_membrane",
+    "lidar:sealed_membrane",
+    "lidar:transparent_membrane",
+    "lidar:red_membrane",
+    "lidar:return_seam"
+  ]
+}

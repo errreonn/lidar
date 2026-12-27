@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MSM",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "tag": "minecraft:logs"
+    },
+    "C": {
+      "item": "lidar:corrupt_component_1"
+    },
+    "S": {
+      "tag": "forge:dyes"
+    }
+  },
+  "result": {
+    "item": "lidar:perception_card_1"
+  }
+}

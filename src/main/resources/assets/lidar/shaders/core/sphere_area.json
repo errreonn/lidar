@@ -1,0 +1,7 @@
+{
+  "vertex":"lidar:sphere_area",
+  "fragment":"lidar:sphere_area",
+  "attributes":["Position"],
+  "samplers":[{"name":"SphereScene"},{"name":"SphereHidden"},{"name":"SphereFactors"}],
+  "uniforms":[{"name":"MaxRange","type":"float","count":1,"values":[25]}]
+}

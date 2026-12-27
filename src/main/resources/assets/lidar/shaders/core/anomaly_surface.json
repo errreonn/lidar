@@ -1,0 +1,12 @@
+{
+  "vertex":"lidar:anomaly_surface", "fragment":"lidar:anomaly_surface",
+  "attributes":["Position"], "samplers":[],
+  "uniforms":[
+    {"name":"ModelViewMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"ProjMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"SourceId","type":"float","count":1,"values":[1]},
+    {"name":"Density","type":"float","count":1,"values":[1]},
+    {"name":"ClipBottom","type":"float","count":1,"values":[-4096]},
+    {"name":"ClipTop","type":"float","count":1,"values":[4096]}
+  ]
+}

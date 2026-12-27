@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "lidar:block/brittle_membrane"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "lidar:corrupt_component_3"
+    },
+    {
+      "item": "lidar:corrupt_component_3"
+    }
+  ],
+  "result": {
+    "item": "lidar:sphere_scan_card",
+    "count": 1
+  }
+}

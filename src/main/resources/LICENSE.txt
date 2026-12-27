@@ -1,0 +1,134 @@
+LiDAR_x180n4 ("LiDAR_x180n4") — Proprietary License
+Copyright (c) 2026 VKM. All Rights Reserved.
+
+================================================================
+EN — All Rights Reserved
+================================================================
+
+This software, including all source code, compiled binaries, assets
+(textures, sounds, models, configuration files) and accompanying
+materials (collectively, "the Mod"), is the exclusive intellectual
+property of VKM.
+
+THE ONLY OFFICIAL SOURCE to download the Mod is:
+    https://t.me/vkmmods_bot
+
+Any copy obtained from another source is unauthorized.
+
+Author / Copyright holder:
+    VKM
+
+Authorized representative for licensing inquiries and takedown
+correspondence (not the developer):
+    https://t.me/kdmfyz
+
+----------------------------------------------------------------
+PROHIBITED without prior written permission from the author:
+----------------------------------------------------------------
+1. Redistribution, mirroring, or re-uploading the Mod on any
+   website, file host, modpack platform, Discord server, Telegram
+   channel, or any other distribution channel — including but not
+   limited to CurseForge, Modrinth, Planet Minecraft, 9minecraft,
+   mcpedl, file-sharing services, and torrent networks.
+2. Inclusion of the Mod in any modpack, compilation, collection,
+   or bundled distribution.
+3. Modification, reverse engineering, decompilation, or creation
+   of derivative works based on the Mod or any part of it.
+4. Commercial use of any kind, including but not limited to:
+   selling the Mod, collecting donations for "updates" or "support"
+   of the Mod, monetizing access to the Mod, or using the Mod's
+   name/branding to solicit payments.
+5. Impersonation of the author (VKM) or the authorized
+   representative on any platform in connection with the Mod.
+6. Removing, altering, or obscuring this license, copyright
+   notices, or author attribution within the Mod files.
+
+----------------------------------------------------------------
+PERMITTED without additional permission:
+----------------------------------------------------------------
+- Personal singleplayer use of the Mod by the individual who
+  downloaded it from the official source.
+- Streaming, recording, and publishing gameplay footage that
+  features the Mod for non-commercial or ad-supported content,
+  provided the official source is credited.
+
+----------------------------------------------------------------
+ENFORCEMENT
+----------------------------------------------------------------
+Violations of this license will be pursued under applicable
+copyright law, including but not limited to the Digital Millennium
+Copyright Act (DMCA, 17 U.S.C. § 512), the Berne Convention, and
+the national copyright laws of the relevant jurisdiction.
+
+DMCA takedown notices and other formal correspondence should be
+directed to the authorized representative listed above.
+
+================================================================
+RU — Все права защищены
+================================================================
+
+Данное программное обеспечение, включая весь исходный код,
+скомпилированные бинарные файлы, ресурсы (текстуры, звуки, модели,
+конфигурационные файлы) и сопутствующие материалы (далее — "Мод"),
+является исключительной интеллектуальной собственностью VKM.
+
+ЕДИНСТВЕННЫЙ ОФИЦИАЛЬНЫЙ ИСТОЧНИК для скачивания Мода:
+    https://t.me/vkmmods_bot
+
+Любая копия, полученная из иного источника, является
+несанкционированной.
+
+Автор / правообладатель:
+    VKM
+
+Уполномоченный представитель по вопросам лицензирования и
+обработки жалоб (не является разработчиком):
+    https://t.me/kdmfyz
+
+----------------------------------------------------------------
+ЗАПРЕЩЕНО без письменного разрешения автора:
+----------------------------------------------------------------
+1. Повторная публикация, зеркалирование или перезалив Мода на
+   любых сайтах, файлообменниках, площадках модпаков, Discord- и
+   Telegram-каналах, а также в любых иных каналах распространения,
+   включая (но не ограничиваясь): CurseForge, Modrinth, Planet
+   Minecraft, 9minecraft, mcpedl, файлообменные сервисы и
+   торрент-сети.
+2. Включение Мода в любые модпаки, сборки, коллекции или
+   комплекты.
+3. Модификация, реверс-инжиниринг, декомпиляция или создание
+   производных работ на основе Мода или его частей.
+4. Любое коммерческое использование, в том числе: продажа Мода,
+   сбор донатов на "обновления" или "поддержку" Мода, монетизация
+   доступа к Моду, использование названия/айдентики Мода для сбора
+   платежей.
+5. Выдача себя за автора (VKM) или уполномоченного представителя
+   на любых площадках в связи с Модом.
+6. Удаление, изменение или сокрытие данной лицензии, уведомлений
+   об авторских правах или указания авторства внутри файлов Мода.
+
+----------------------------------------------------------------
+РАЗРЕШЕНО без дополнительного согласования:
+----------------------------------------------------------------
+- Личное использование Мода в одиночной игре лицом, скачавшим
+  Мод из официального источника.
+- Стриминг, запись и публикация игрового контента с Модом для
+  некоммерческого или поддерживаемого рекламой контента при
+  условии указания официального источника.
+
+----------------------------------------------------------------
+ПРИВЛЕЧЕНИЕ К ОТВЕТСТВЕННОСТИ
+----------------------------------------------------------------
+Нарушения данной лицензии преследуются в соответствии с
+применимым законодательством об авторском праве, включая Закон
+о защите авторских прав в цифровую эпоху (DMCA, 17 U.S.C. § 512),
+Бернскую конвенцию и национальные законы об авторском праве
+соответствующих юрисдикций.
+
+DMCA-уведомления о нарушениях и иную официальную корреспонденцию
+направлять уполномоченному представителю, указанному выше.
+
+================================================================
+SIGNATURE / СИГНАТУРА
+================================================================
+lidar-Mod-Signature: VKM-original-2026-vkmmods_bot

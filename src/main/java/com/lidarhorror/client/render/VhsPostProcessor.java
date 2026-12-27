@@ -101,8 +101,8 @@ public class VhsPostProcessor implements AutoCloseable {
          shader.safeGetUniform("HitStrength").set(HitAftermath.strength());
          shader.safeGetUniform("HitRecovery").set(HitAftermath.recovery());
          shader.safeGetUniform("HitShift").set(HitAftermath.shiftX(), HitAftermath.shiftY());
-         shader.safeGetUniform("SourceSize").set(width, height);
-         shader.safeGetUniform("DisplaySize").set(output.width, output.height);
+         shader.safeGetUniform("SourceSize").set((float)width, (float)height);
+         shader.safeGetUniform("DisplaySize").set((float)output.width, (float)output.height);
          shader.safeGetUniform("PixelScale").set(PointPresentation.viewportScale(output.height));
          shader.safeGetUniform("Time").set(time);
          shader.safeGetUniform("Strength").set(strength);

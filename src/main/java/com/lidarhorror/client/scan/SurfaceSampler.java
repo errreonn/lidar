@@ -176,7 +176,7 @@ public class SurfaceSampler implements AutoCloseable {
             GL15.glBufferData(34962, this.samples, 35040);
             this.inverseViewProjection.set(event.getProjectionMatrix()).mul(view).invert();
             shader.safeGetUniform("InverseViewProjection").set(this.inverseViewProjection);
-            shader.safeGetUniform("InputSize").set(main.width, main.height);
+            shader.safeGetUniform("InputSize").set((float)main.width, (float)main.height);
             shader.safeGetUniform("OutputWidth").set(8192.0F);
             shader.safeGetUniform("OutputHeight").set(8.0F);
             shader.safeGetUniform("MaxRange").set((float)client.range());
@@ -243,7 +243,7 @@ public class SurfaceSampler implements AutoCloseable {
          sphereShader.safeGetUniform("ScreenSamples").set(client.isSphereScan() ? 0 : 1);
          sphereShader.safeGetUniform("InverseViewProjection").set(this.inverseViewProjection);
          RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-         sphereShader.safeGetUniform("InputSize").set(main.width, main.height);
+         sphereShader.safeGetUniform("InputSize").set((float)main.width, (float)main.height);
          HitAftermath.redirectUniforms(sphereShader, origin);
          sphereShader.safeGetUniform("OutputWidth").set(8192.0F);
          sphereShader.safeGetUniform("OutputHeight").set(8.0F);

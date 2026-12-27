@@ -152,7 +152,7 @@ public class PointScreens {
                   shader.safeGetUniform("FrozenPlane").set(plane);
                   shader.safeGetUniform("View").set(view);
                   shader.safeGetUniform("Projection").set(projection);
-                  shader.safeGetUniform("Grid").set(frame.columns, frame.rows);
+                  shader.safeGetUniform("Grid").set((float)frame.columns, (float)frame.rows);
                   shader.safeGetUniform("Kind").set(frame.kind);
                   shader.safeGetUniform("PointSize").set((float)Minecraft.getInstance().getMainRenderTarget().width / frame.columns * 0.78F);
                   shader.apply();

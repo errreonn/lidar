@@ -122,7 +122,7 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
                this.staging.flip();
                GL15.glBufferData(34962, this.staging, 35040);
-               shader.safeGetUniform("SourceId").set(-part.getKey());
+               shader.safeGetUniform("SourceId").set((float)(-part.getKey()));
                shader.safeGetUniform("Density").set(part.getKey() % 64 == GhostMaterial.GLASS.code ? 0.28F : 1.0F);
                shader.safeGetUniform("ClipBottom").set(-1000000.0F);
                shader.safeGetUniform("ClipTop").set(1000000.0F);
@@ -157,7 +157,7 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
                this.staging.flip();
                GL15.glBufferData(34962, this.staging, 35040);
-               shader.safeGetUniform("SourceId").set(form.id());
+               shader.safeGetUniform("SourceId").set((float)form.id());
                shader.safeGetUniform("Density").set(form.density());
                shader.safeGetUniform("ClipBottom").set((float)(form.clipBottom() - origin.y));
                shader.safeGetUniform("ClipTop").set((float)(form.clipTop() - origin.y));
@@ -184,7 +184,7 @@ public class AnomalySurfaceCapture implements AutoCloseable {
 
                this.staging.flip();
                GL15.glBufferData(34962, this.staging, 35040);
-               shader.safeGetUniform("SourceId").set(part.source());
+               shader.safeGetUniform("SourceId").set((float)part.source());
                shader.safeGetUniform("Density").set(1.0F);
                shader.safeGetUniform("ClipBottom").set((float)(part.bottom() - origin.y));
                shader.safeGetUniform("ClipTop").set((float)(part.top() - origin.y));

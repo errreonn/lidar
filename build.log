@@ -3,38 +3,42 @@ Daemon will be stopped at the end of the build
 > Task :downloadMcpConfig
 > Task :extractSrg
 > Task :createMcpToSrg
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342884008.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342997473.json
 
-BUILD SUCCESSFUL in 19s
+BUILD SUCCESSFUL in 17s
 3 actionable tasks: 3 executed
 Готово. Не найдено имён: 0
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 
 > Task :compileJava
-/home/runner/work/lidar/lidar/src/main/java/com/lidarhorror/LidarHorror.java:37: error: cannot find symbol
-      bus.addListener(event -> event.put(ModAnomalies.BOSS.get(), PresenceBossEntity.attributes().build()));
-                                    ^
-  symbol:   method put(EntityType<PresenceBossEntity>,AttributeSupplier)
-  location: variable event of type Event
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
-1 error
 
-> Task :compileJava FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798342902871.json
+> Task :processResources
+> Task :classes
+> Task :compileCoreJava
+> Task :processCoreResources
+> Task :coreClasses
+> Task :coreJar
+> Task :jar
+> Task :downloadMcpConfig
+> Task :extractSrg UP-TO-DATE
+> Task :createMcpToSrg UP-TO-DATE
+> Task :reobfCoreJar
+> Task :reobfJar
+> Task :jarJar SKIPPED
+> Task :reobfJarJar SKIPPED
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798343014668.json
 
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':compileJava'.
-> Compilation failed; see the compiler error output for details.
-
-* Try:
-> Run with --info option to get more log output.
-> Run with --scan to get full insights.
-
-BUILD FAILED in 21s
-1 actionable task: 1 executed
+BUILD SUCCESSFUL in 46s
+11 actionable tasks: 9 executed, 2 up-to-date

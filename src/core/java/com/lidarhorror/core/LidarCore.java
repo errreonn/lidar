@@ -2,6 +2,7 @@ package com.lidarhorror.core;
 
 import com.lidarhorror.link.LidarAccess;
 import com.lidarhorror.link.LinkNetwork;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import java.io.IOException;
@@ -33,6 +34,7 @@ public class LidarCore {
    public LidarCore() {
       MinecraftForge.EVENT_BUS.addListener(this::start);
       MinecraftForge.EVENT_BUS.addListener(this::commands);
+      MinecraftForge.EVENT_BUS.addListener(new Haunting()::tick);
    }
 
    private void start(ServerAboutToStartEvent event) {
@@ -59,7 +61,12 @@ public class LidarCore {
       event.getDispatcher().register(Commands.literal("lidar")
          .requires(source -> source.hasPermission(2))
          .then(toggle("on", true))
-         .then(toggle("off", false)));
+         .then(toggle("off", false))
+         .then(Commands.literal("fear").then(Commands.argument("level", IntegerArgumentType.integer(0, 3)).executes(c -> {
+            Haunting.level = IntegerArgumentType.getInteger(c, "level");
+            c.getSource().sendSuccess(() -> Component.literal("Уровень страха: " + Haunting.level), true);
+            return 1;
+         }))));
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> toggle(String name, boolean enabled) {

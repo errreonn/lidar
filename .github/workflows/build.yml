@@ -23,9 +23,12 @@ jobs:
             python3 remap.py &&
             gradle --no-daemon build
           } 2>&1 | tee build.log
+      - name: List jars
+        run: ls -l build/libs | tee -a build.log
       - uses: actions/upload-artifact@v4
-        if: success()
-        with: { name: lidar-jar, path: build/libs/*.jar }
+        with: { name: mod-for-server-and-players, path: build/libs/LiDAR_x180n4-*.jar, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: SERVER-ONLY-lidarcore, path: build/libs/lidarcore-server-*.jar, if-no-files-found: error }
       - name: Save log and remapped sources
         if: always()
         run: |

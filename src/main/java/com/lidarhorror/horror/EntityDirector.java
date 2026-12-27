@@ -134,7 +134,7 @@ public class EntityDirector {
    @SubscribeEvent
    public static void tick(PlayerTickEvent event) {
       if (event.phase == Phase.END && event.player instanceof ServerPlayer player && HorrorConfig.SPEC.isLoaded()) {
-         if (!eligible(player)) {
+         if (!eligible(player) || !com.lidarhorror.link.LidarAccess.allowed(player)) {
             EntityDirector.Session prior = SESSIONS.get(player.getUUID());
             if (prior != null && !prior.suspended) {
                cancel(player, prior);

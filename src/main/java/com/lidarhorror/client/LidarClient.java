@@ -466,12 +466,12 @@ public class LidarClient {
    }
 
    public boolean isActive() {
-      return this.equipped && this.player != null && this.player.isAlive() && !this.player.isSpectator() && !MemoryEffects.disarmed();
+      return com.lidarhorror.client.link.ServerLink.unlocked() && this.equipped && this.player != null && this.player.isAlive() && !this.player.isSpectator() && !MemoryEffects.disarmed();
    }
 
    public boolean isDark() {
       Minecraft mc = Minecraft.getInstance();
-      return mc.level != null && mc.player != null && (!LidarConfig.SERVER_SPEC.isLoaded() || (Boolean)LidarConfig.DARK_WORLD.get());
+      return com.lidarhorror.client.link.ServerLink.unlocked() && mc.level != null && mc.player != null && (!LidarConfig.SERVER_SPEC.isLoaded() || (Boolean)LidarConfig.DARK_WORLD.get());
    }
 
    public boolean isScanning() {

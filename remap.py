@@ -23,7 +23,7 @@ def repl(m):
         left.add(m[0])
     return names.get(m[0], m[0])
 
-for f in (root / "src/main/java").rglob("*.java"):
+for f in (root / "src").rglob("*.java"):
     f.write_text(re.sub(r"\b[mf]_\d+_\b", repl, f.read_text(encoding="utf-8")), encoding="utf-8")
 
 print("Готово. Не найдено имён:", len(left))

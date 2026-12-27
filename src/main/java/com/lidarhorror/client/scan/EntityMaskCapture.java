@@ -92,7 +92,7 @@ public class EntityMaskCapture implements AutoCloseable {
 
                for (int i = 0; i < frame.entities().size(); i++) {
                   Entity entity = frame.entities().get(i).entity();
-                  EntityRenderer<Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
+                  EntityRenderer<? super Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
                   Vec3 position = entity.getPosition(partialTick).subtract(origin).add(renderer.getRenderOffset(entity, partialTick));
                   PoseStack poses = new PoseStack();
                   poses.mulPoseMatrix(view);

@@ -34,9 +34,14 @@ public class ClientEvents {
    @SubscribeEvent
    public static void tick(ClientTickEvent event) {
       if (event.phase == Phase.END) {
+         com.lidarhorror.client.link.ServerLink.tick();
          LidarClient.INSTANCE.tick();
          DebuggerClient.INSTANCE.tick();
-         HorrorClient.INSTANCE.tick();
+         if (com.lidarhorror.client.link.ServerLink.unlocked()) {
+            HorrorClient.INSTANCE.tick();
+         } else {
+            HorrorClient.INSTANCE.reset();
+         }
       }
    }
 
@@ -51,6 +56,7 @@ public class ClientEvents {
 
    @SubscribeEvent
    public static void onLogout(LoggingOut event) {
+      com.lidarhorror.client.link.ServerLink.reset();
       LidarClient.INSTANCE.reset();
       StoryClient.reset();
       ActionSounds.reset();

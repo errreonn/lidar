@@ -8,6 +8,18 @@ base { archivesName = 'LiDAR_x180n4' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
 dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }
+sourceSets {
+    core {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+tasks.register('coreJar', Jar) {
+    from sourceSets.core.output
+    archiveBaseName = 'lidarcore-server'
+}
+reobf { coreJar {} }
+tasks.named('assemble') { dependsOn 'coreJar' }
+coreJar.finalizedBy 'reobfCoreJar'
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xmaxerrs', '2000']

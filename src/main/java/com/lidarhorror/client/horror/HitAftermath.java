@@ -216,14 +216,14 @@ public class HitAftermath {
             }
          }
 
-         it = VOIDS.values().iterator();
+         Iterator<FlyingVoid> voids = VOIDS.values().iterator();
 
-         while (it.hasNext()) {
-            FlyingVoid job = (FlyingVoid)it.next();
+         while (voids.hasNext()) {
+            FlyingVoid job = voids.next();
             job.step(((float)now() + Minecraft.getInstance().getFrameTime()) / 20.0, Math.min(deadline, System.nanoTime() + 750000L));
             voidRemoved = job.erased();
             if (job.complete()) {
-               it.remove();
+               voids.remove();
             }
          }
 

@@ -33,12 +33,13 @@ public class ScannerMenu extends AbstractContainerMenu {
          this.scanner = inventory.getItem(scannerSlot);
          this.cards = ScannerUpgrades.inventory(this.scanner, inventory::setChanged);
 
-         for (final int i = 0; i < 15; i++) {
+         for (int i = 0; i < 15; i++) {
+            final int slot = i;
             int x = i < 12 ? 137 + i % 3 * 26 : 282;
             int y = i < 12 ? 42 + i / 3 * 26 : 48 + (i - 12) * 28;
             this.addSlot(new SlotItemHandler(this.cards, i, x, y) {
                public boolean mayPickup(Player player) {
-                  return ScannerUpgrades.canRemove(ScannerMenu.this.cards, i) && super.mayPickup(player);
+                  return ScannerUpgrades.canRemove(ScannerMenu.this.cards, slot) && super.mayPickup(player);
                }
             });
          }

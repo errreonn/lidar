@@ -249,12 +249,12 @@ public class ExpansionEncounter {
                   e.emit(player, ManifestationForm.HAND, e.anchor, e.height, e.yaw, 350, 1.0F);
                   break;
                case EXTRA_JOINTS:
-                  BlockHitResult hit = wall(player);
-                  if (hit == null) {
+                  BlockHitResult hitExtraJoints = wall(player);
+                  if (hitExtraJoints == null) {
                      return null;
                   }
 
-                  e.anchor = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.1)).add(0.0, -0.25, 0.0);
+                  e.anchor = hitExtraJoints.getLocation().add(Vec3.atLowerCornerOf(hitExtraJoints.getDirection().getNormal()).scale(0.1)).add(0.0, -0.25, 0.0);
                   e.yaw = AnomalyPlacement.facingYaw(e.anchor, player.position());
                   e.emit(player, ManifestationForm.JOINTS, e.anchor, 1.1F, e.yaw, 260, 0.85F);
                   break;
@@ -262,12 +262,12 @@ public class ExpansionEncounter {
                   e.emit(player, ManifestationForm.FIGURE, e.anchor, e.height, e.yaw, 450, 1.0F);
                   break;
                case NEGATIVE_SHAPE:
-                  BlockHitResult hit = wall(player);
-                  if (hit == null) {
+                  BlockHitResult hitNegativeShape = wall(player);
+                  if (hitNegativeShape == null) {
                      return null;
                   }
 
-                  double distance = Math.min(6.0, hit.getLocation().distanceTo(player.getEyePosition()) - 0.8);
+                  double distance = Math.min(6.0, hitNegativeShape.getLocation().distanceTo(player.getEyePosition()) - 0.8);
                   if (distance < 1.5) {
                      return null;
                   }
@@ -309,12 +309,12 @@ public class ExpansionEncounter {
                default:
                   break;
                case HEAD_OVER_WALL:
-                  BlockHitResult hit = wall(player);
-                  if (hit == null) {
+                  BlockHitResult hitHeadOverWall = wall(player);
+                  if (hitHeadOverWall == null) {
                      return null;
                   }
 
-                  e.anchor = Vec3.atBottomCenterOf(hit.getBlockPos().above()).add(Vec3.atLowerCornerOf(hit.getDirection().getOpposite().getNormal()).scale(0.7));
+                  e.anchor = Vec3.atBottomCenterOf(hitHeadOverWall.getBlockPos().above()).add(Vec3.atLowerCornerOf(hitHeadOverWall.getDirection().getOpposite().getNormal()).scale(0.7));
                   e.emit(player, ManifestationForm.HEAD, e.anchor, 0.85F, AnomalyPlacement.facingYaw(e.anchor, player.position()), 240, 1.0F);
                   break;
                case UNDER_BED:
@@ -377,8 +377,8 @@ public class ExpansionEncounter {
                      return null;
                   }
 
-                  SoundType material = o.brokenState.getSoundType(player.level(), o.broken, player);
-                  HorrorNetwork.worldSound(player, material.getPlaceSound(), Vec3.atCenterOf(o.broken), 1.0F, material.getPitch());
+                  SoundType placed = o.brokenState.getSoundType(player.level(), o.broken, player);
+                  HorrorNetwork.worldSound(player, placed.getPlaceSound(), Vec3.atCenterOf(o.broken), 1.0F, placed.getPitch());
                   break;
                case GROWING_PASSAGE:
                   e.anchor = player.position();

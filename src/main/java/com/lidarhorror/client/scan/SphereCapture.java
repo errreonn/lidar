@@ -360,7 +360,7 @@ public class SphereCapture implements AutoCloseable {
 
       for (int i = 0; i < colors.entities().size(); i++) {
          Entity entity = colors.entities().get(i).entity();
-         EntityRenderer<Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
+         EntityRenderer<? super Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
          Vec3 at = entity.getPosition(partial).subtract(origin).add(renderer.getRenderOffset(entity, partial));
          PoseStack poses = new PoseStack();
          poses.translate(at.x, at.y, at.z);

@@ -1,0 +1,9 @@
+plugins { id 'net.neoforged.moddev' version '2.0.147' }
+base { archivesName = 'lidar-neoforge' }
+version = '2.0.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+neoForge {
+    version = '26.2.0.75'
+    mods { lidar { sourceSet sourceSets.main } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

@@ -2,8 +2,8 @@ package com.lidarhorror.core;
 
 import com.lidarhorror.link.LidarAccess;
 import com.lidarhorror.link.LinkNetwork;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
@@ -12,6 +12,9 @@ import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -55,19 +58,30 @@ public class LidarCore {
    private void commands(RegisterCommandsEvent event) {
       event.getDispatcher().register(Commands.literal("lidar")
          .requires(source -> source.hasPermission(2))
-         .then(Commands.literal("on").then(Commands.argument("player", EntityArgument.players()).executes(c -> set(c, true))))
-         .then(Commands.literal("off").then(Commands.argument("player", EntityArgument.players()).executes(c -> set(c, false)))));
+         .then(toggle("on", true))
+         .then(toggle("off", false)));
    }
 
-   private static int set(CommandContext<CommandSourceStack> context, boolean enabled) throws CommandSyntaxException {
-      var players = EntityArgument.getPlayers(context, "player");
+   private static LiteralArgumentBuilder<CommandSourceStack> toggle(String name, boolean enabled) {
+      return Commands.literal(name)
+         .executes(c -> set(c, List.of(c.getSource().getPlayerOrException()), enabled))
+         .then(Commands.argument("player", EntityArgument.players())
+            .executes(c -> set(c, EntityArgument.getPlayers(c, "player"), enabled)));
+   }
+
+   private static int set(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, boolean enabled) {
       for (ServerPlayer player : players) {
          CompoundTag persisted = player.getPersistentData().getCompound("PlayerPersisted");
          persisted.putBoolean(LidarAccess.DISABLED, !enabled);
          player.getPersistentData().put("PlayerPersisted", persisted);
          LinkNetwork.answer(player);
       }
-      context.getSource().sendSuccess(() -> Component.literal("LiDAR " + (enabled ? "включён" : "выключен") + ": " + players.size()), true);
+      String state = "LiDAR " + (enabled ? "включён" : "выключен");
+      var self = context.getSource().getEntity();
+      String message = players.size() == 1 && players.iterator().next() == self
+         ? state
+         : state + ": " + players.stream().map(p -> p.getGameProfile().getName()).collect(Collectors.joining(", "));
+      context.getSource().sendSuccess(() -> Component.literal(message), true);
       return players.size();
    }
 }

@@ -165,9 +165,6 @@ public class EntityDirector {
                   default -> 0.0;
                };
                if (state.pacing.tick(tuning, disturbance, underground)) {
-                  player.sendSystemMessage(
-                     Component.translatable("multiplayer.player.joined", new Object[]{Component.literal("Entity")}).withStyle(ChatFormatting.YELLOW)
-                  );
                   DirectorPersistence.save(player, state.pacing);
                   WorldProgression.sync(player);
                }

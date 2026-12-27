@@ -399,7 +399,6 @@ public class EndArena {
       data.setDirty();
       player.server.overworld().getDataStorage().save();
       WorldProgression.sync(player);
-      player.sendSystemMessage(Component.translatable("multiplayer.player.left", new Object[]{Component.literal("Entity")}).withStyle(ChatFormatting.YELLOW));
    }
 
    @SubscribeEvent

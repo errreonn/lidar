@@ -34,7 +34,7 @@ public class LidarCore {
    public LidarCore() {
       MinecraftForge.EVENT_BUS.addListener(this::start);
       MinecraftForge.EVENT_BUS.addListener(this::commands);
-      MinecraftForge.EVENT_BUS.addListener(new Haunting()::tick);
+      MinecraftForge.EVENT_BUS.addListener(haunting::tick);
    }
 
    private void start(ServerAboutToStartEvent event) {
@@ -57,11 +57,17 @@ public class LidarCore {
       }
    }
 
+   private final Haunting haunting = new Haunting();
+
    private void commands(RegisterCommandsEvent event) {
       event.getDispatcher().register(Commands.literal("lidar")
          .requires(source -> source.hasPermission(2))
          .then(toggle("on", true))
          .then(toggle("off", false))
+         .then(Commands.literal("scare").executes(c -> {
+            haunting.scare(c.getSource().getPlayerOrException());
+            return 1;
+         }))
          .then(Commands.literal("fear").then(Commands.argument("level", IntegerArgumentType.integer(0, 3)).executes(c -> {
             Haunting.level = IntegerArgumentType.getInteger(c, "level");
             c.getSource().sendSuccess(() -> Component.literal("Уровень страха: " + Haunting.level), true);

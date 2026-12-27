@@ -1,6 +1,13 @@
 {
   "pack": {
-    "pack_format": 15,
-    "description": "LiDAR_x180n4 — VKM"
+    "description": "LiDAR horror pack",
+    "min_format": [
+      88,
+      0
+    ],
+    "max_format": [
+      88,
+      0
+    ]
   }
 }

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MCM"
+  ],
+  "key": {
+    "M": "#c:ingots/gold",
+    "C": "minecraft:glass"
+  },
+  "result": {
+    "id": "lidar:corrupt_component_3"
+  }
+}

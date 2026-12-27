@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MCM",
+    "MSM"
+  ],
+  "key": {
+    "M": "#c:ingots/gold",
+    "C": "lidar:corrupt_component_3",
+    "S": "minecraft:diamond"
+  },
+  "result": {
+    "id": "lidar:memory_card_3"
+  }
+}

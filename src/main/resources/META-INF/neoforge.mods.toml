@@ -7,7 +7,6 @@ modId="lidar"
 version="2.0.0"
 displayName="LiDAR_x180n4"
 authors="VKM; errreonn"
-description='''Исследуйте тёмный мир с помощью устройства LiDAR'''
 
 [[dependencies.lidar]]
 modId="neoforge"

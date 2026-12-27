@@ -5,12 +5,11 @@ license="All Rights Reserved"
 [[mods]]
 modId="lidarcore"
 version="2.0.0"
-displayName="LiDAR Core (server only)"
-displayTest="IGNORE_SERVER_VERSION"
+displayName="LiDAR core (server only)"
 
 [[dependencies.lidarcore]]
 modId="lidar"
 type="required"
 versionRange="[2.0.0,)"
 ordering="AFTER"
-side="SERVER"
+side="BOTH"

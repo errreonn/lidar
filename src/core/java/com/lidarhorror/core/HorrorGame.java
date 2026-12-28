@@ -77,11 +77,19 @@ public final class HorrorGame {
                     return reply(c.getSource(), "Лобби сохранено");
                 }))
                 .then(Commands.literal("start").executes(c -> {
-                    if (c.getSource().getServer().getPlayerCount() < minPlayers) {
+                    MinecraftServer server = c.getSource().getServer();
+                    if (!server.isDedicatedServer()) {
+                        return reply(c.getSource(), "Только на выделенном сервере");
+                    }
+                    if (lobby == null || lobbyWorld == null) {
+                        return reply(c.getSource(), "Сначала задайте лобби командой /lidar setlobby");
+                    }
+                    if (server.getPlayerCount() < minPlayers) {
                         return reply(c.getSource(), "Нужно игроков: " + minPlayers);
                     }
-                    if (!c.getSource().getServer().isDedicatedServer()) {
-                        return reply(c.getSource(), "Только на выделенном сервере");
+                    for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                        player.teleportTo(lobbyWorld, lobby.x, lobby.y, lobby.z, Set.of(),
+                                player.getYRot(), player.getXRot(), false);
                     }
                     running = true;
                     lidarOn = true;
@@ -109,9 +117,17 @@ public final class HorrorGame {
                     level = 0;
                     Phantoms.clear();
                     Scans.clear();
+                    MinecraftServer server = c.getSource().getServer();
+                    if (lobby != null && lobbyWorld != null) {
+                        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                            player.teleportTo(lobbyWorld, lobby.x, lobby.y, lobby.z, Set.of(),
+                                    player.getYRot(), player.getXRot(), false);
+                        }
+                    }
                     return reply(c.getSource(), "Игра остановлена");
                 }))
                 .then(Commands.literal("on").executes(c -> {
+                    if (!running) return reply(c.getSource(), "Сначала запустите игру командой /lidar start");
                     lidarOn = true;
                     return reply(c.getSource(), "Лидар включён");
                 }))

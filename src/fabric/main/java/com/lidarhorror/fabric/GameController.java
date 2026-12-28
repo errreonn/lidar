@@ -1,9 +1,13 @@
 package com.lidarhorror.fabric;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -12,12 +16,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class GameController {
     private static final int MAX_POINTS = 512;
+    private static final Map<UUID, Integer> SCAN_COUNTS = new HashMap<>();
     private static boolean running;
     private static int infection = 1;
     private static int minPlayers = 1;
@@ -47,6 +53,7 @@ public final class GameController {
                         .then(Commands.literal("stop").executes(context -> {
                             running = false;
                             infection = 1;
+                            SCAN_COUNTS.clear();
                             return reply(context.getSource(), "Игра остановлена");
                         }))
                         .then(Commands.literal("scare")
@@ -60,7 +67,7 @@ public final class GameController {
         ServerTickEvents.END_SERVER_TICK.register(GameController::tick);
     }
 
-    private static int start(net.minecraft.commands.CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int start(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         MinecraftServer server = source.getServer();
         if (!server.isDedicatedServer() && !CoreHooks.localDev) {
             return reply(source, "Для одиночного мира установи отдельный LiDAR devkit");
@@ -78,14 +85,14 @@ public final class GameController {
         return reply(source, "Игра началась");
     }
 
-    private static int reply(net.minecraft.commands.CommandSourceStack source, String text) {
+    private static int reply(CommandSourceStack source, String text) {
         source.sendSuccess(() -> Component.literal(text), true);
         return 1;
     }
 
     public static void scan(ServerPlayer player, boolean full) {
         if (!CoreHooks.enabled || !running) return;
-        if (full && !player.getInventory().contains(new net.minecraft.world.item.ItemStack(LidarFabric.FULL_CARD))) {
+        if (full && !player.getInventory().contains(new ItemStack(LidarFabric.FULL_CARD))) {
             player.sendSystemMessage(Component.literal("Для полного сканирования нужна карта полного сканирования"));
             return;
         }
@@ -115,12 +122,9 @@ public final class GameController {
                 produced++;
             }
         }
-        if (running && produced > 0) {
-            player.getPersistentData().putInt("lidar_scan_count",
-                    player.getPersistentData().getInt("lidar_scan_count") + 1);
-            if (player.getPersistentData().getInt("lidar_scan_count") % 60 == 0) {
-                infection = Math.min(10, infection + 1);
-            }
+        if (produced > 0) {
+            int uses = SCAN_COUNTS.merge(player.getUUID(), 1, Integer::sum);
+            if (uses % 60 == 0) infection = Math.min(10, infection + 1);
         }
     }
 

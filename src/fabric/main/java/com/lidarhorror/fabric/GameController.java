@@ -36,10 +36,10 @@ public final class GameController {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("lidar")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("setlobby").executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
-                            lobbyWorld = player.serverLevel();
+                            lobbyWorld = player.level();
                             lobby = player.position();
                             return reply(context.getSource(), "Лобби сохранено");
                         }))
@@ -98,7 +98,7 @@ public final class GameController {
         }
         int rays = full ? 160 : 48;
         Vec3 eye = player.getEyePosition();
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         int produced = 0;
         for (int i = 0; i < rays && produced < MAX_POINTS; i++) {
             Vec3 direction;

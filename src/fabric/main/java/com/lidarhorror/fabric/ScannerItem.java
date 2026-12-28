@@ -14,7 +14,7 @@ public final class ScannerItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             GameController.scan(serverPlayer, player.isShiftKeyDown());
         }
         return InteractionResult.SUCCESS;

@@ -1,10 +1,10 @@
 package com.lidarhorror;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -49,23 +49,23 @@ public final class LidarCommands {
                     .requires(GAMEMASTER)
                     .executes(ctx -> setModes(EntityArgument.getEntities(ctx, "targets"), ctx.getSource(), false))))
             .then(literal("key")
-                .then(argument("value", StringArgumentType.word())
-                    .executes(ctx -> authorize(ctx.getSource(), StringArgumentType.getString(ctx, "value")))))
+                .then(argument("value", StringArgument.word())
+                    .executes(ctx -> authorize(ctx.getSource(), StringArgument.getString(ctx, "value")))))
             .then(literal("setlobby")
                 .requires(GAMEMASTER)
-                .then(argument("x", IntegerArgumentType.integer())
-                    .then(argument("y", IntegerArgumentType.integer())
-                        .then(argument("z", IntegerArgumentType.integer())
+                .then(argument("x", IntegerArgument.integer())
+                    .then(argument("y", IntegerArgument.integer())
+                        .then(argument("z", IntegerArgument.integer())
                             .executes(ctx -> {
-                                lobby = new BlockPos(IntegerArgumentType.getInteger(ctx, "x"), IntegerArgumentType.getInteger(ctx, "y"), IntegerArgumentType.getInteger(ctx, "z"));
+                                lobby = new BlockPos(IntegerArgument.getInteger(ctx, "x"), IntegerArgument.getInteger(ctx, "y"), IntegerArgument.getInteger(ctx, "z"));
                                 ctx.getSource().sendSuccess(() -> Component.literal("LiDAR lobby set to " + lobby.toShortString()), true);
                                 return 1;
                             })))))
             .then(literal("minplayers")
                 .requires(GAMEMASTER)
-                .then(argument("count", IntegerArgumentType.integer(1, 100))
+                .then(argument("count", IntegerArgument.integer(1, 100))
                     .executes(ctx -> {
-                        minPlayers = IntegerArgumentType.getInteger(ctx, "count");
+                        minPlayers = IntegerArgument.getInteger(ctx, "count");
                         ctx.getSource().sendSuccess(() -> Component.literal("LiDAR minimum players: " + minPlayers), true);
                         return minPlayers;
                     })))

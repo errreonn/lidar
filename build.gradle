@@ -7,8 +7,19 @@ group = 'com.lidarhorror'
 version = project.mod_version
 base { archivesName = 'lidar-forge' }
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+sourceSets.main.output.setResourcesDir(sourceSets.main.output.classesDirs.files.iterator().next())
 
-minecraft {}
+minecraft {
+    runs {
+        client {
+            client = true
+            workingDir = layout.projectDirectory.dir('run-client-dev')
+            mods {
+                lidar { source sourceSets.main }
+            }
+        }
+    }
+}
 
 repositories {
     minecraft.mavenizer(it)
@@ -28,6 +39,12 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
+}
+
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
 tasks.register('devkitJar', Jar) {

@@ -30,9 +30,9 @@ sourceSets {
 }
 
 repositories {
-    maven { url = 'https://maven.minecraftforge.net/' }
-    maven { url = 'https://libraries.minecraft.net/' }
-    mavenCentral()
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
 }
 
 dependencies {

@@ -3,14 +3,16 @@ package com.lidarhorror.fabric;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public final class LidarFabric implements ModInitializer {
     public static final String MOD_ID = "lidar";
@@ -36,17 +38,19 @@ public final class LidarFabric implements ModInitializer {
                 ? new ScannerItem(new Item.Properties().setId(key).stacksTo(maxCount))
                 : new Item(new Item.Properties().setId(key).stacksTo(maxCount));
         ITEMS.add(item);
-        return net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, key, item);
+        return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
     @Override
     public void onInitialize() {
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS)
-                .register(LidarFabric::addItems);
+        ResourceKey<CreativeModeTab> tabKey =
+                ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, tabKey,
+                FabricCreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup.lidar"))
+                        .icon(() -> new ItemStack(SCANNER))
+                        .displayItems((parameters, output) -> ITEMS.forEach(output::accept))
+                        .build());
         GameController.register();
-    }
-
-    private static void addItems(FabricItemGroupEntries entries) {
-        ITEMS.forEach(entries::accept);
     }
 }

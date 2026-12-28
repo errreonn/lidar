@@ -13,16 +13,6 @@ java {
 
 minecraft {
     mappings channel: 'official', version: minecraft_version
-    runs {
-        client {
-            workingDirectory project.file('run')
-            mods { lidar { source sourceSets.main } }
-        }
-        server {
-            workingDirectory project.file('run-server')
-            mods { lidar { source sourceSets.main } }
-        }
-    }
 }
 
 sourceSets {

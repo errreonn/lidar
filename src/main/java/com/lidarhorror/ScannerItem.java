@@ -1,6 +1,9 @@
 package com.lidarhorror;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -9,7 +12,9 @@ import java.util.function.Consumer;
 
 public final class ScannerItem extends Item {
     public ScannerItem() {
-        super(new Item.Properties().stacksTo(1));
+        super(new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "scanner")))
+            .stacksTo(1));
     }
 
     @Override

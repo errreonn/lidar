@@ -30,8 +30,7 @@ public final class ClientHooks {
     );
     private static String detected = "No return";
 
-    public ClientHooks(BusGroup modBus) {
-        modBus.register(MethodHandles.lookup(), this);
+    public ClientHooks() {
         BusGroup.DEFAULT.register(MethodHandles.lookup(), this);
     }
 

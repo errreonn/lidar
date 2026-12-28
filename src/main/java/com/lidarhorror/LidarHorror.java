@@ -23,10 +23,10 @@ public final class LidarHorror {
 
     public LidarHorror(FMLJavaModLoadingContext context) {
         ITEMS.register(context.getModBusGroup());
-        context.getModBusGroup().register(MethodHandles.lookup(), this);
+        BusGroup.DEFAULT.register(MethodHandles.lookup(), this);
         BusGroup.DEFAULT.register(MethodHandles.lookup(), new LidarCommands());
         if (FMLEnvironment.dist == Dist.CLIENT) {
-            new ClientHooks(context.getModBusGroup());
+            new ClientHooks();
         }
     }
 

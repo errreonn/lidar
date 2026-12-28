@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -49,6 +50,14 @@ public final class GameController {
                                             minPlayers = IntegerArgumentType.getInteger(context, "count");
                                             return reply(context.getSource(), "Минимум игроков: " + minPlayers);
                                         })))
+                        .then(Commands.literal("buildmap").executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            BlockPos origin = player.blockPosition().above(30);
+                            MapBuilder.build(player.level(), origin);
+                            lobbyWorld = player.level();
+                            lobby = Vec3.atBottomCenterOf(origin.above());
+                            return reply(context.getSource(), "Лаборатория и три локации построены над вами");
+                        }))
                         .then(Commands.literal("start").executes(context -> start(context.getSource())))
                         .then(Commands.literal("stop").executes(context -> {
                             running = false;

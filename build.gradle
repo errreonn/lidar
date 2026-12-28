@@ -13,7 +13,7 @@ loom {
 sourceSets {
     main {
         java.setSrcDirs(['src/fabric/main/java'])
-        resources.setSrcDirs(['src/fabric/main/resources'])
+        resources.setSrcDirs(['src/fabric/main/resources', 'src/main/resources'])
     }
     client {
         java.setSrcDirs(['src/fabric/client/java'])

@@ -15,9 +15,11 @@ public final class ModItems {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "lidar");
     private static final List<DeferredItem<? extends Item>> ALL = new ArrayList<>();
+    public static final DeferredItem<ScannerItem> SCANNER =
+            ITEMS.registerItem("scanner", p -> new ScannerItem(p.stacksTo(1)));
 
     static {
-        ALL.add(ITEMS.registerItem("scanner", p -> new ScannerItem(p.stacksTo(1))));
+        ALL.add(SCANNER);
         tip("memory_card_1", "tooltip.lidar.memory_1");
         tip("memory_card_2", "tooltip.lidar.memory_2");
         tip("memory_card_3", "tooltip.lidar.memory_3");

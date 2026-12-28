@@ -52,7 +52,7 @@ final class PhantomFigures {
             Vec3 pos = figure.position().add(
                     (random.nextDouble() - 0.5) * 2 * width, y,
                     (random.nextDouble() - 0.5) * 2 * width);
-            player.serverLevel().sendParticles(player, dust, true, true,
+            player.level().sendParticles(player, dust, true, true,
                     pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
         }
     }

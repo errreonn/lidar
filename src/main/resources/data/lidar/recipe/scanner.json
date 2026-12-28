@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["IRI", "RCR", "IRI"],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "C": "minecraft:compass"
+  },
+  "result": {
+    "id": "lidar:scanner",
+    "count": 1
+  }
+}

@@ -29,3 +29,12 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
 }
+
+tasks.register('devkitJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveClassifier = 'devkit'
+    from(sourceSets.main.output) {
+        exclude 'META-INF/lidar-build.properties'
+    }
+    from('src/devkit/resources')
+}

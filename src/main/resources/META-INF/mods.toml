@@ -7,7 +7,7 @@ modId="lidar"
 version="${version}"
 displayName="LiDAR"
 authors="errreonn"
-description='''LiDAR horror exploration mod.'''
+description='''LiDAR by errreonn.'''
 
 [[dependencies.lidar]]
 modId="forge"

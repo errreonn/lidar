@@ -29,6 +29,7 @@ import static net.minecraft.commands.Commands.literal;
 
 public final class LidarCommands {
     private static final String MODE_OBJECTIVE = "lidar_mode";
+    private static final String SCAN_OBJECTIVE = "lidar_scan";
     private static final String AUTH_OBJECTIVE = "lidar_auth";
     private static final PermissionProviderCheck<CommandSourceStack> GAMEMASTER =
         new PermissionProviderCheck<>(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
@@ -51,6 +52,10 @@ public final class LidarCommands {
             .then(literal("key")
                 .then(argument("value", StringArgument.word())
                     .executes(ctx -> authorize(ctx.getSource(), StringArgument.getString(ctx, "value")))))
+            .then(literal("mode")
+                .then(literal("blocks").executes(ctx -> setScanMode(ctx.getSource(), 0)))
+                .then(literal("entities").executes(ctx -> setScanMode(ctx.getSource(), 1)))
+                .then(literal("all").executes(ctx -> setScanMode(ctx.getSource(), 2))))
             .then(literal("setlobby")
                 .requires(GAMEMASTER)
                 .then(argument("x", IntegerArgument.integer())
@@ -143,6 +148,34 @@ public final class LidarCommands {
         if (objective == null) return false;
         var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
         return score != null && score.value() == 1;
+    }
+
+    private static int setScanMode(net.minecraft.commands.CommandSourceStack source, int mode) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("Run this command as a player."));
+            return 0;
+        }
+        if (!isAuthorized(player)) {
+            source.sendFailure(Component.literal("Enter /lidar key <server-key> first."));
+            return 0;
+        }
+        setScore(source.getServer(), player, SCAN_OBJECTIVE, mode);
+        String name = switch (mode) {
+            case 0 -> "blocks";
+            case 1 -> "entities";
+            default -> "all";
+        };
+        String translationKey = "hud.lidar.mode." + name;
+        source.sendSuccess(() -> Component.translatable("message.lidar.scan_mode", Component.translatable(translationKey)), false);
+        return 1;
+    }
+
+    public static int scanMode(Entity entity) {
+        if (entity == null) return 2;
+        Objective objective = entity.level().getScoreboard().getObjective(SCAN_OBJECTIVE);
+        if (objective == null) return 2;
+        var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
+        return score == null ? 2 : Math.max(0, Math.min(2, score.value()));
     }
 
     private static int setMode(Entity entity, net.minecraft.commands.CommandSourceStack source, boolean enabled) {

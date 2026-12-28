@@ -44,20 +44,25 @@ public final class ClientHooks {
         Minecraft minecraft = Minecraft.getInstance();
         var player = minecraft.player;
         if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) {
-            detected = "Scanner idle";
+            detected = Component.translatable("hud.lidar.inactive").getString();
             return;
         }
         if (!SCAN.isDown()) {
-            detected = "Hold R to scan";
+            detected = Component.translatable("hud.lidar.ready").getString();
             return;
         }
         HitResult hit = player.pick(48.0, 0.0f, false);
-        if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit) {
+        int scanMode = LidarCommands.scanMode(player);
+        if (scanMode != 1 && hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit) {
             detected = minecraft.level.getBlockState(blockHit.getBlockPos()).getBlock().getName().getString();
-        } else if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult entityHit) {
+        } else if (scanMode != 0 && hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult entityHit) {
             detected = entityHit.getEntity().getName().getString();
+        } else if (scanMode == 0) {
+            detected = Component.translatable("hud.lidar.no_block").getString();
+        } else if (scanMode == 1) {
+            detected = Component.translatable("hud.lidar.no_entity").getString();
         } else {
-            detected = "No return";
+            detected = Component.translatable("hud.lidar.no_return").getString();
         }
     }
 
@@ -71,7 +76,7 @@ public final class ClientHooks {
         Objective objective = minecraft.level.getScoreboard().getObjective(MODE_OBJECTIVE);
         if (objective == null) return false;
         ReadOnlyScoreInfo score = minecraft.level.getScoreboard().getPlayerScoreInfo(minecraft.player, objective);
-        return score == null || score.value() != 0;
+        return score != null && score.value() != 0;
     }
 
     private static void render(GuiGraphicsExtractor graphics) {
@@ -80,7 +85,13 @@ public final class ClientHooks {
         if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) return;
         int x = graphics.guiWidth() / 2 + 12;
         int y = graphics.guiHeight() / 2 + 10;
-        graphics.text(minecraft.font, Component.literal("LiDAR"), x, y, 0xFF72E6FF);
+        graphics.text(minecraft.font, Component.translatable("hud.lidar.title"), x, y, 0xFF72E6FF);
         graphics.text(minecraft.font, Component.literal(detected), x, y + 10, 0xFFE6F7FF);
+        String mode = switch (LidarCommands.scanMode(player)) {
+            case 0 -> "blocks";
+            case 1 -> "entities";
+            default -> "all";
+        };
+        graphics.text(minecraft.font, Component.translatable("hud.lidar.mode", Component.translatable("hud.lidar.mode." + mode)), x, y + 20, 0xFFB7C7D6);
     }
 }

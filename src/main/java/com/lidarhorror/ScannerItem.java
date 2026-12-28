@@ -21,5 +21,6 @@ public final class ScannerItem extends Item {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable("tooltip.lidar.scanner"));
+        tooltip.accept(Component.translatable("tooltip.lidar.controls"));
     }
 }

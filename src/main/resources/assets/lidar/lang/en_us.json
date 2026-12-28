@@ -3,5 +3,17 @@
   "itemGroup.lidar.main": "LiDAR by errreonn",
   "key.categories.lidar.main": "LiDAR",
   "key.lidar.scan": "Scan with LiDAR",
-  "tooltip.lidar.scanner": "Hold R while LiDAR is in either hand to scan."
+  "tooltip.lidar.scanner": "LiDAR by errreonn",
+  "tooltip.lidar.controls": "Hold the item in either hand and hold R. Use /lidar on to enable scanning.",
+  "hud.lidar.title": "LiDAR by errreonn",
+  "hud.lidar.inactive": "Scanning is off",
+  "hud.lidar.ready": "Hold R to scan",
+  "hud.lidar.no_block": "No block detected",
+  "hud.lidar.no_entity": "No entity detected",
+  "hud.lidar.no_return": "No signal",
+  "hud.lidar.mode": "Mode: %s",
+  "hud.lidar.mode.blocks": "blocks",
+  "hud.lidar.mode.entities": "entities",
+  "hud.lidar.mode.all": "all",
+  "message.lidar.scan_mode": "Scan mode: %s."
 }

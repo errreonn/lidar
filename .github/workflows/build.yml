@@ -32,21 +32,21 @@ jobs:
           cp -R src/main/resources/assets/lidar/sounds build/resourcepack/assets/lidar/
           cp -R src/main/resources/assets/lidar/textures build/resourcepack/assets/lidar/
           cd build/resourcepack
-          zip -qr ../LiDAR-resourcepack-26.4.1.zip .
+          zip -qr ../LiDAR-resourcepack-26.4.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-forge-26.4.1
+          name: lidar-forge-26.4
           path: build/libs/lidar-forge-*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-forge-core-devkit-26.4.1
+          name: lidar-forge-core-devkit-26.4
           path: |
             build/libs/lidarcore-server-forge-*.jar
             build/libs/lidar-devkit-forge-*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-resourcepack-26.4.1
-          path: build/LiDAR-resourcepack-26.4.1.zip
+          name: lidar-resourcepack-26.4
+          path: build/LiDAR-resourcepack-26.4.zip
           if-no-files-found: error

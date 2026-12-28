@@ -23,9 +23,14 @@ public class LidarCore {
             return;
         }
         HorrorGame.register();
-        Hooks.scanner = p -> {
-            if (p.level().getServer().isDedicatedServer() && HorrorGame.lidarEnabled()) Scans.scan(p);
+        Hooks.modeScanner = (p, mode) -> {
+            if (p.level().getServer().isDedicatedServer() && HorrorGame.lidarEnabled()
+                    && (p.getMainHandItem().is(com.lidarhorror.item.ModItems.SCANNER.get())
+                    || p.getOffhandItem().is(com.lidarhorror.item.ModItems.SCANNER.get()))) {
+                Scans.scan(p, mode);
+            }
         };
+        Hooks.scanner = p -> Hooks.modeScanner.accept(p, 0);
     }
 
     /** Приватный ключ должен подходить к зашитому публичному. */

@@ -1,8 +1,11 @@
 package com.lidarhorror;
 
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Сюда подключается серверное ядро. Без него сканер ничего не делает. */
 public final class Hooks {
-    public static volatile java.util.function.Consumer<ServerPlayer> scanner;
+    public static volatile Consumer<ServerPlayer> scanner;
+    public static volatile BiConsumer<ServerPlayer, Integer> modeScanner;
 }

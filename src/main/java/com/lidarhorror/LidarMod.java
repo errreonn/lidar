@@ -16,6 +16,12 @@ public class LidarMod {
             var registrar = event.registrar("1");
             registrar.playToServer(Hello.TYPE, Hello.CODEC, (payload, context) ->
                     LOG.info("Мод подключён: {}", context.player().getName().getString()));
+            registrar.playToServer(ScanRequestPayload.TYPE, ScanRequestPayload.CODEC, (payload, context) -> {
+                if (context.player() instanceof net.minecraft.server.level.ServerPlayer player
+                        && Hooks.modeScanner != null) {
+                    Hooks.modeScanner.accept(player, payload.mode());
+                }
+            });
             registrar.playToClient(ScanPointsPayload.TYPE, ScanPointsPayload.CODEC);
         });
     }

@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -24,10 +25,9 @@ public final class GameController {
     private GameController() {}
 
     public static void registerCommands(RegisterCommandsEvent event) {
-        var operatorCheck = Commands.hasPermission(new PermissionCheck.Require(
-                new Permission.HasCommandLevel(PermissionLevel.byId(2))));
         event.getDispatcher().register(Commands.literal("lidar")
-                .requires(operatorCheck)
+                .requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(
+                        new Permission.HasCommandLevel(PermissionLevel.byId(2)))))
                 .then(Commands.literal("setlobby").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     lobbyWorld = (ServerLevel) player.level();

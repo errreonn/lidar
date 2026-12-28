@@ -21,7 +21,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.8.2'
+          gradle-version: '9.9.0'
       - name: Build Fabric mods
         run: gradle --no-daemon clean build
       - name: Package server resource pack

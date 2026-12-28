@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[68,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="lidardevkit"
+version="2.2.0"
+displayName="LiDAR Local Devkit"
+authors="errreonn"
+description='''Enables LiDAR in a local integrated world for development.'''
+
+[[dependencies.lidardevkit]]
+modId="forge"
+mandatory=true
+versionRange="[68,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.lidardevkit]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.4.1,26.5)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.lidardevkit]]
+modId="lidar"
+mandatory=true
+versionRange="[2.2.0,)"
+ordering="AFTER"
+side="CLIENT"

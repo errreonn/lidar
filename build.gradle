@@ -1,35 +1,75 @@
-plugins { id 'net.neoforged.moddev' version '2.0.147' }
-base { archivesName = 'lidar-neoforge' }
-version = '2.0.0'
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
-sourceSets {
-    core { compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath }
-    devkit {
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        compileClasspath += sourceSets.core.output + sourceSets.core.compileClasspath
-    }
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-neoForge {
-    version = '26.2.0.75'
-    addModdingDependenciesTo(sourceSets.core)
-    addModdingDependenciesTo(sourceSets.devkit)
+
+group = project.group
+version = project.version
+base { archivesName = 'lidar-fabric' }
+
+loom {
+    splitEnvironmentSourceSets()
     mods {
-        lidar { sourceSet sourceSets.main }
-        lidarcore { sourceSet sourceSets.core }
+        lidar {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        lidarcore {
+            sourceSet sourceSets.core
+        }
+        lidardevkit {
+            sourceSet sourceSets.devkit
+        }
     }
 }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-def coreJar = tasks.register('coreJar', Jar) {
+
+sourceSets {
+    main {
+        java.setSrcDirs(['src/fabric/main/java'])
+        resources.setSrcDirs(['src/fabric/main/resources'])
+    }
+    client {
+        java.setSrcDirs(['src/fabric/client/java'])
+        resources.setSrcDirs(['src/fabric/client/resources'])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    core {
+        java.setSrcDirs(['src/fabric/core/java'])
+        resources.setSrcDirs(['src/fabric/core/resources'])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    devkit {
+        java.setSrcDirs(['src/fabric/devkit/java'])
+        resources.setSrcDirs(['src/fabric/devkit/resources'])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+tasks.register('coreJar', Jar) {
+    dependsOn tasks.named('coreClasses')
     from sourceSets.core.output
-    archiveBaseName = 'lidarcore-server'
+    archiveBaseName = 'lidarcore-server-fabric'
 }
-def devkitJar = tasks.register('devkitJar', Jar) {
-    dependsOn tasks.named('coreClasses'), tasks.named('devkitClasses')
-    from(sourceSets.core.output) {
-        exclude 'com/lidarhorror/core/LidarCore.class'
-        exclude 'META-INF/neoforge.mods.toml'
-    }
+
+tasks.register('devkitJar', Jar) {
+    dependsOn tasks.named('devkitClasses')
     from sourceSets.devkit.output
-    archiveBaseName = 'lidar-devkit'
+    archiveBaseName = 'lidar-devkit-fabric'
 }
-tasks.named('assemble') { dependsOn coreJar, devkitJar }
+
+tasks.named('assemble') {
+    dependsOn tasks.named('coreJar'), tasks.named('devkitJar')
+}

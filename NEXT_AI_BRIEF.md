@@ -1,6 +1,6 @@
 # LiDAR handoff: requirements, status, and next prompt
 
-Updated: 2026-12-28, continued after commit `732a672165cd2859edc9d066fee2f0501d27c301`; new persistence/round changes are being built and must be committed after validation.
+Updated: 2026-12-28, commit `ba2a6259c3f59840ccda06e33f6f52e13a118284`.
 
 ## User and working style
 
@@ -15,8 +15,8 @@ Updated: 2026-12-28, continued after commit `732a672165cd2859edc9d066fee2f0501d2
 - Repository: `https://github.com/errreonn/lidar`
 - Local checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild` (default branch in the latest observed remote state).
-- Latest pushed commit at handoff: `732a672165cd2859edc9d066fee2f0501d27c301` (`Add in-game LiDAR help command`).
-- Latest successful GitHub Actions run at handoff: [run #240](https://github.com/errreonn/lidar/actions/runs/52310409378), artifact `lidar-forge-rebuild` (contains regular jar and devkit jar).
+- Latest functional code commit at handoff: `ba2a6259c3f59840ccda06e33f6f52e13a118284` (`Persist LiDAR round settings and complete handoff`). Check `git rev-parse HEAD` for the latest branch head, which may also contain this brief update.
+- Latest successful GitHub Actions run before the unverified persistence commit: [run #240](https://github.com/errreonn/lidar/actions/runs/52310409378), artifact `lidar-forge-rebuild` (contains regular jar and devkit jar). Actions #241 is queued/running for the persistence commit.
 - Local build command used on this machine: `gradle --no-daemon clean build devkitJar`, Gradle 9.7.1, Java 25. `runClient` uses Forge 26.4 / Forge 67.0.8.
 - ForgeGradle 7.0.42 needs Java 8 visible as a Gradle toolchain while the game/client itself uses Java 25. The environment has a cached JDK 8 and a JDK 25 under `github-plugin-github-openai-curated-remote-2\work`.
 - Local run directory is `run-client-dev/` and is ignored by git. Do not commit generated worlds, configs, logs, or build outputs.
@@ -90,7 +90,7 @@ Updated: 2026-12-28, continued after commit `732a672165cd2859edc9d066fee2f0501d2
 ```text
 Continue the LiDAR Forge 26.4 rebuild in C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github on branch forge-26.4-rebuild. Read NEXT_AI_BRIEF.md first and inspect git status/current Actions before changing anything. Speak Russian, keep the user updated, and work autonomously without asking routine permission. The user wants the complete mod, not just a successful jar, and wants you to continue until about 5% context remains; then push a clean, tested state and provide a full honest report.
 
-Preserve all requirements in the brief: Forge 26.4 / Java 25; LiDAR by errreonn; delete all 360/sphere and debugger features/assets/text; scanner activates only in main/offhand; personal /lidar on/off; target commands permission-gated; server commands; separate keyless local devkit jar. Continue from current commit 732a672165cd2859edc9d066fee2f0501d27c301. Critical historical failure was raw Brigadier string()/integer() arguments crashing command-tree construction/world creation; current Minecraft StringArgument/IntegerArgument wrappers fixed it. Latest verified workflow is Actions #240, with artifact lidar-forge-rebuild. The full campaign/features from the original user-provided 1.20.1 JAR are still mostly unported.
+Preserve all requirements in the brief: Forge 26.4 / Java 25; LiDAR by errreonn; delete all 360/sphere and debugger features/assets/text; scanner activates only in main/offhand; personal /lidar on/off; target commands permission-gated; server commands; separate keyless local devkit jar. Begin from current branch HEAD. Latest functional code commit is ba2a6259c3f59840ccda06e33f6f52e13a118284. Critical historical failure was raw Brigadier string()/integer() arguments crashing command-tree construction/world creation; current Minecraft StringArgument/IntegerArgument wrappers fixed it. Latest fully verified workflow before that functional commit is Actions #240; #241 is for the scoreboard persistence change. The full campaign/features from the original user-provided 1.20.1 JAR are still mostly unported.
 
 First run the final live 26.4 test for current features (including the latest scoreboard persistence changes) and inspect logs. Then work through the remaining feature plan in small stages: proper help/config UI and upgrades, then campaign/maps/notes/audio/friend-double/arena/endings/bosses/dimensions/effects. Do not bulk-copy decompiled-original or lidar-rebuild CFR sources; they are legacy and incompatible. Do not bring back sphere/debugger. Run local clean build devkitJar, runtime-check, commit/push only the rebuild branch, wait for green CI and an artifact, and update NEXT_AI_BRIEF.md before reporting. Never call the whole mod complete while requested campaign pieces are still missing.
 ```

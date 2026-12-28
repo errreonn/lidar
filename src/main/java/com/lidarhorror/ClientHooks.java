@@ -16,10 +16,6 @@ import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-
-import java.lang.invoke.MethodHandles;
 
 public final class ClientHooks {
     private static final String MODE_OBJECTIVE = "lidar_mode";
@@ -31,20 +27,19 @@ public final class ClientHooks {
     private static String detected = "No return";
 
     public ClientHooks() {
-        BusGroup.DEFAULT.register(MethodHandles.lookup(), this);
+        RegisterKeyMappingsEvent.BUS.addListener(this::registerKeys);
+        AddGuiOverlayLayersEvent.BUS.addListener(this::addOverlay);
+        TickEvent.ClientTickEvent.Post.BUS.addListener(this::tick);
     }
 
-    @SubscribeEvent
     public void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(SCAN);
     }
 
-    @SubscribeEvent
     public void addOverlay(AddGuiOverlayLayersEvent event) {
         event.getLayeredDraw().add(OVERLAY_ID, (graphics, delta) -> render(graphics));
     }
 
-    @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         var player = minecraft.player;

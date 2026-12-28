@@ -16,7 +16,6 @@ import net.minecraft.world.scores.ScoreAccess;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 
 import java.util.Collection;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +31,6 @@ public final class LidarCommands {
     private static int minPlayers = 2;
     private static BlockPos lobby;
 
-    @SubscribeEvent
     public void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal("lidar")
             .then(literal("on")
@@ -103,7 +101,6 @@ public final class LidarCommands {
             .then(literal("buildmap").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(ctx -> buildMap(ctx.getSource().getServer(), ctx.getSource().getEntity(), ctx.getSource()))));
     }
 
-    @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (LidarBuild.DEVKIT || !(event.getEntity() instanceof ServerPlayer player)) return;
         if (!isAuthorized(player)) {

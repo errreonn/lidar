@@ -63,6 +63,7 @@ public final class GameController {
                             running = false;
                             infection = 1;
                             SCAN_COUNTS.clear();
+                            PhantomFigures.clear();
                             return reply(context.getSource(), "Игра остановлена");
                         }))
                         .then(Commands.literal("scare")
@@ -139,6 +140,7 @@ public final class GameController {
     }
 
     private static void tick(MinecraftServer server) {
+        server.getPlayerList().getPlayers().forEach(PhantomFigures::tick);
         if (!running || System.currentTimeMillis() < nextStage) return;
         nextStage += 5 * 60 * 1000L;
         infection = Math.min(10, infection + 1);
@@ -146,7 +148,13 @@ public final class GameController {
     }
 
     private static void scare(ServerPlayer player, int power) {
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60 + power * 10, 0, false, false));
+        switch (player.getRandom().nextInt(4)) {
+            case 0 -> player.addEffect(new MobEffectInstance(
+                    MobEffects.DARKNESS, 60 + power * 10, 0, false, false));
+            case 1 -> PhantomFigures.behind(player);
+            case 2 -> PhantomFigures.falseAlly(player);
+            default -> PhantomFigures.hit(player);
+        }
         player.sendSystemMessage(Component.literal("Лидар искажает изображение. Заражение: " + power));
     }
 }

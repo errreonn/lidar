@@ -39,6 +39,12 @@ public final class LidarCommands {
 
     public void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal("lidar")
+            .then(literal("help").executes(ctx -> {
+                for (String line : new String[]{"help", "enable", "modes", "server", "key"}) {
+                    ctx.getSource().sendSuccess(() -> Component.translatable("help.lidar." + line), false);
+                }
+                return 1;
+            }))
             .then(literal("on")
                 .executes(ctx -> setMode(ctx.getSource().getEntity(), ctx.getSource(), true))
                 .then(argument("targets", EntityArgument.entities())

@@ -15,5 +15,10 @@
   "hud.lidar.mode.blocks": "блоки",
   "hud.lidar.mode.entities": "сущности",
   "hud.lidar.mode.all": "всё",
-  "message.lidar.scan_mode": "Режим сканирования: %s."
+  "message.lidar.scan_mode": "Режим сканирования: %s.",
+  "help.lidar.help": "LiDAR by errreonn — справка",
+  "help.lidar.enable": "/lidar on и /lidar off включают или выключают твой сканер.",
+  "help.lidar.modes": "Удерживай LiDAR в любой руке и нажми R. Режимы: /lidar mode blocks, entities или all.",
+  "help.lidar.server": "Команды раунда: /lidar setlobby, minplayers, start, stop, status, scare и buildmap.",
+  "help.lidar.key": "На обычном сервере сначала введи /lidar key <ключ>. В одиночной игре используй devkit jar."
 }

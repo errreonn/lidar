@@ -30,19 +30,19 @@ sourceSets {
     client {
         java.setSrcDirs(['src/fabric/client/java'])
         resources.setSrcDirs(['src/fabric/client/resources'])
-        compileClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }
     core {
         java.setSrcDirs(['src/fabric/core/java'])
         resources.setSrcDirs(['src/fabric/core/resources'])
-        compileClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }
     devkit {
         java.setSrcDirs(['src/fabric/devkit/java'])
         resources.setSrcDirs(['src/fabric/devkit/resources'])
-        compileClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }
 }
@@ -51,6 +51,13 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

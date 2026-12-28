@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[68,)"
+loaderVersion="[67,)"
 license="All Rights Reserved"
 
 [[mods]]
@@ -12,14 +12,14 @@ description='''Key-locked dedicated server gameplay core.'''
 [[dependencies.lidarcore]]
 modId="forge"
 mandatory=true
-versionRange="[68,)"
+versionRange="[67,68)"
 ordering="NONE"
 side="SERVER"
 
 [[dependencies.lidarcore]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.4.1,26.5)"
+versionRange="[26.4,26.5)"
 ordering="NONE"
 side="SERVER"
 

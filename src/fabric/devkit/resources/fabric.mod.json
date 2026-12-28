@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "lidardevkit",
+  "version": "2.1.0",
+  "name": "LiDAR Local Devkit",
+  "description": "Enables LiDAR in a local integrated world for development.",
+  "authors": ["errreonn"],
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "main": ["com.lidarhorror.fabric.LidarDevkit"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*",
+    "lidar": "2.1.0"
+  }
+}

@@ -2,6 +2,8 @@ name: build
 on:
   push:
     branches: [main, fabric-26.2-rewrite]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

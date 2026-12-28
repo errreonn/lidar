@@ -15,6 +15,7 @@ import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.ScoreAccess;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -31,11 +32,9 @@ public final class LidarCommands {
     private static final String MODE_OBJECTIVE = "lidar_mode";
     private static final String SCAN_OBJECTIVE = "lidar_scan";
     private static final String AUTH_OBJECTIVE = "lidar_auth";
+    private static final String SETTINGS_OBJECTIVE = "lidar_settings";
     private static final PermissionProviderCheck<CommandSourceStack> GAMEMASTER =
         new PermissionProviderCheck<>(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
-    private static boolean running;
-    private static int minPlayers = 2;
-    private static BlockPos lobby;
 
     public void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal("lidar")
@@ -68,36 +67,53 @@ public final class LidarCommands {
                     .then(argument("y", IntegerArgument.integer())
                         .then(argument("z", IntegerArgument.integer())
                             .executes(ctx -> {
-                                lobby = new BlockPos(IntegerArgument.getInteger(ctx, "x"), IntegerArgument.getInteger(ctx, "y"), IntegerArgument.getInteger(ctx, "z"));
-                                ctx.getSource().sendSuccess(() -> Component.literal("LiDAR lobby set to " + lobby.toShortString()), true);
+                                BlockPos position = new BlockPos(IntegerArgument.getInteger(ctx, "x"), IntegerArgument.getInteger(ctx, "y"), IntegerArgument.getInteger(ctx, "z"));
+                                setPersistent(ctx.getSource().getServer(), "lobby_x", position.getX());
+                                setPersistent(ctx.getSource().getServer(), "lobby_y", position.getY());
+                                setPersistent(ctx.getSource().getServer(), "lobby_z", position.getZ());
+                                ctx.getSource().sendSuccess(() -> Component.literal("LiDAR lobby set to " + position.toShortString()), true);
                                 return 1;
                             })))))
             .then(literal("minplayers")
                 .requires(GAMEMASTER)
                 .then(argument("count", IntegerArgument.integer(1, 100))
                     .executes(ctx -> {
-                        minPlayers = IntegerArgument.getInteger(ctx, "count");
-                        ctx.getSource().sendSuccess(() -> Component.literal("LiDAR minimum players: " + minPlayers), true);
-                        return minPlayers;
+                        int minimum = IntegerArgument.getInteger(ctx, "count");
+                        setPersistent(ctx.getSource().getServer(), "minimum", minimum);
+                        ctx.getSource().sendSuccess(() -> Component.literal("LiDAR minimum players: " + minimum), true);
+                        return minimum;
                     })))
             .then(literal("start").requires(GAMEMASTER).executes(ctx -> {
                 int online = ctx.getSource().getServer().getPlayerList().getPlayers().size();
-                if (online < minPlayers) {
-                    ctx.getSource().sendFailure(Component.literal("LiDAR needs " + minPlayers + " players; " + online + " are online."));
+                int minimum = getPersistent(ctx.getSource().getServer(), "minimum", LidarBuild.DEVKIT ? 1 : 2);
+                if (online < minimum) {
+                    ctx.getSource().sendFailure(Component.literal("LiDAR needs " + minimum + " players; " + online + " are online."));
                     return 0;
                 }
-                running = true;
-                ctx.getSource().sendSuccess(() -> Component.literal("LiDAR game started."), true);
+                setPersistent(ctx.getSource().getServer(), "running", 1);
+                for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers()) {
+                    if (isAuthorized(player)) setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
+                    if (player != ctx.getSource().getEntity()) player.sendSystemMessage(Component.translatable("message.lidar.round_started"));
+                }
+                ctx.getSource().sendSuccess(() -> Component.translatable("message.lidar.round_started"), false);
                 return 1;
             }))
             .then(literal("stop").requires(GAMEMASTER).executes(ctx -> {
-                running = false;
-                ctx.getSource().sendSuccess(() -> Component.literal("LiDAR game stopped."), true);
+                setPersistent(ctx.getSource().getServer(), "running", 0);
+                for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers()) {
+                    setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 0);
+                    if (player != ctx.getSource().getEntity()) player.sendSystemMessage(Component.translatable("message.lidar.round_stopped"));
+                }
+                ctx.getSource().sendSuccess(() -> Component.translatable("message.lidar.round_stopped"), false);
                 return 1;
             }))
             .then(literal("status").executes(ctx -> {
-                String place = lobby == null ? "not set" : lobby.toShortString();
-                ctx.getSource().sendSuccess(() -> Component.literal("LiDAR: " + (running ? "running" : "stopped") + "; players " + ctx.getSource().getServer().getPlayerList().getPlayers().size() + "/" + minPlayers + "; lobby " + place), false);
+                MinecraftServer server = ctx.getSource().getServer();
+                BlockPos place = getLobby(server);
+                int minimum = getPersistent(server, "minimum", LidarBuild.DEVKIT ? 1 : 2);
+                boolean running = getPersistent(server, "running", 0) != 0;
+                String lobbyText = place == null ? "not set" : place.toShortString();
+                ctx.getSource().sendSuccess(() -> Component.literal("LiDAR: " + (running ? "running" : "stopped") + "; players " + server.getPlayerList().getPlayers().size() + "/" + minimum + "; lobby " + lobbyText), false);
                 return 1;
             }))
             .then(literal("scare")
@@ -219,7 +235,37 @@ public final class LidarCommands {
         score.set(value);
     }
 
+    private static void setPersistent(MinecraftServer server, String name, int value) {
+        Objective objective = getSettingsObjective(server);
+        server.getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#lidar_" + name), objective).set(value);
+    }
+
+    private static int getPersistent(MinecraftServer server, String name, int fallback) {
+        Objective objective = server.getScoreboard().getObjective(SETTINGS_OBJECTIVE);
+        if (objective == null) return fallback;
+        var score = server.getScoreboard().getPlayerScoreInfo(ScoreHolder.forNameOnly("#lidar_" + name), objective);
+        return score == null ? fallback : score.value();
+    }
+
+    private static Objective getSettingsObjective(MinecraftServer server) {
+        Objective objective = server.getScoreboard().getObjective(SETTINGS_OBJECTIVE);
+        if (objective == null) {
+            objective = server.getScoreboard().addObjective(SETTINGS_OBJECTIVE, ObjectiveCriteria.DUMMY,
+                Component.literal("LiDAR settings"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        }
+        return objective;
+    }
+
+    private static BlockPos getLobby(MinecraftServer server) {
+        int missing = Integer.MIN_VALUE;
+        int x = getPersistent(server, "lobby_x", missing);
+        int y = getPersistent(server, "lobby_y", missing);
+        int z = getPersistent(server, "lobby_z", missing);
+        return x == missing || y == missing || z == missing ? null : new BlockPos(x, y, z);
+    }
+
     private static int buildMap(MinecraftServer server, Entity sourceEntity, net.minecraft.commands.CommandSourceStack source) {
+        BlockPos lobby = getLobby(server);
         BlockPos center = lobby != null ? lobby : sourceEntity == null ? null : sourceEntity.blockPosition();
         if (center == null) {
             source.sendFailure(Component.literal("Set a lobby or run this command in the world."));
@@ -237,7 +283,4 @@ public final class LidarCommands {
         return 1;
     }
 
-    public static boolean running() {
-        return running;
-    }
 }

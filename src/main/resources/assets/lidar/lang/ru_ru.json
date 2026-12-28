@@ -20,5 +20,7 @@
   "help.lidar.enable": "/lidar on и /lidar off включают или выключают твой сканер.",
   "help.lidar.modes": "Удерживай LiDAR в любой руке и нажми R. Режимы: /lidar mode blocks, entities или all.",
   "help.lidar.server": "Команды раунда: /lidar setlobby, minplayers, start, stop, status, scare и buildmap.",
-  "help.lidar.key": "На обычном сервере сначала введи /lidar key <ключ>. В одиночной игре используй devkit jar."
+  "help.lidar.key": "На обычном сервере сначала введи /lidar key <ключ>. В одиночной игре используй devkit jar.",
+  "message.lidar.round_started": "LiDAR раунд начался. Сканирование включено для авторизованных игроков.",
+  "message.lidar.round_stopped": "LiDAR раунд завершён. Сканирование выключено."
 }

@@ -20,5 +20,7 @@
   "help.lidar.enable": "/lidar on and /lidar off enable or disable your scanner.",
   "help.lidar.modes": "Hold LiDAR in either hand and press R. Modes: /lidar mode blocks, entities, or all.",
   "help.lidar.server": "Round commands: /lidar setlobby, minplayers, start, stop, status, scare, and buildmap.",
-  "help.lidar.key": "On a regular server, enter /lidar key <key> first. Use the devkit jar in singleplayer."
+  "help.lidar.key": "On a regular server, enter /lidar key <key> first. Use the devkit jar in singleplayer.",
+  "message.lidar.round_started": "The LiDAR round has started. Scanning is enabled for authorized players.",
+  "message.lidar.round_stopped": "The LiDAR round has ended. Scanning is disabled."
 }

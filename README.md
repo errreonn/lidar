@@ -11,7 +11,7 @@ LiDAR by errreonn for Minecraft Forge 26.4 and Java 25.
 
 ## Server commands
 
-`/lidar setlobby <x> <y> <z>` saves the lobby position for the current server session. `/lidar minplayers <count>` sets the minimum player count; `/lidar start` and `/lidar stop` toggle the round state; `/lidar status` reports it. `/lidar scare <targets>` sends the LiDAR warning to selected entities. `/lidar buildmap` builds a small lit lobby platform at the saved lobby position or at the command user's location.
+`/lidar setlobby <x> <y> <z>` saves the lobby position in the world scoreboard. `/lidar minplayers <count>` sets and saves the minimum player count; `/lidar start` enables scanning for authorized players and broadcasts the round start, while `/lidar stop` disables scanning and broadcasts the end. `/lidar status` reports the saved state. `/lidar scare <targets>` sends the LiDAR warning to selected entities. `/lidar buildmap` builds a small lit lobby platform at the saved lobby position or at the command user's location.
 
 ## Builds
 

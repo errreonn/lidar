@@ -178,5 +178,6 @@
   "subtitles.lidar.scan_local_inverse": "Corrupted signal",
   "subtitles.lidar.scan_sweep_inverse": "Corrupted signal",
   "subtitles.lidar.scan_360_inverse": "Corrupted signal",
-  "itemGroup.lidar": "LiDAR_x180n4"
+  "itemGroup.lidar": "LiDAR_x180n4",
+  "key.category.lidar.scanner": "LiDAR Scanner"
 }

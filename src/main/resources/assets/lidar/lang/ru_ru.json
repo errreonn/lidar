@@ -178,5 +178,6 @@
   "subtitles.lidar.scan_local_inverse": "Искажённый сигнал",
   "subtitles.lidar.scan_sweep_inverse": "Искажённый сигнал",
   "subtitles.lidar.scan_360_inverse": "Искажённый сигнал",
-  "itemGroup.lidar": "LiDAR_x180n4"
+  "itemGroup.lidar": "LiDAR_x180n4",
+  "key.category.lidar.scanner": "LiDAR / Сканер"
 }

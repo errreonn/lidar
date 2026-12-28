@@ -20,14 +20,14 @@ sourceSets {
         resources.setSrcDirs(['src/main/resources'])
     }
     core {
-        java.srcDir 'src/forge/core/java'
-        resources.srcDir 'src/forge/core/resources'
+        java.setSrcDirs(['src/forge/core/java'])
+        resources.setSrcDirs(['src/forge/core/resources'])
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }
     devkit {
-        java.srcDir 'src/forge/devkit/java'
-        resources.srcDir 'src/forge/devkit/resources'
+        java.setSrcDirs(['src/forge/devkit/java'])
+        resources.setSrcDirs(['src/forge/devkit/resources'])
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }

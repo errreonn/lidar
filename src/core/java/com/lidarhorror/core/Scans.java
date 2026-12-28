@@ -36,12 +36,12 @@ public final class Scans {
         if (mode < LOCAL || mode > SPHERE) return;
         if (mode == FULL && !hasCard(p, "full_scan_card")) {
             p.sendSystemMessage(Component.translatable("hud.lidar.card_required",
-                    Component.translatable("item.lidar.full_scan_card")), true);
+                    Component.translatable("item.lidar.full_scan_card")));
             return;
         }
         if (mode == SPHERE && !hasCard(p, "sphere_scan_card")) {
             p.sendSystemMessage(Component.translatable("hud.lidar.card_required",
-                    Component.translatable("item.lidar.sphere_scan_card")), true);
+                    Component.translatable("item.lidar.sphere_scan_card")));
             return;
         }
 

@@ -34,8 +34,8 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
 import net.minecraftforge.client.event.sound.PlayStreamingSourceEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.openal.AL;
 import org.lwjgl.openal.AL10;
@@ -116,12 +116,12 @@ public class ModAudio {
         }
     }
 
-    @SubscribeEvent(priority=EventPriority.LOWEST)
+    @SubscribeEvent(priority=Priority.LOWEST)
     public static void sound(PlaySoundSourceEvent event) {
         ModAudio.start(event.getSound(), event.getChannel());
     }
 
-    @SubscribeEvent(priority=EventPriority.LOWEST)
+    @SubscribeEvent(priority=Priority.LOWEST)
     public static void stream(PlayStreamingSourceEvent event) {
         ModAudio.start(event.getSound(), event.getChannel());
     }

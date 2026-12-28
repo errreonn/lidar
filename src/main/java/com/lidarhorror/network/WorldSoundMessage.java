@@ -3,16 +3,16 @@
  * 
  * Could not load the following classes:
  *  net.minecraft.network.FriendlyByteBuf
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.world.phys.Vec3
  */
 package com.lidarhorror.network;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
-public record WorldSoundMessage(ResourceLocation sound, Vec3 at, float volume, float pitch) {
+public record WorldSoundMessage(Identifier sound, Vec3 at, float volume, float pitch) {
     public WorldSoundMessage {
         if (sound == null || !Double.isFinite(at.x + at.y + at.z) || !Float.isFinite(volume + pitch) || volume < 0.0f || volume > 4.0f || pitch <= 0.0f || pitch > 4.0f) {
             throw new IllegalArgumentException("Invalid world sound");
@@ -29,7 +29,7 @@ public record WorldSoundMessage(ResourceLocation sound, Vec3 at, float volume, f
     }
 
     public static WorldSoundMessage decode(FriendlyByteBuf b) {
-        return new WorldSoundMessage(b.readResourceLocation(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readFloat());
+        return new WorldSoundMessage(b.readIdentifier(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readFloat());
     }
 }
 

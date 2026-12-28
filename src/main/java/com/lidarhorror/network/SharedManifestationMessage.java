@@ -5,7 +5,7 @@
  *  net.minecraft.core.registries.Registries
  *  net.minecraft.network.FriendlyByteBuf
  *  net.minecraft.resources.ResourceKey
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.world.level.Level
  */
 package com.lidarhorror.network;
@@ -15,7 +15,7 @@ import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 public record SharedManifestationMessage(UUID owner, ResourceKey<Level> dimension, HorrorMessage visual, int color) {
@@ -39,7 +39,7 @@ public record SharedManifestationMessage(UUID owner, ResourceKey<Level> dimensio
     }
 
     public static SharedManifestationMessage decode(FriendlyByteBuf buffer) {
-        return new SharedManifestationMessage(buffer.readUUID(), (ResourceKey<Level>)ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (ResourceLocation)buffer.readResourceLocation()), HorrorMessage.decode(buffer), buffer.readInt());
+        return new SharedManifestationMessage(buffer.readUUID(), (ResourceKey<Level>)ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (Identifier)buffer.readIdentifier()), HorrorMessage.decode(buffer), buffer.readInt());
     }
 }
 

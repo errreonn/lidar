@@ -20,7 +20,7 @@
  *  net.minecraft.client.renderer.ShaderInstance
  *  net.minecraft.core.Vec3i
  *  net.minecraft.network.chat.Component
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.world.entity.Entity
  *  net.minecraft.world.level.ClipContext
  *  net.minecraft.world.level.ClipContext$Block
@@ -69,7 +69,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -232,7 +232,7 @@ public class WorldImprints {
                 if (stamp.kind == HitAftereffect.IMPACT_MEMORY.code) {
                     shader.getId("Image", (Object)stamp.image.lambda$blitToScreen$4());
                 } else {
-                    RenderSystem.setShaderTexture((int)0, (ResourceLocation)AnomalyFaceColors.REFERENCE);
+                    RenderSystem.setShaderTexture((int)0, (Identifier)AnomalyFaceColors.REFERENCE);
                     shader.getId("Image", (Object)RenderSystem.getShaderTexture((int)0));
                 }
                 vertices.lambda$intConsumer$1(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);

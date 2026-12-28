@@ -9,7 +9,7 @@
  *  com.mojang.blaze3d.vertex.BufferUploader
  *  net.minecraft.client.Minecraft
  *  net.minecraft.client.renderer.ShaderInstance
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.world.phys.AABB
  *  net.minecraft.world.phys.Vec3
  *  org.joml.Matrix4f
@@ -40,7 +40,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -50,7 +50,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 public class PointScreens {
-    public static final ResourceLocation DEATH = new ResourceLocation("lidar", "textures/death_screen.png");
+    public static final Identifier DEATH = Identifier.fromNamespaceAndPath("lidar", "textures/death_screen.png");
     private static final Map<PointMemory, LinkedHashMap<Integer, Frame>> BANKS = new IdentityHashMap<PointMemory, LinkedHashMap<Integer, Frame>>();
     private static final Matrix4f lastView = new Matrix4f();
     private static final Matrix4f lastProjection = new Matrix4f();
@@ -159,7 +159,7 @@ public class PointScreens {
                 if (frame.kind == HitAftereffect.IMPACT_MEMORY.code) {
                     shader.getId("Image", (Object)frame.image.lambda$blitToScreen$4());
                 } else {
-                    RenderSystem.setShaderTexture((int)0, (ResourceLocation)DEATH);
+                    RenderSystem.setShaderTexture((int)0, (Identifier)DEATH);
                     shader.getId("Image", (Object)RenderSystem.getShaderTexture((int)0));
                 }
                 Vec3 delta = frame.eye.multiply(eye);

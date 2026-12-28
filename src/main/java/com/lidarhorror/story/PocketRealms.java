@@ -8,7 +8,7 @@
  *  net.minecraft.core.registries.Registries
  *  net.minecraft.nbt.CompoundTag
  *  net.minecraft.resources.ResourceKey
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.server.MinecraftServer
  *  net.minecraft.server.level.ServerLevel
  *  net.minecraft.server.level.ServerPlayer
@@ -55,7 +55,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,13 +78,13 @@ import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
 
 @Mod.EventBusSubscriber(modid="lidar")
 public class PocketRealms {
-    public static final ResourceKey<Level> LEVEL = ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (ResourceLocation)new ResourceLocation("lidar", "interstice"));
+    public static final ResourceKey<Level> LEVEL = ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (Identifier)Identifier.fromNamespaceAndPath("lidar", "interstice"));
     private static final String ITEM_OWNER = "lidar.pocketOwner";
 
     @SubscribeEvent
@@ -334,7 +334,7 @@ public class PocketRealms {
                 item.discard();
             }
         }
-        if ((level = player.server.getLevel(key = ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (ResourceLocation)new ResourceLocation(tag.getString("Home"))))) == null) {
+        if ((level = player.server.getLevel(key = ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (Identifier)Identifier.parse(tag.getString("Home"))))) == null) {
             EndArena.returnHome(player);
         } else {
             Vec3 home = new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));

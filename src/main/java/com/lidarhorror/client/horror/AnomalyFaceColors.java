@@ -5,7 +5,7 @@
  *  com.mojang.blaze3d.platform.NativeImage
  *  com.mojang.logging.LogUtils
  *  net.minecraft.client.Minecraft
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  */
 package com.lidarhorror.client.horror;
 
@@ -15,10 +15,10 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class AnomalyFaceColors {
-    public static final ResourceLocation REFERENCE = new ResourceLocation("lidar", "textures/entity/entity_face.png");
+    public static final Identifier REFERENCE = Identifier.fromNamespaceAndPath("lidar", "textures/entity/entity_face.png");
     private static NativeImage pixels;
     private static boolean attempted;
 

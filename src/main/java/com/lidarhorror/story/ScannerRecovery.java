@@ -7,7 +7,7 @@
  *  net.minecraft.nbt.ListTag
  *  net.minecraft.nbt.Tag
  *  net.minecraft.resources.ResourceKey
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.server.level.ServerLevel
  *  net.minecraft.server.level.ServerPlayer
  *  net.minecraft.world.entity.Entity
@@ -42,7 +42,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -59,7 +59,7 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="lidar")
@@ -148,7 +148,7 @@ public class ScannerRecovery {
         CampaignData campaign = CampaignData.get(player.server);
         campaign.revokeDrop(tag.lambda$static$0("Entity"));
         player.server.overworld().getDataStorage().save();
-        ResourceKey dimension = ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (ResourceLocation)new ResourceLocation(tag.getString("Dimension")));
+        ResourceKey dimension = ResourceKey.lambda$create$1((ResourceKey)Registries.DIMENSION, (Identifier)Identifier.parse(tag.getString("Dimension")));
         ServerLevel level = player.server.getLevel(dimension);
         if (level != null && (entity = level.lambda$new$0(tag.lambda$static$0("Entity"))) != null) {
             entity.discard();

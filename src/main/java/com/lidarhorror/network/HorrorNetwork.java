@@ -3,7 +3,7 @@
  * 
  * Could not load the following classes:
  *  net.minecraft.core.BlockPos
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.server.level.ServerPlayer
  *  net.minecraft.sounds.SoundEvent
  *  net.minecraft.world.phys.Vec3
@@ -40,7 +40,7 @@ import com.lidarhorror.network.WorldSoundMessage;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +54,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public class HorrorNetwork {
     private static final String VERSION = Edition.ENTITY ? "10" : "10-without-entity";
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel((ResourceLocation)new ResourceLocation("lidar", "presence"), () -> VERSION, VERSION::equals, VERSION::equals);
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel((Identifier)Identifier.fromNamespaceAndPath("lidar", "presence"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     public static void register() {
         CHANNEL.registerMessage(10, SharedManifestationMessage.class, SharedManifestationMessage::encode, SharedManifestationMessage::decode, (message, context) -> {

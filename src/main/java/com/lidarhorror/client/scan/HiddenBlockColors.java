@@ -5,7 +5,7 @@
  *  com.mojang.blaze3d.platform.NativeImage
  *  com.mojang.logging.LogUtils
  *  net.minecraft.client.Minecraft
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  */
 package com.lidarhorror.client.scan;
 
@@ -17,7 +17,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class HiddenBlockColors {
     public static final int SURFACE_CODE = 4000000;
@@ -37,7 +37,7 @@ public class HiddenBlockColors {
         }
         NativeImage im = IMAGES.get((Object)material);
         if (im == null && !MISSING.contains((Object)material)) {
-            try (InputStream stream = Minecraft.getInstance().getResourceManager().getResourceOrThrow(new ResourceLocation("lidar", "textures/block/" + material.texture + ".png")).open();){
+            try (InputStream stream = Minecraft.getInstance().getResourceManager().getResourceOrThrow(Identifier.fromNamespaceAndPath("lidar", "textures/block/" + material.texture + ".png")).open();){
                 im = NativeImage.resizeSubRectTo((InputStream)stream);
                 IMAGES.put(material, im);
             }

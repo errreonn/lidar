@@ -49,8 +49,8 @@ import net.minecraftforge.client.event.RenderHighlightEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="lidar", value={Dist.CLIENT})
@@ -64,7 +64,7 @@ public class ClientEvents {
         }
     }
 
-    @SubscribeEvent(priority=EventPriority.LOWEST)
+    @SubscribeEvent(priority=Priority.LOWEST)
     public static void renderLevel(RenderLevelStageEvent event) {
         if (LidarClient.INSTANCE.isDark() || LidarClient.INSTANCE.isActive()) {
             LidarClient.INSTANCE.renderer().onRenderStage(event);

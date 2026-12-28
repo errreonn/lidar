@@ -10,7 +10,7 @@
  *  net.minecraft.client.sounds.SoundManager
  *  net.minecraft.client.sounds.WeighedSoundEvents
  *  net.minecraft.core.BlockPos
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.sounds.SoundEvent
  *  net.minecraft.sounds.SoundSource
  *  net.minecraft.util.RandomSource
@@ -38,7 +38,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -48,7 +48,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="lidarhorror", value={Dist.CLIENT})
@@ -145,11 +145,11 @@ public class ActionSounds {
         }
     }
 
-    public static ResourceLocation lastStepSample() {
+    public static Identifier lastStepSample() {
         return step == null || ActionSounds.step.sample == null ? null : ActionSounds.step.sample.preloadIfRequired();
     }
 
-    public static ResourceLocation lastBlockSample() {
+    public static Identifier lastBlockSample() {
         return block == null || ActionSounds.block.sample == null ? null : ActionSounds.block.sample.preloadIfRequired();
     }
 
@@ -176,7 +176,7 @@ public class ActionSounds {
         }
     }
 
-    private record Recording(ResourceLocation event, Sound sample, float volume, float pitch) {
+    private record Recording(Identifier event, Sound sample, float volume, float pitch) {
     }
 }
 

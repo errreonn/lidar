@@ -13,7 +13,7 @@
  *  net.minecraft.core.BlockPos
  *  net.minecraft.core.BlockPos$MutableBlockPos
  *  net.minecraft.core.Direction
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.tags.FluidTags
  *  net.minecraft.util.RandomSource
  *  net.minecraft.world.entity.Entity
@@ -57,7 +57,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -85,7 +85,7 @@ public class PerceptionColors {
     public static final int ORE = 1125779711;
     private static final Map<BlockState, List<BakedQuad>> QUADS = new IdentityHashMap<BlockState, List<BakedQuad>>();
     private static final Map<TextureAtlasSprite, Integer> SPRITES = new IdentityHashMap<TextureAtlasSprite, Integer>();
-    private static final Map<ResourceLocation, Integer> TEXTURES = new HashMap<ResourceLocation, Integer>();
+    private static final Map<Identifier, Integer> TEXTURES = new HashMap<Identifier, Integer>();
     private static final Map<TextureAtlasSprite, Boolean> ANIMATED = new IdentityHashMap<TextureAtlasSprite, Boolean>();
     private static final Map<ModelKey, List<BakedQuad>> HIT_QUADS = new LinkedHashMap<ModelKey, List<BakedQuad>>(128, 0.75f, true){
 
@@ -196,7 +196,7 @@ public class PerceptionColors {
             return PerceptionColors.linearRgba(BiomeColors.getAverageWaterColor((BlockAndTintGetter)mc.level, (BlockPos)pos));
         }
         if (fluid && state.getFluidState().canBeReplacedWith(FluidTags.LAVA)) {
-            ResourceLocation texture = IClientFluidTypeExtensions.of((FluidState)state.getFluidState()).getStillTexture();
+            Identifier texture = IClientFluidTypeExtensions.of((FluidState)state.getFluidState()).getStillTexture();
             return PerceptionColors.linearRgba(PerceptionColors.spritePalette((TextureAtlasSprite)mc.lambda$new$2(InventoryMenu.BLOCK_ATLAS).apply(texture)));
         }
         long r = 0L;
@@ -223,7 +223,7 @@ public class PerceptionColors {
             BakedModel model = mc.getItemRenderer().onResourceManagerReload(item.getItem(), (Level)mc.level, null, 0);
             return PerceptionColors.linearRgba(PerceptionColors.spritePalette(model.getParticleIcon()));
         }
-        ResourceLocation texture = mc.getEntityRenderDispatcher().onResourceManagerReload(entity).getRenderOffset(entity);
+        Identifier texture = mc.getEntityRenderDispatcher().onResourceManagerReload(entity).getRenderOffset(entity);
         int rgb = TEXTURES.computeIfAbsent(texture, key -> {
             try (InputStream input = mc.getResourceManager().open(key);){
                 Integer n;

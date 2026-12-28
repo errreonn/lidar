@@ -5,7 +5,7 @@
  *  net.minecraft.client.renderer.culling.Frustum
  *  net.minecraft.client.renderer.entity.EntityRenderer
  *  net.minecraft.client.renderer.entity.EntityRendererProvider$Context
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  */
 package com.lidarhorror.client.horror;
 
@@ -13,7 +13,7 @@ import com.lidarhorror.story.PresenceBossEntity;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class HiddenBossRenderer
 extends EntityRenderer<PresenceBossEntity> {
@@ -26,8 +26,8 @@ extends EntityRenderer<PresenceBossEntity> {
         return false;
     }
 
-    public ResourceLocation getTextureLocation(PresenceBossEntity entity) {
-        return new ResourceLocation("minecraft", "textures/misc/white.png");
+    public Identifier getTextureLocation(PresenceBossEntity entity) {
+        return Identifier.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
     }
 }
 

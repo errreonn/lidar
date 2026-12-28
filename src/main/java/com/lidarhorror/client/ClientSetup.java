@@ -7,7 +7,7 @@
  *  net.minecraft.client.KeyMapping
  *  net.minecraft.client.gui.screens.MenuScreens
  *  net.minecraft.client.renderer.ShaderInstance
- *  net.minecraft.resources.ResourceLocation
+ *  net.minecraft.resources.Identifier
  *  net.minecraft.world.entity.EntityType
  *  net.minecraft.world.inventory.MenuType
  *  net.minecraftforge.api.distmarker.Dist
@@ -45,7 +45,7 @@ import java.io.IOException;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.api.distmarker.Dist;
@@ -55,7 +55,7 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -100,16 +100,16 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "point_screen"), DefaultVertexFormat.POSITION), PointScreens::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "world_imprint"), DefaultVertexFormat.POSITION_TEX), WorldImprints::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_area"), DefaultVertexFormat.POSITION), SurfaceAreaCapture::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_scene"), DefaultVertexFormat.POSITION_COLOR_TEX), SphereCapture::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "sphere_sample"), DefaultVertexFormat.POSITION), SurfaceSampler::setSphereShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "anomaly_surface"), DefaultVertexFormat.POSITION), AnomalySurfaceCapture::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "entity_mask"), DefaultVertexFormat.POSITION_COLOR_TEX), EntityMaskCapture::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "points"), DefaultVertexFormat.POSITION_COLOR), LidarRenderer::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "surface_sample"), DefaultVertexFormat.POSITION), SurfaceSampler::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("lidar", "vhs"), DefaultVertexFormat.POSITION), VhsPostProcessor::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "point_screen"), DefaultVertexFormat.POSITION), PointScreens::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "world_imprint"), DefaultVertexFormat.POSITION_TEX), WorldImprints::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "sphere_area"), DefaultVertexFormat.POSITION), SurfaceAreaCapture::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "sphere_scene"), DefaultVertexFormat.POSITION_COLOR_TEX), SphereCapture::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "sphere_sample"), DefaultVertexFormat.POSITION), SurfaceSampler::setSphereShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "anomaly_surface"), DefaultVertexFormat.POSITION), AnomalySurfaceCapture::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "entity_mask"), DefaultVertexFormat.POSITION_COLOR_TEX), EntityMaskCapture::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "points"), DefaultVertexFormat.POSITION_COLOR), LidarRenderer::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "surface_sample"), DefaultVertexFormat.POSITION), SurfaceSampler::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Identifier.fromNamespaceAndPath("lidar", "vhs"), DefaultVertexFormat.POSITION), VhsPostProcessor::setShader);
     }
 }
 

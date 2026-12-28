@@ -1,6 +1,7 @@
 package com.lidarhorror.core;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.lidarhorror.Hooks;
 import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -78,8 +79,8 @@ public final class HorrorGame {
                 }))
                 .then(Commands.literal("start").executes(c -> {
                     MinecraftServer server = c.getSource().getServer();
-                    if (!server.isDedicatedServer()) {
-                        return reply(c.getSource(), "Только на выделенном сервере");
+                    if (!server.isDedicatedServer() && !Hooks.localDev) {
+                        return reply(c.getSource(), "Только на сервере или в локальном devkit");
                     }
                     if (lobby == null || lobbyWorld == null) {
                         return reply(c.getSource(), "Сначала задайте лобби командой /lidar setlobby");

@@ -2,7 +2,6 @@ package com.lidarhorror;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Type;
-import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -26,15 +25,12 @@ public class LidarModClient {
             "key.lidar.scan", Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     private static final KeyMapping FULL = new KeyMapping(
             "key.lidar.full_scan", Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
-    private static final KeyMapping SPHERE = new KeyMapping(
-            "key.lidar.sphere_scan", Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 
     public LidarModClient(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
             event.register(LOCAL);
             event.register(FULL);
-            event.register(SPHERE);
         });
         modBus.addListener((RegisterClientPayloadHandlersEvent event) ->
                 event.register(ScanPointsPayload.TYPE, (payload, context) -> {
@@ -51,7 +47,6 @@ public class LidarModClient {
             if (Minecraft.getInstance().player == null) return;
             while (LOCAL.consumeClick()) ClientPacketDistributor.sendToServer(new ScanRequestPayload(0));
             while (FULL.consumeClick()) ClientPacketDistributor.sendToServer(new ScanRequestPayload(1));
-            while (SPHERE.consumeClick()) ClientPacketDistributor.sendToServer(new ScanRequestPayload(2));
         });
     }
 }

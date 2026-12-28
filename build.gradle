@@ -4,10 +4,15 @@ version = '2.0.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 sourceSets {
     core { compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath }
+    devkit {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        compileClasspath += sourceSets.core.output + sourceSets.core.compileClasspath
+    }
 }
 neoForge {
     version = '26.2.0.75'
     addModdingDependenciesTo(sourceSets.core)
+    addModdingDependenciesTo(sourceSets.devkit)
     mods {
         lidar { sourceSet sourceSets.main }
         lidarcore { sourceSet sourceSets.core }
@@ -18,4 +23,13 @@ def coreJar = tasks.register('coreJar', Jar) {
     from sourceSets.core.output
     archiveBaseName = 'lidarcore-server'
 }
-tasks.named('assemble') { dependsOn coreJar }
+def devkitJar = tasks.register('devkitJar', Jar) {
+    dependsOn tasks.named('coreClasses'), tasks.named('devkitClasses')
+    from(sourceSets.core.output) {
+        exclude 'com/lidarhorror/core/LidarCore.class'
+        exclude 'META-INF/neoforge.mods.toml'
+    }
+    from sourceSets.devkit.output
+    archiveBaseName = 'lidar-devkit'
+}
+tasks.named('assemble') { dependsOn coreJar, devkitJar }

@@ -40,6 +40,11 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
+          name: lidar-devkit-26.2
+          path: build/libs/lidar-devkit-*.jar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: lidar-resourcepack-26.2
           path: build/LiDAR-resourcepack-26.2.zip
           if-no-files-found: error

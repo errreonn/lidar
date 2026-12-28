@@ -23,6 +23,7 @@ public class LidarCore {
             return;
         }
         HorrorGame.register();
+        Hooks.localDev = false;
         Hooks.modeScanner = (p, mode) -> {
             if (p.level().getServer().isDedicatedServer() && HorrorGame.lidarEnabled()
                     && (p.getMainHandItem().is(com.lidarhorror.item.ModItems.SCANNER.get())

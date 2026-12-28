@@ -683,15 +683,6 @@
       }
     ]
   },
-  "scan_360": {
-    "subtitle": "subtitles.lidar.scan_360",
-    "sounds": [
-      {
-        "name": "lidar:scan_360",
-        "preload": true
-      }
-    ]
-  },
   "face_detected": {
     "subtitle": "subtitles.lidar.face_detected",
     "sounds": [
@@ -850,15 +841,6 @@
     "sounds": [
       {
         "name": "lidar:scan_sweep_inverse",
-        "preload": true
-      }
-    ]
-  },
-  "scan_360_inverse": {
-    "subtitle": "subtitles.lidar.scan_360_inverse",
-    "sounds": [
-      {
-        "name": "lidar:scan_360_inverse",
         "preload": true
       }
     ]

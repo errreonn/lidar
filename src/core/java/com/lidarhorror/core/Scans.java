@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -18,33 +17,26 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Три варианта сканирования; точки передаются клиенту пакетно. */
+/** Локальный и полный режимы; точки передаются клиенту пакетно. */
 public final class Scans {
     private static final int RAYS = 120;
     private static final int LIMIT = 900;
     private static final double RANGE = 24;
     private static final int LOCAL = 0;
     private static final int FULL = 1;
-    private static final int SPHERE = 2;
-
+    
     private record Point(Vec3 pos, long until) {}
 
     private static final Map<UUID, ArrayDeque<Point>> POINTS = new HashMap<>();
     private static final Map<UUID, Integer> USES = new HashMap<>();
 
     public static void scan(ServerPlayer p, int mode) {
-        if (mode < LOCAL || mode > SPHERE) return;
+        if (mode < LOCAL || mode > FULL) return;
         if (mode == FULL && !hasCard(p, "full_scan_card")) {
             p.sendSystemMessage(Component.translatable("hud.lidar.card_required",
                     Component.translatable("item.lidar.full_scan_card")));
             return;
         }
-        if (mode == SPHERE && !hasCard(p, "sphere_scan_card")) {
-            p.sendSystemMessage(Component.translatable("hud.lidar.card_required",
-                    Component.translatable("item.lidar.sphere_scan_card")));
-            return;
-        }
-
         var points = POINTS.computeIfAbsent(p.getUUID(), id -> new ArrayDeque<>());
         var random = p.getRandom();
         Vec3 eye = p.getEyePosition();
@@ -71,7 +63,7 @@ public final class Scans {
                     (random.nextDouble() - 0.5) * 1.2).normalize();
         }
         double azimuth = random.nextDouble() * Math.PI * 2;
-        double vertical = mode == SPHERE ? random.nextDouble() : random.nextDouble() * 2 - 1;
+        double vertical = random.nextDouble() * 2 - 1;
         double horizontal = Math.sqrt(Math.max(0, 1 - vertical * vertical));
         return new Vec3(Math.cos(azimuth) * horizontal, vertical, Math.sin(azimuth) * horizontal);
     }

@@ -33,7 +33,6 @@ public final class ModItems {
         tip("size_card_2", "tooltip.lidar.size_2");
         tip("size_card_3", "tooltip.lidar.size_3");
         tip("full_scan_card", "tooltip.lidar.full_scan_card");
-        tip("sphere_scan_card", "tooltip.lidar.sphere_scan_card");
         for (int i = 1; i <= 3; i++) {
             int tier = i;
             ALL.add(ITEMS.registerItem("corrupt_component_" + tier, p -> new ComponentItem(p, tier)));

@@ -14,7 +14,7 @@ public record ScanRequestPayload(int mode) implements CustomPacketPayload {
             buf -> new ScanRequestPayload(buf.readVarInt()));
 
     public ScanRequestPayload {
-        if (mode < 0 || mode > 2) throw new IllegalArgumentException("Invalid scan mode: " + mode);
+        if (mode < 0 || mode > 1) throw new IllegalArgumentException("Invalid scan mode: " + mode);
     }
 
     @Override

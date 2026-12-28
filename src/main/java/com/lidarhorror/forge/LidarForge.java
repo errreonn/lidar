@@ -5,7 +5,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
@@ -19,8 +20,8 @@ public final class LidarForge {
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
-    public static final RegistryObject<Item> SCANNER =
-            ITEMS.register("scanner", () -> new ScannerItem());
+    public static final RegistryObject<Item> SCANNER = ITEMS.register("scanner",
+            () -> new ScannerItem(new Item.Properties().setId(ITEMS.key("scanner")).stacksTo(1)));
     public static final RegistryObject<Item> FULL_CARD = item("full_scan_card");
     public static final RegistryObject<Item> MEMORY_1 = item("memory_card_1");
     public static final RegistryObject<Item> MEMORY_2 = item("memory_card_2");
@@ -46,13 +47,15 @@ public final class LidarForge {
                 .build());
     }
 
-    public LidarForge() {
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+    public LidarForge(FMLJavaModLoadingContext context) {
+        BusGroup modBus = context.getModBusGroup();
         ITEMS.register(modBus);
         TABS.register(modBus);
+        RegisterCommandsEvent.BUS.addListener(GameController::registerCommands);
     }
 
     private static RegistryObject<Item> item(String id) {
-        return ITEMS.register(id, () -> new Item(new Item.Properties()));
+        return ITEMS.register(id,
+                () -> new Item(new Item.Properties().setId(ITEMS.key(id)).stacksTo(1)));
     }
 }

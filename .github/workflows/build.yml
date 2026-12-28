@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main, fabric-26.2-rewrite]
+    branches: [main, forge-26.4.1-server]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,8 +21,8 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.9.0'
-      - name: Build Fabric mods
+          gradle-version: '9.7.1'
+      - name: Build Forge mods
         run: gradle --no-daemon clean build
       - name: Package server resource pack
         run: |
@@ -32,21 +32,21 @@ jobs:
           cp -R src/main/resources/assets/lidar/sounds build/resourcepack/assets/lidar/
           cp -R src/main/resources/assets/lidar/textures build/resourcepack/assets/lidar/
           cd build/resourcepack
-          zip -qr ../LiDAR-resourcepack-26.2.zip .
+          zip -qr ../LiDAR-resourcepack-26.4.1.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-fabric-26.2
-          path: build/libs/lidar-fabric-*.jar
+          name: lidar-forge-26.4.1
+          path: build/libs/lidar-forge-*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-fabric-core-devkit-26.2
+          name: lidar-forge-core-devkit-26.4.1
           path: |
-            build/libs/lidarcore-server-fabric-*.jar
-            build/libs/lidar-devkit-fabric-*.jar
+            build/libs/lidarcore-server-forge-*.jar
+            build/libs/lidar-devkit-forge-*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-resourcepack-26.2
-          path: build/LiDAR-resourcepack-26.2.zip
+          name: lidar-resourcepack-26.4.1
+          path: build/LiDAR-resourcepack-26.4.1.zip
           if-no-files-found: error

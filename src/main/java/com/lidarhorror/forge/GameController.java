@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = LidarForge.MOD_ID)
 public final class GameController {
     private static boolean running;
     private static int minPlayers = 1;

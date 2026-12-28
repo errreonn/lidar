@@ -3,12 +3,15 @@ package com.lidarhorror;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.scores.Objective;
@@ -27,6 +30,8 @@ import static net.minecraft.commands.Commands.literal;
 public final class LidarCommands {
     private static final String MODE_OBJECTIVE = "lidar_mode";
     private static final String AUTH_OBJECTIVE = "lidar_auth";
+    private static final PermissionProviderCheck<CommandSourceStack> GAMEMASTER =
+        new PermissionProviderCheck<>(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
     private static boolean running;
     private static int minPlayers = 2;
     private static BlockPos lobby;
@@ -36,18 +41,18 @@ public final class LidarCommands {
             .then(literal("on")
                 .executes(ctx -> setMode(ctx.getSource().getEntity(), ctx.getSource(), true))
                 .then(argument("targets", EntityArgument.entities())
-                    .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                    .requires(GAMEMASTER)
                     .executes(ctx -> setModes(EntityArgument.getEntities(ctx, "targets"), ctx.getSource(), true))))
             .then(literal("off")
                 .executes(ctx -> setMode(ctx.getSource().getEntity(), ctx.getSource(), false))
                 .then(argument("targets", EntityArgument.entities())
-                    .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                    .requires(GAMEMASTER)
                     .executes(ctx -> setModes(EntityArgument.getEntities(ctx, "targets"), ctx.getSource(), false))))
             .then(literal("key")
                 .then(argument("value", StringArgumentType.word())
                     .executes(ctx -> authorize(ctx.getSource(), StringArgumentType.getString(ctx, "value")))))
             .then(literal("setlobby")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .requires(GAMEMASTER)
                 .then(argument("x", IntegerArgumentType.integer())
                     .then(argument("y", IntegerArgumentType.integer())
                         .then(argument("z", IntegerArgumentType.integer())
@@ -57,14 +62,14 @@ public final class LidarCommands {
                                 return 1;
                             })))))
             .then(literal("minplayers")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .requires(GAMEMASTER)
                 .then(argument("count", IntegerArgumentType.integer(1, 100))
                     .executes(ctx -> {
                         minPlayers = IntegerArgumentType.getInteger(ctx, "count");
                         ctx.getSource().sendSuccess(() -> Component.literal("LiDAR minimum players: " + minPlayers), true);
                         return minPlayers;
                     })))
-            .then(literal("start").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(ctx -> {
+            .then(literal("start").requires(GAMEMASTER).executes(ctx -> {
                 int online = ctx.getSource().getServer().getPlayerList().getPlayers().size();
                 if (online < minPlayers) {
                     ctx.getSource().sendFailure(Component.literal("LiDAR needs " + minPlayers + " players; " + online + " are online."));
@@ -74,7 +79,7 @@ public final class LidarCommands {
                 ctx.getSource().sendSuccess(() -> Component.literal("LiDAR game started."), true);
                 return 1;
             }))
-            .then(literal("stop").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(ctx -> {
+            .then(literal("stop").requires(GAMEMASTER).executes(ctx -> {
                 running = false;
                 ctx.getSource().sendSuccess(() -> Component.literal("LiDAR game stopped."), true);
                 return 1;
@@ -85,7 +90,7 @@ public final class LidarCommands {
                 return 1;
             }))
             .then(literal("scare")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .requires(GAMEMASTER)
                 .then(argument("targets", EntityArgument.entities())
                     .executes(ctx -> {
                         Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
@@ -98,7 +103,7 @@ public final class LidarCommands {
                         ctx.getSource().sendSuccess(() -> Component.literal("Scare sent to " + targets.size() + " target(s)."), true);
                         return targets.size();
                     })))
-            .then(literal("buildmap").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(ctx -> buildMap(ctx.getSource().getServer(), ctx.getSource().getEntity(), ctx.getSource()))));
+            .then(literal("buildmap").requires(GAMEMASTER).executes(ctx -> buildMap(ctx.getSource().getServer(), ctx.getSource().getEntity(), ctx.getSource()))));
     }
 
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

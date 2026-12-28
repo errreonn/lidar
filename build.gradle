@@ -1,85 +1,74 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
 group = project.group
 version = project.version
-base { archivesName = 'lidar-fabric' }
+base { archivesName = 'lidar-forge' }
 
-loom {
-    splitEnvironmentSourceSets()
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        client {
+            workingDirectory project.file('run')
+            mods { lidar { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run-server')
+            mods { lidar { source sourceSets.main } }
+        }
+    }
 }
 
 sourceSets {
-    main {
-        java.setSrcDirs(['src/fabric/main/java'])
-        resources.setSrcDirs(['src/fabric/main/resources', 'src/main/resources'])
-    }
-    client {
-        java.setSrcDirs(['src/fabric/client/java'])
-        resources.setSrcDirs(['src/fabric/client/resources'])
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.output
-    }
     core {
-        java.setSrcDirs(['src/fabric/core/java'])
-        resources.setSrcDirs(['src/fabric/core/resources'])
+        java.srcDir 'src/forge/core/java'
+        resources.srcDir 'src/forge/core/resources'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }
     devkit {
-        java.setSrcDirs(['src/fabric/devkit/java'])
-        resources.setSrcDirs(['src/fabric/devkit/resources'])
+        java.srcDir 'src/forge/devkit/java'
+        resources.srcDir 'src/forge/devkit/resources'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
     }
 }
 
-loom {
-    mods {
-        lidar {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.client
-        }
-        lidarcore {
-            sourceSet sourceSets.core
-        }
-        lidardevkit {
-            sourceSet sourceSets.devkit
-        }
-    }
-}
-
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
 }
 
 processResources {
     inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand 'version': project.version
+    filesMatching('META-INF/mods.toml') {
+        expand version: project.version, minecraft_version: project.minecraft_version, forge_version: project.forge_version
     }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.release = 25
 }
 
 tasks.register('coreJar', Jar) {
     dependsOn tasks.named('coreClasses')
     from sourceSets.core.output
-    archiveBaseName = 'lidarcore-server-fabric'
+    archiveBaseName = 'lidarcore-server-forge'
 }
 
 tasks.register('devkitJar', Jar) {
     dependsOn tasks.named('devkitClasses')
     from sourceSets.devkit.output
-    archiveBaseName = 'lidar-devkit-fabric'
+    archiveBaseName = 'lidar-devkit-forge'
 }
 
 tasks.named('assemble') {
     dependsOn tasks.named('coreJar'), tasks.named('devkitJar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
 }

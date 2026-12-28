@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, fabric-26.2-rewrite]
   workflow_dispatch:
 
 permissions:
@@ -19,8 +19,8 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.8.0'
-      - name: Build NeoForge mods
+          gradle-version: '9.8.2'
+      - name: Build Fabric mods
         run: gradle --no-daemon clean build
       - name: Package server resource pack
         run: |
@@ -33,15 +33,15 @@ jobs:
           zip -qr ../LiDAR-resourcepack-26.2.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-mods-26.2
-          path: |
-            build/libs/lidar-neoforge-*.jar
-            build/libs/lidarcore-server-*.jar
+          name: lidar-fabric-26.2
+          path: build/libs/lidar-fabric-*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: lidar-devkit-26.2
-          path: build/libs/lidar-devkit-*.jar
+          name: lidar-fabric-core-devkit-26.2
+          path: |
+            build/libs/lidarcore-server-fabric-*.jar
+            build/libs/lidar-devkit-fabric-*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

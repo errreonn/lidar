@@ -1,19 +1,20 @@
 package com.lidarhorror.forge;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = LidarForge.MOD_ID)
 public final class GameController {
     private static boolean running;
     private static int minPlayers = 1;
@@ -22,27 +23,29 @@ public final class GameController {
 
     private GameController() {}
 
-    @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
+        var operatorCheck = Commands.hasPermission(new PermissionCheck.Require(
+                new Permission.HasCommandLevel(PermissionLevel.byId(2))));
         event.getDispatcher().register(Commands.literal("lidar")
-                .requires(source -> source.hasPermission(2))
+                .requires(operatorCheck)
                 .then(Commands.literal("setlobby").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
-                    lobbyWorld = player.serverLevel();
+                    lobbyWorld = (ServerLevel) player.level();
                     lobby = player.position();
                     return reply(context.getSource(), "Лобби сохранено");
                 }))
                 .then(Commands.literal("minplayers")
-                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
+                        .then(Commands.argument("count", IntegerArgument.integer(1, 100))
                                 .executes(context -> {
-                                    minPlayers = IntegerArgumentType.getInteger(context, "count");
+                                    minPlayers = IntegerArgument.getInteger(context, "count");
                                     return reply(context.getSource(), "Минимум игроков: " + minPlayers);
                                 })))
                 .then(Commands.literal("buildmap").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     BlockPos origin = player.blockPosition().above(30);
-                    MapBuilder.build(player.serverLevel(), origin);
-                    lobbyWorld = player.serverLevel();
+                    ServerLevel level = (ServerLevel) player.level();
+                    MapBuilder.build(level, origin);
+                    lobbyWorld = level;
                     lobby = Vec3.atBottomCenterOf(origin.above());
                     return reply(context.getSource(), "Черновая лаборатория построена");
                 }))
@@ -55,7 +58,7 @@ public final class GameController {
                         reply(context.getSource(), running ? "LiDAR запущен" : "LiDAR остановлен"))));
     }
 
-    private static int start(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int start(CommandSourceStack source) throws CommandSyntaxException {
         MinecraftServer server = source.getServer();
         if (!server.isDedicatedServer() && !CoreHooks.localDev) {
             return reply(source, "Для одиночного мира установи отдельный LiDAR devkit");

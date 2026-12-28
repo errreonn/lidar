@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
@@ -16,6 +17,7 @@ import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 
 public final class ClientHooks {
     private static final String MODE_OBJECTIVE = "lidar_mode";
@@ -24,16 +26,30 @@ public final class ClientHooks {
         "key.lidar.scan", InputConstants.Type.KEYBOARD, 82,
         KeyMapping.Category.register(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
     );
+    private static final KeyMapping HELP = new KeyMapping(
+        "key.lidar.help", InputConstants.Type.KEYBOARD, 72,
+        KeyMapping.Category.register(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
+    );
     private static String detected = "No return";
 
     public ClientHooks() {
         RegisterKeyMappingsEvent.BUS.addListener(this::registerKeys);
+        RegisterClientCommandsEvent.BUS.addListener(this::registerClientCommands);
         AddGuiOverlayLayersEvent.BUS.addListener(this::addOverlay);
         TickEvent.ClientTickEvent.Post.BUS.addListener(this::tick);
     }
 
     public void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(SCAN);
+        event.register(HELP);
+    }
+
+    public void registerClientCommands(RegisterClientCommandsEvent event) {
+        event.getDispatcher().register(net.minecraft.commands.Commands.literal("lidarui")
+            .executes(ctx -> {
+                Minecraft.getInstance().gui.setScreen(new HelpScreen());
+                return 1;
+            }));
     }
 
     public void addOverlay(AddGuiOverlayLayersEvent event) {
@@ -42,6 +58,7 @@ public final class ClientHooks {
 
     public void tick(TickEvent.ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        while (HELP.consumeClick()) minecraft.gui.setScreen(new HelpScreen());
         var player = minecraft.player;
         if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) {
             detected = Component.translatable("hud.lidar.inactive").getString();
@@ -93,5 +110,40 @@ public final class ClientHooks {
             default -> "all";
         };
         graphics.text(minecraft.font, Component.translatable("hud.lidar.mode", Component.translatable("hud.lidar.mode." + mode)), x, y + 20, 0xFFB7C7D6);
+    }
+
+    private static final class HelpScreen extends Screen {
+        private HelpScreen() {
+            super(Component.translatable("screen.lidar.help.title"));
+        }
+
+        @Override
+        protected void init() {
+            int width = 150;
+            int left = (this.width - width) / 2;
+            int top = (this.height - 20) / 2 + 64;
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                Component.translatable("gui.back"), button -> onClose())
+                .bounds(left, top, width, 20).build());
+        }
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
+            int center = this.width / 2;
+            int top = Math.max(24, (this.height - 130) / 2);
+            graphics.fill(0, 0, this.width, this.height, 0xB8000000);
+            graphics.fill(center - 150, top - 12, center + 150, top + 132, 0xE817202A);
+            graphics.text(this.font, Component.translatable("screen.lidar.help.title"), center - 140, top, 0xFF72E6FF);
+            String[] lines = {"screen.lidar.help.hold", "screen.lidar.help.enable", "screen.lidar.help.scan", "screen.lidar.help.modes", "screen.lidar.help.server", "screen.lidar.help.close"};
+            for (int i = 0; i < lines.length; i++) {
+                graphics.text(this.font, Component.translatable(lines[i]), center - 140, top + 22 + i * 15, 0xFFE6F7FF);
+            }
+            super.extractRenderState(graphics);
+        }
+
+        @Override
+        public boolean isPauseScreen() {
+            return false;
+        }
     }
 }

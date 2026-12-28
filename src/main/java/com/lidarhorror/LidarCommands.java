@@ -92,7 +92,7 @@ public final class LidarCommands {
                 }
                 setPersistent(ctx.getSource().getServer(), "running", 1);
                 for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers()) {
-                    if (isAuthorized(player)) setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
+                    if (LidarBuild.DEVKIT || isAuthorized(player)) setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
                     if (player != ctx.getSource().getEntity()) player.sendSystemMessage(Component.translatable("message.lidar.round_started"));
                 }
                 ctx.getSource().sendSuccess(() -> Component.translatable("message.lidar.round_started"), false);
@@ -123,7 +123,7 @@ public final class LidarCommands {
                         Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
                         for (Entity target : targets) {
                             if (target instanceof ServerPlayer player) {
-                                player.sendSystemMessage(Component.literal("LiDAR signal lost. Something is nearby."));
+                                player.sendSystemMessage(Component.translatable("message.lidar.scare_test"));
                                 
                             }
                         }

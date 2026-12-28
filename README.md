@@ -7,7 +7,7 @@ LiDAR by errreonn for Minecraft Forge 26.4 and Java 25.
 - Craft the single-use LiDAR with iron, redstone, and a compass, or take it from the Tools and Utilities creative tab.
 - Hold it in either hand. It does not work from the inventory or armor slots.
 - The server owner must configure `LIDAR_SERVER_KEY`. Enter `/lidar key <server-key>`, then `/lidar on` to enable scanning.
-- Hold **R** to scan. Use `/lidar mode blocks`, `/lidar mode entities`, or `/lidar mode all` to choose what it detects. `/lidar off` disables your scanner.
+- Hold **R** to scan. Press **H** or run `/lidarui` for the in-game guide. Use `/lidar mode blocks`, `/lidar mode entities`, or `/lidar mode all` to choose what it detects. `/lidar off` disables your scanner.
 
 ## Server commands
 

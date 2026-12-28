@@ -3,6 +3,14 @@
   "itemGroup.lidar.main": "LiDAR by errreonn",
   "key.categories.lidar.main": "LiDAR",
   "key.lidar.scan": "Scan with LiDAR",
+  "key.lidar.help": "Open LiDAR help",
+  "screen.lidar.help.title": "LiDAR by errreonn — Quick Guide",
+  "screen.lidar.help.hold": "Hold LiDAR in your main or off hand.",
+  "screen.lidar.help.enable": "Enable your scanner with /lidar on.",
+  "screen.lidar.help.scan": "Hold R to scan the block or entity ahead.",
+  "screen.lidar.help.modes": "Choose targets: /lidar mode blocks, entities, all.",
+  "screen.lidar.help.server": "Server rounds: /lidar help",
+  "screen.lidar.help.close": "Press Escape or the button below to close.",
   "tooltip.lidar.scanner": "LiDAR by errreonn",
   "tooltip.lidar.controls": "Hold the item in either hand and hold R. Use /lidar on to enable scanning.",
   "hud.lidar.title": "LiDAR by errreonn",
@@ -23,4 +31,5 @@
   "help.lidar.key": "On a regular server, enter /lidar key <key> first. Use the devkit jar in singleplayer.",
   "message.lidar.round_started": "The LiDAR round has started. Scanning is enabled for authorized players.",
   "message.lidar.round_stopped": "The LiDAR round has ended. Scanning is disabled."
+  ,"message.lidar.scare_test": "LiDAR system test message."
 }

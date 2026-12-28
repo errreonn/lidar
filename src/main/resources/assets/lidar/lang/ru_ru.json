@@ -3,6 +3,14 @@
   "itemGroup.lidar.main": "LiDAR by errreonn",
   "key.categories.lidar.main": "LiDAR",
   "key.lidar.scan": "Сканировать LiDAR",
+  "key.lidar.help": "Открыть справку LiDAR",
+  "screen.lidar.help.title": "LiDAR by errreonn — краткая справка",
+  "screen.lidar.help.hold": "Держите LiDAR в основной или второй руке.",
+  "screen.lidar.help.enable": "Включите сканер командой /lidar on.",
+  "screen.lidar.help.scan": "Удерживайте R, чтобы сканировать перед собой.",
+  "screen.lidar.help.modes": "Цели: /lidar mode blocks, entities, all.",
+  "screen.lidar.help.server": "Команды раунда: /lidar help",
+  "screen.lidar.help.close": "Нажмите Escape или кнопку ниже для выхода.",
   "tooltip.lidar.scanner": "LiDAR by errreonn",
   "tooltip.lidar.controls": "Держите предмет в руке и удерживайте R. /lidar on включает сканирование.",
   "hud.lidar.title": "LiDAR by errreonn",
@@ -22,5 +30,6 @@
   "help.lidar.server": "Команды раунда: /lidar setlobby, minplayers, start, stop, status, scare и buildmap.",
   "help.lidar.key": "На обычном сервере сначала введи /lidar key <ключ>. В одиночной игре используй devkit jar.",
   "message.lidar.round_started": "LiDAR раунд начался. Сканирование включено для авторизованных игроков.",
-  "message.lidar.round_stopped": "LiDAR раунд завершён. Сканирование выключено."
+  "message.lidar.round_stopped": "LiDAR раунд завершён. Сканирование выключено.",
+  "message.lidar.scare_test": "Тестовое сообщение системы LiDAR."
 }

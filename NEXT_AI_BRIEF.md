@@ -1,6 +1,6 @@
 # LiDAR handoff: requirements, status, and next prompt
 
-Updated: 2026-12-28, commit `ba2a6259c3f59840ccda06e33f6f52e13a118284`.
+Updated: 2026-12-28, working tree based on `da9b12a8bfd6de2f08b062b22a8da54a7203d350`.
 
 ## User and working style
 
@@ -15,7 +15,7 @@ Updated: 2026-12-28, commit `ba2a6259c3f59840ccda06e33f6f52e13a118284`.
 - Repository: `https://github.com/errreonn/lidar`
 - Local checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild` (default branch in the latest observed remote state).
-- Latest functional code commit at handoff: `ba2a6259c3f59840ccda06e33f6f52e13a118284` (`Persist LiDAR round settings and complete handoff`). Check `git rev-parse HEAD` for the latest branch head, which may also contain this brief update.
+- Latest observed branch head before this update: `da9b12a8bfd6de2f08b062b22a8da54a7203d350`; GitHub Actions #242 passed for it.
 - Latest successful GitHub Actions run before the unverified persistence commit: [run #240](https://github.com/errreonn/lidar/actions/runs/52310409378), artifact `lidar-forge-rebuild` (contains regular jar and devkit jar). Actions #241 is queued/running for the persistence commit.
 - Local build command used on this machine: `gradle --no-daemon clean build devkitJar`, Gradle 9.7.1, Java 25. `runClient` uses Forge 26.4 / Forge 67.0.8.
 - ForgeGradle 7.0.42 needs Java 8 visible as a Gradle toolchain while the game/client itself uses Java 25. The environment has a cached JDK 8 and a JDK 25 under `github-plugin-github-openai-curated-remote-2\work`.
@@ -68,10 +68,10 @@ Updated: 2026-12-28, commit `ba2a6259c3f59840ccda06e33f6f52e13a118284`.
 ## Important remaining gaps and risks
 
 - The main user goal (“full mod”) is **not satisfied** by this core rebuild. The large campaign and most assets/behaviors from the 1.20.1 jar are not ported. Be explicit about this in any report.
-- There is no custom scanner screen, upgrade-card installation system, campaign state, notes/audio progression, friend-double logic, dedicated arena/endings, custom boss/dimensions, or port of the original environmental horror systems yet.
-- Round state, minimum players, and lobby coordinates were just migrated to scoreboard-backed persistence. The latest edits compile locally, but the persistent holder behavior and broadcasts still need a live client test and fresh CI before treating them as confirmed. This is still only a basic round flow, not a full campaign/game loop.
+- Added a small non-pausing help screen (H key and `/lidarui`) with Russian/English instructions. There is still no upgrade-card installation system, campaign state, notes/audio progression, friend-double logic, dedicated arena/endings, custom boss/dimensions, or port of the original environmental horror systems.
+- Round state, minimum players, and lobby coordinates use scoreboard-backed persistence. This session fixed devkit round start so devkit players are enabled without production key auth. Runtime behavior still needs a live client/server test. This is still only a basic round flow, not a full campaign/game loop.
 - Regular server key is supplied via `LIDAR_SERVER_KEY` environment variable; players authenticate with `/lidar key <server-key>`. This needs clear operator docs and thoughtful secure storage/configuration. Devkit bypass must remain isolated to the devkit artifact.
-- Current smoke run validated that the mod loads and the fixed command tree lets a world open. It did not validate all on/off/selector/key/mode commands in a dedicated server, the recipe in-game, offhand behavior, or performance under an actual scanner sweep.
+- This session ran `gradle --no-daemon clean build devkitJar` successfully with Gradle 9.7.1 and Java 25; regular and devkit jars were produced. `runClient` could not start because this environment has no Java 8 installation, which ForgeGradle 7.0.42 requires as a launcher toolchain. TLauncher has bundled Java 21, not Java 8. No live checks of the help key, command flows, recipe, offhand behavior, or scan performance were performed this session.
 - No automated tests currently exist. Keep changes small and run local `clean build devkitJar`, then runClient/world checks for runtime/API changes. Do not claim command or feature behavior is tested just because compilation passed.
 - Do not bring back sphere/360 or debugger content while mining useful old assets/classes from scratch trees.
 

@@ -22,13 +22,14 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 public final class ClientHooks {
     private static final String MODE_OBJECTIVE = "lidar_mode";
     private static final Identifier OVERLAY_ID = Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "scanner_status");
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+        Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main")
+    );
     private static final KeyMapping SCAN = new KeyMapping(
-        "key.lidar.scan", InputConstants.Type.KEYBOARD, 82,
-        KeyMapping.Category.register(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
+        "key.lidar.scan", InputConstants.Type.KEYBOARD, 82, CATEGORY
     );
     private static final KeyMapping HELP = new KeyMapping(
-        "key.lidar.help", InputConstants.Type.KEYBOARD, 72,
-        KeyMapping.Category.register(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
+        "key.lidar.help", InputConstants.Type.KEYBOARD, 72, CATEGORY
     );
     private static String detected = "No return";
 

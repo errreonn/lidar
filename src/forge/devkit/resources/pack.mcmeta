@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "LiDAR devkit metadata",
+    "min_format": [
+      98,
+      0
+    ],
+    "max_format": [
+      104,
+      0
+    ]
+  }
+}

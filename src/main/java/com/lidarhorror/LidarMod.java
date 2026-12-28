@@ -12,8 +12,11 @@ public class LidarMod {
 
     public LidarMod(IEventBus modBus) {
         com.lidarhorror.item.ModItems.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
-                .playToServer(Hello.TYPE, Hello.CODEC, (payload, context) ->
-                        LOG.info("Мод подключён: {}", context.player().getName().getString())));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> {
+            var registrar = event.registrar("1");
+            registrar.playToServer(Hello.TYPE, Hello.CODEC, (payload, context) ->
+                    LOG.info("Мод подключён: {}", context.player().getName().getString()));
+            registrar.playToClient(ScanPointsPayload.TYPE, ScanPointsPayload.CODEC);
+        });
     }
 }

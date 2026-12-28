@@ -1,16 +1,19 @@
 package com.lidarhorror.core;
 
+import com.lidarhorror.ScanPointsPayload;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Сканирование: лучи из глаз, точки видит только сканирующий. */
+/** Сканирование: точки передаются клиенту одним пакетом для отрисовки. */
 public final class Scans {
     private static final int RAYS = 120;
     private static final int LIMIT = 900;
@@ -36,10 +39,9 @@ public final class Scans {
             if (hit.getType() == HitResult.Type.MISS) continue;
             Vec3 pos = hit.getLocation().subtract(dir.scale(0.05));
             points.addLast(new Point(pos, until));
-            send(p, pos);
         }
         while (points.size() > LIMIT) points.removeFirst();
-        // Плата за зрение и испорченный скан.
+        send(p, points);
         HorrorGame.onScan(p, USES.merge(p.getUUID(), 1, Integer::sum));
     }
 
@@ -48,8 +50,7 @@ public final class Scans {
         if (points == null) return;
         long now = p.level().getGameTime();
         while (!points.isEmpty() && points.peekFirst().until() < now) points.removeFirst();
-        // Частицы живут недолго, поэтому повторяем их.
-        if (now % 15 == 0) points.forEach(point -> send(p, point.pos()));
+        if (now % 15 == 0) send(p, points);
     }
 
     static void clear() {
@@ -57,8 +58,11 @@ public final class Scans {
         USES.clear();
     }
 
-    private static void send(ServerPlayer p, Vec3 pos) {
-        p.level().sendParticles(p, new DustParticleOptions(0x66FFCC, 0.35F), true, true,
-                pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+    private static void send(ServerPlayer p, Iterable<Point> points) {
+        var visible = new ArrayList<Vec3>();
+        for (Point point : points) visible.add(point.pos());
+        if (!visible.isEmpty()) {
+            PacketDistributor.sendToPlayer(p, new ScanPointsPayload(List.copyOf(visible)));
+        }
     }
 }

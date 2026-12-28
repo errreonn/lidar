@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[68,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="lidarcore"
+version="2.2.0"
+displayName="LiDAR Server Core"
+authors="errreonn"
+description='''Key-locked dedicated server gameplay core.'''
+
+[[dependencies.lidarcore]]
+modId="forge"
+mandatory=true
+versionRange="[68,)"
+ordering="NONE"
+side="SERVER"
+
+[[dependencies.lidarcore]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.4.1,26.5)"
+ordering="NONE"
+side="SERVER"
+
+[[dependencies.lidarcore]]
+modId="lidar"
+mandatory=true
+versionRange="[2.2.0,)"
+ordering="AFTER"
+side="SERVER"

@@ -26,6 +26,8 @@ gradle --no-daemon clean build
 4. Включите ресурспак `LiDAR-resourcepack-26.2.zip`.
 5. Оператором встаньте в лобби и выполните `/lidar setlobby`, затем `/lidar start`. Для остановки — `/lidar stop`.
 
-Доступны также `/lidar minplayers N`, `/lidar buildmap`, `/lidar scare [1-10]`, `/lidar on` и `/lidar off`. `/lidar on` работает после запуска матча.
+Сканер в руке: ПКМ или R — локальный скан, G — полный скан, H — скан вверх на 360°. Для G и H нужна соответствующая карта в инвентаре. Управления можно переназначить в настройках клавиш Minecraft.
+
+Также доступны `/lidar minplayers N`, `/lidar buildmap`, `/lidar scare [1-10]`, `/lidar on` и `/lidar off`. `/lidar on` работает после запуска матча.
 
 Последняя автоматическая сборка прошла. Проверка загрузки на Youer 26.2 и тестирование в игре ещё не выполнялись.

@@ -8,18 +8,6 @@ base { archivesName = 'lidar-fabric' }
 
 loom {
     splitEnvironmentSourceSets()
-    mods {
-        lidar {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.client
-        }
-        lidarcore {
-            sourceSet sourceSets.core
-        }
-        lidardevkit {
-            sourceSet sourceSets.devkit
-        }
-    }
 }
 
 sourceSets {
@@ -44,6 +32,21 @@ sourceSets {
         resources.setSrcDirs(['src/fabric/devkit/resources'])
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output
+    }
+}
+
+loom {
+    mods {
+        lidar {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        lidarcore {
+            sourceSet sourceSets.core
+        }
+        lidardevkit {
+            sourceSet sourceSets.devkit
+        }
     }
 }
 

@@ -1,13 +1,7 @@
 {
   "pack": {
     "description": "LiDAR horror pack",
-    "min_format": [
-      88,
-      0
-    ],
-    "max_format": [
-      88,
-      0
-    ]
+    "min_format": [98, 0],
+    "max_format": [104, 0]
   }
 }

@@ -2,6 +2,7 @@ package com.lidarhorror.forge;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -38,13 +39,14 @@ final class MapBuilder {
                 for (int y = 0; y <= height; y++) {
                     boolean shell = y == 0 || y == height || Math.abs(x) == radius || Math.abs(z) == radius;
                     boolean door = z == radius && Math.abs(x) <= 1 && y >= 1 && y <= 2;
-                    level.setBlock(center.offset(x, y, z), shell && !door ? wall.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(center.offset(x, y, z),
+                            shell && !door ? wall.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
                 }
             }
         }
     }
 
-    private static void chest(ServerLevel level, BlockPos pos, net.minecraft.world.item.Item item) {
+    private static void chest(ServerLevel level, BlockPos pos, Item item) {
         level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) chest.setItem(13, new ItemStack(item));
     }

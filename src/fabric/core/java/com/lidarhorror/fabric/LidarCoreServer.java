@@ -17,7 +17,7 @@ public final class LidarCoreServer implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        if (FabricLoader.getEnvironmentType() != EnvType.SERVER) return;
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER) return;
         if (keyMatches()) {
             CoreHooks.enabled = true;
             CoreHooks.localDev = false;

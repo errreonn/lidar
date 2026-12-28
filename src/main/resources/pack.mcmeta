@@ -1,6 +1,7 @@
 {
   "pack": {
-    "pack_format": 100,
-    "description": "LiDAR by errreonn"
+    "description": "LiDAR by errreonn",
+    "min_format": 104,
+    "max_format": 104
   }
 }

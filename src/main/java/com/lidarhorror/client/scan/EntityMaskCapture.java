@@ -80,6 +80,7 @@ implements AutoCloseable {
         Matrix4f previousTextureMatrix = new Matrix4f((Matrix4fc)RenderSystem.getTextureMatrix());
         boolean dither = GL11.glIsEnabled((int)3024);
         RenderStateSnapshot ignored = new RenderStateSnapshot();
+        try {
         if (this.target == null) {
             this.target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
             this.target.blitToScreen(0.0f, 0.0f, 0.0f, 0.0f);
@@ -156,6 +157,8 @@ implements AutoCloseable {
             }
         }
         int n = this.target.lambda$blitToScreen$4();
+        return n;
+        } finally {
         ignored.close();
         RenderSystem.setShader(() -> previousShader);
         for (int i = 0; i < previousTextures.length; ++i) {
@@ -172,37 +175,6 @@ implements AutoCloseable {
             if (!batch.builder.building()) continue;
             batch.builder.discard();
         }
-        return n;
-        {
-            catch (Throwable throwable) {
-                try {
-                    try {
-                        ignored.close();
-                    }
-                    catch (Throwable throwable2) {
-                        throwable.addSuppressed(throwable2);
-                    }
-                    throw throwable;
-                }
-                catch (Throwable throwable3) {
-                    RenderSystem.setShader(() -> previousShader);
-                    for (int i = 0; i < previousTextures.length; ++i) {
-                        RenderSystem.setShaderTexture((int)i, (int)previousTextures[i]);
-                    }
-                    RenderSystem.setShaderColor((float)previousColor[0], (float)previousColor[1], (float)previousColor[2], (float)previousColor[3]);
-                    RenderSystem.setTextureMatrix((Matrix4f)previousTextureMatrix);
-                    if (dither) {
-                        GL11.glEnable((int)3024);
-                    } else {
-                        GL11.glDisable((int)3024);
-                    }
-                    for (Batch batch : this.batches.values()) {
-                        if (!batch.builder.building()) continue;
-                        batch.builder.discard();
-                    }
-                    throw throwable3;
-                }
-            }
         }
     }
 
@@ -296,4 +268,5 @@ implements AutoCloseable {
         }
     }
 }
+
 

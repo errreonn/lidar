@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[68,)"
+loaderVersion="[67,)"
 license="All Rights Reserved"
 
 [[mods]]
@@ -12,13 +12,13 @@ description='''Server-focused LiDAR horror mod.'''
 [[dependencies.lidar]]
 modId="forge"
 mandatory=true
-versionRange="[68,)"
+versionRange="[67,68)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.lidar]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.4.1,26.5)"
+versionRange="[26.4,26.5)"
 ordering="NONE"
 side="BOTH"

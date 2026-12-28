@@ -118,7 +118,8 @@ public final class GameController {
                     ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player));
             if (hit.getType() != HitResult.Type.MISS) {
                 Vec3 pos = hit.getLocation().subtract(direction.scale(.04));
-                level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+                level.sendParticles(player, ParticleTypes.END_ROD, false, false,
+                        pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
                 produced++;
             }
         }

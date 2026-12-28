@@ -4,7 +4,7 @@
 
 ## Сборка
 
-Нужны JDK 25 и Gradle 9.8.2:
+Нужны JDK 25 и Gradle 9.9.0:
 
 ```sh
 gradle --no-daemon clean build

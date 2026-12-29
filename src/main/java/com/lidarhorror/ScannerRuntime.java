@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.Tags;
 
 /** Server-side port of the original scanner's point cadence and scan profiles. */
 public final class ScannerRuntime {
@@ -105,7 +107,7 @@ public final class ScannerRuntime {
             Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
             Vec3 end = origin.add(direction.scale(range));
             BlockHitResult blockHit = player.level().clip(new ClipContext(origin, end,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
             double blockDistance = blockHit.getType() == HitResult.Type.BLOCK
                 ? Math.sqrt(blockHit.getLocation().distanceToSqr(origin)) : range;
             Entity bestEntity = null;
@@ -125,7 +127,11 @@ public final class ScannerRuntime {
                 points.add(point(sample, entityDistance, 1, entityPoint, origin,
                     bestEntity instanceof Enemy ? "dangerous" : "peaceful"));
             } else if (mode != 1 && blockHit.getType() == HitResult.Type.BLOCK) {
-                points.add(point(sample, blockDistance, 0, blockHit.getLocation(), origin));
+                var blockState = player.level().getBlockState(blockHit.getBlockPos());
+                String category = blockState.is(Tags.Blocks.ORES) ? "ore"
+                    : blockState.getFluidState().is(FluidTags.WATER) ? "water"
+                    : blockState.getFluidState().is(FluidTags.LAVA) ? "lava" : "other";
+                points.add(point(sample, blockDistance, 0, blockHit.getLocation(), origin, category));
             }
         }
         SAMPLE_SEQUENCE.put(player.getUUID(), sequence);
@@ -155,7 +161,7 @@ public final class ScannerRuntime {
 
     private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,
                                                   Vec3 location, Vec3 origin) {
-        return point(sample, distance, kind, location, origin, kind == 1 ? "entity" : "block");
+        return point(sample, distance, kind, location, origin, kind == 1 ? "entity" : "other");
     }
 
     private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,

@@ -310,10 +310,9 @@ public final class ClientHooks {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         double focal = Math.min(width, height) * 0.7;
-        double scanRadius = Math.min(width, height) * 0.22;
-        double scanRadiusSquared = scanRadius * scanRadius;
-        double centerX = width * 0.5;
-        double centerY = height * 0.5;
+        ItemStack scanner = minecraft.player.getMainHandItem().is(LidarHorror.SCANNER.get())
+            ? minecraft.player.getMainHandItem() : minecraft.player.getOffhandItem();
+        int perception = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.PERCEPTION);
         long now = minecraft.level.getGameTime();
         scanHistory.values().removeIf(stored -> now - stored.tick() > 600L);
         for (StoredPoint stored : scanHistory.values()) {
@@ -324,15 +323,8 @@ public final class ClientHooks {
             if (depth <= 0.1) continue;
             double sx = width * 0.5 + offset.dot(right) * focal / depth;
             double sy = height * 0.5 - offset.dot(up) * focal / depth;
-            double dx = sx - centerX;
-            double dy = sy - centerY;
-            if (dx * dx + dy * dy > scanRadiusSquared) continue;
-            int perception = ScannerStorage.upgradeLevel(
-                minecraft.player.getMainHandItem().is(LidarHorror.SCANNER.get())
-                    ? minecraft.player.getMainHandItem() : minecraft.player.getOffhandItem(),
-                minecraft.level.registryAccess(), UpgradeType.PERCEPTION);
-            boolean ore = isOreReturn(minecraft, point);
-            int color = perceptionColor(minecraft, point, perception, ore);
+            if (sx < 1 || sx >= width - 1 || sy < 1 || sy >= height - 1) continue;
+            int color = perceptionColor(point.label(), perception);
             if (perceptionMode == 1) {
                 graphics.fill((int) sx - 1, (int) sy - 1, (int) sx + 2, (int) sy + 2, 0x385AC8FF);
             } else if (perceptionMode == 2) {
@@ -340,43 +332,26 @@ public final class ClientHooks {
             }
             graphics.fill((int) sx, (int) sy, (int) sx + 1, (int) sy + 1, color);
         }
-        if (perceptionMode == 2) {
-            for (int y = (int) (centerY - scanRadius); y < centerY + scanRadius; y += 3) {
-                graphics.fill((int) (centerX - scanRadius), y, (int) (centerX + scanRadius), y + 1, 0x180C9AB2);
-            }
-        }
-        int radius = (int) scanRadius;
-        for (int degree = 0; degree < 360; degree += 2) {
-            double angle = Math.toRadians(degree);
-            int x = (int) Math.round(centerX + Math.cos(angle) * radius);
-            int y = (int) Math.round(centerY + Math.sin(angle) * radius);
-            graphics.fill(x, y, x + 1, y + 1, 0xA060C7DA);
-        }
     }
 
-    private static boolean isOreReturn(Minecraft minecraft, ScanPoint point) {
-        if (minecraft.level == null || point.label().equals("peaceful") || point.label().equals("dangerous")) return false;
-        var pos = net.minecraft.core.BlockPos.containing(point.worldX(), point.worldY(), point.worldZ());
-        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK
-            .getKey(minecraft.level.getBlockState(pos).getBlock()).getPath();
-        return path.endsWith("_ore") || path.equals("ancient_debris");
-    }
-
-    private static int perceptionColor(Minecraft minecraft, ScanPoint point, int tier, boolean ore) {
+    private static int perceptionColor(String category, int tier) {
         if (tier <= 0) return 0xFFE6F7FF;
-        if (point.label().equals("peaceful")) return tier == 1 ? 0xFF45D66B : 0xFF64B5F6;
-        if (point.label().equals("dangerous")) return tier == 1 ? 0xFFFFCF38 : 0xFFF56868;
-        if (ore) return tier == 1 ? 0xFFD59A4A : 0xFFFFB52E;
-        var pos = net.minecraft.core.BlockPos.containing(point.worldX(), point.worldY(), point.worldZ());
-        var block = minecraft.level.getBlockState(pos).getBlock();
-        if (tier == 1) {
-            String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
-            if (path.contains("water")) return 0xFF4A9DFF;
-            if (path.contains("lava")) return 0xFFFF7A32;
-            return 0xFFB7C7D6;
-        }
-        int hash = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).hashCode();
-        return 0xFF000000 | 0x606060 | ((hash & 0x7F7F7F) << 0);
+        if (tier == 1) return switch (category) {
+            case "peaceful" -> 0xFF45D66B;
+            case "dangerous" -> 0xFFFFCF38;
+            case "ore" -> 0xFFFF8B32;
+            case "water" -> 0xFF4A9DFF;
+            case "lava" -> 0xFFFF672B;
+            default -> 0xFFB7C7D6;
+        };
+        return switch (category) {
+            case "peaceful" -> 0xFF59D783;
+            case "dangerous" -> 0xFFF45B59;
+            case "ore" -> 0xFFFF9C33;
+            case "water" -> 0xFF358BFF;
+            case "lava" -> 0xFFFF4E18;
+            default -> 0xFF72D8E8;
+        };
     }
 
     private static int pointHistoryLimit(Minecraft minecraft) {

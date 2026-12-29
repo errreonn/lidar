@@ -34,8 +34,14 @@ public final class LidarNetwork {
                 buf.writeShort(point.x());
                 buf.writeShort(point.y());
                 buf.writeShort(point.z());
-                buf.writeByte(point.label().equals("peaceful") ? 1
-                    : point.label().equals("dangerous") ? 2 : 0);
+                buf.writeByte(switch (point.label()) {
+                    case "peaceful" -> 1;
+                    case "dangerous" -> 2;
+                    case "ore" -> 3;
+                    case "water" -> 4;
+                    case "lava" -> 5;
+                    default -> 0;
+                });
             }
         },
         buf -> {
@@ -56,7 +62,14 @@ public final class LidarNetwork {
                 int y = buf.readShort();
                 int z = buf.readShort();
                 int category = buf.readUnsignedByte();
-                String label = category == 1 ? "peaceful" : category == 2 ? "dangerous" : "block";
+                String label = switch (category) {
+                    case 1 -> "peaceful";
+                    case 2 -> "dangerous";
+                    case 3 -> "ore";
+                    case 4 -> "water";
+                    case 5 -> "lava";
+                    default -> "other";
+                };
                 points.add(new ReturnPoint(column, row, distance, kind, x, y, z, label));
             }
             return new ScanFrame(request, dimension, range, originX, originY, originZ, points);

@@ -95,3 +95,8 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 - gradle --no-daemon clean build devkitJar succeeded. Installed devkit SHA-256: $(Get-FileHash -Algorithm SHA256 'build\libs\lidar-forge-2.3.0-devkit.jar' | Select-Object -ExpandProperty Hash). Installed resource pack still matches the build SHA-256 $(Get-FileHash -Algorithm SHA256 'build\distributions\lidar-resourcepack-26.4.zip' | Select-Object -ExpandProperty Hash).
 - The user closed Minecraft; the newest devkit/resource pack were copied into the existing Minecraft folders. TLauncher remains open; unrelated mod file was preserved.
 
+## Audit correction: scan view and perception protocol (2026-12-29)
+
+- Old 1.20.1 uses ScanPattern to distribute ray samples inside the configured cone. It does not clip accumulated points to a circular HUD mask or draw a circle perimeter. Removed the temporary GUI circle/clip; retained the narrow initial cone through scan sampling.
+- Old perception is tied to installed card tiers: tier 1 classifies friendly/hostile entities, ores and fluids; tier 2 uses block/entity palettes; tier 3 samples surface texture pixels. F8 is a separate OFF / SOFT / TAPE VHS post-process cycle. The temporary client-side block-ID guessing was removed.
+- This stage now sends compact server-derived categories (friendly, hostile, ore, water, lava) for the category perception tier. Palette and texture-color tiers remain unported; current Forge code still projects the server-returned world points in the GUI instead of using the old GPU world-point renderer. Treat the full visual port as incomplete.

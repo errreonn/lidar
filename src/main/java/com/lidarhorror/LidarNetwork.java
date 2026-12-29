@@ -22,12 +22,18 @@ public final class LidarNetwork {
             buf.writeBoolean(frame.request());
             buf.writeByte(frame.dimension());
             buf.writeShort(frame.range());
+            buf.writeDouble(frame.originX());
+            buf.writeDouble(frame.originY());
+            buf.writeDouble(frame.originZ());
             buf.writeByte(frame.points().size());
             for (ReturnPoint point : frame.points()) {
                 buf.writeByte(point.column());
                 buf.writeByte(point.row());
                 buf.writeShort(point.distance());
                 buf.writeByte(point.kind());
+                buf.writeShort(point.x());
+                buf.writeShort(point.y());
+                buf.writeShort(point.z());
                 buf.writeUtf(point.label(), 64);
             }
         },
@@ -35,13 +41,17 @@ public final class LidarNetwork {
             boolean request = buf.readBoolean();
             int dimension = buf.readUnsignedByte();
             int range = buf.readUnsignedShort();
+            double originX = buf.readDouble();
+            double originY = buf.readDouble();
+            double originZ = buf.readDouble();
             int count = Math.min(96, buf.readUnsignedByte());
             List<ReturnPoint> points = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
                 points.add(new ReturnPoint(buf.readUnsignedByte(), buf.readUnsignedByte(),
-                    buf.readUnsignedShort(), buf.readUnsignedByte(), buf.readUtf(64)));
+                    buf.readUnsignedShort(), buf.readUnsignedByte(), buf.readShort(), buf.readShort(),
+                    buf.readShort(), buf.readUtf(64)));
             }
-            return new ScanFrame(request, dimension, range, points);
+            return new ScanFrame(request, dimension, range, originX, originY, originZ, points);
         });
 
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
@@ -57,8 +67,9 @@ public final class LidarNetwork {
 
     public static void initialize() { }
 
-    public record ReturnPoint(int column, int row, int distance, int kind, String label) { }
-    public record ScanFrame(boolean request, int dimension, int range, List<ReturnPoint> points)
+    public record ReturnPoint(int column, int row, int distance, int kind, int x, int y, int z, String label) { }
+    public record ScanFrame(boolean request, int dimension, int range,
+                            double originX, double originY, double originZ, List<ReturnPoint> points)
         implements CustomPacketPayload {
         public ScanFrame {
             points = List.copyOf(points);
@@ -71,20 +82,24 @@ public final class LidarNetwork {
     }
 
     public static void requestFrame() {
-        CHANNEL.send(new ScanFrame(true, 0, 0, List.of()), PacketDistributor.SERVER.noArg());
+        CHANNEL.send(new ScanFrame(true, 0, 0, 0.0, 0.0, 0.0, List.of()), PacketDistributor.SERVER.noArg());
     }
 
-    public static void sendFrame(ServerPlayer player, int dimension, int range, List<ReturnPoint> points) {
-        CHANNEL.send(new ScanFrame(false, dimension, range, points), PacketDistributor.PLAYER.with(player));
+    public static void sendFrame(ServerPlayer player, int dimension, int range, double originX, double originY,
+                                 double originZ, List<ReturnPoint> points) {
+        CHANNEL.send(new ScanFrame(false, dimension, range, originX, originY, originZ, points),
+            PacketDistributor.PLAYER.with(player));
     }
 
     private static void handle(ScanFrame frame, CustomPayloadEvent.Context context) {
-        if (context.isServerSide()) {
-            ServerPlayer player = context.getSender();
-            if (player != null && frame.request()) ScannerRuntime.requestScan(player);
-        } else if (!frame.request()) {
-            ClientHooks.acceptServerFrame(frame);
-        }
+        context.enqueueWork(() -> {
+            if (context.isServerSide()) {
+                ServerPlayer player = context.getSender();
+                if (player != null && frame.request()) ScannerRuntime.requestScan(player);
+            } else if (!frame.request()) {
+                ClientHooks.acceptServerFrame(frame);
+            }
+        });
         context.setPacketHandled(true);
     }
 }

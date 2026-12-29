@@ -87,6 +87,7 @@ public final class ScannerRuntime {
                 ? Math.sqrt(blockHit.getLocation().distanceToSqr(origin)) : range;
             Entity bestEntity = null;
             double entityDistance = blockDistance;
+            Vec3 entityPoint = null;
             if (mode != 0) {
                 AABB search = player.getBoundingBox().expandTowards(direction.scale(range)).inflate(0.5);
                 for (Entity entity : player.level().getEntities(player, search,
@@ -97,22 +98,29 @@ public final class ScannerRuntime {
                     if (distance < entityDistance) {
                         entityDistance = distance;
                         bestEntity = entity;
+                        entityPoint = intersection.get();
                     }
                 }
             }
             if (bestEntity != null) {
-                points.add(point(column, row, entityDistance, 1, bestEntity.getName().getString()));
+                points.add(point(column, row, entityDistance, 1, entityPoint, origin,
+                    bestEntity.getName().getString()));
             } else if (mode != 1 && blockHit.getType() == HitResult.Type.BLOCK) {
                 BlockPos pos = blockHit.getBlockPos();
-                points.add(point(column, row, blockDistance, 0,
+                points.add(point(column, row, blockDistance, 0, blockHit.getLocation(), origin,
                     player.level().getBlockState(pos).getBlock().getName().getString()));
             }
         }
-        LidarNetwork.sendFrame(player, dimension, (int) Math.round(range * 10.0), points);
+        LidarNetwork.sendFrame(player, dimension, (int) Math.round(range * 10.0),
+            origin.x, origin.y, origin.z, points);
     }
 
-    private static LidarNetwork.ReturnPoint point(int column, int row, double distance, int kind, String label) {
+    private static LidarNetwork.ReturnPoint point(int column, int row, double distance, int kind,
+                                                  Vec3 location, Vec3 origin, String label) {
         return new LidarNetwork.ReturnPoint(column, row, (int) Math.round(distance * 10.0), kind,
+            (int) Math.round((location.x - origin.x) * 10.0),
+            (int) Math.round((location.y - origin.y) * 10.0),
+            (int) Math.round((location.z - origin.z) * 10.0),
             label.length() <= 64 ? label : label.substring(0, 64));
     }
 }

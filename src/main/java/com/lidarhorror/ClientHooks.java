@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
@@ -44,8 +46,11 @@ public final class ClientHooks {
     private static List<ScanPoint> scanPoints = List.of();
     private static double scanRange = 48.0;
     private static int scanGridDimension = 1;
+    private static ClientLevel particleLevel;
+    private static long lastPointParticleTick = Long.MIN_VALUE;
 
-    private record ScanPoint(int column, int row, double distance, String label, int color) { }
+    private record ScanPoint(int column, int row, double distance, String label, int color,
+                             double worldX, double worldY, double worldZ) { }
 
     public ClientHooks(BusGroup modBusGroup) {
         RegisterKeyMappingsEvent.BUS.addListener(this::registerKeys);
@@ -159,12 +164,35 @@ public final class ClientHooks {
         List<ScanPoint> points = new ArrayList<>(frame.points().size());
         for (LidarNetwork.ReturnPoint point : frame.points()) {
             points.add(new ScanPoint(point.column(), point.row(), point.distance() / 10.0,
-                point.label(), point.kind() == 1 ? 0xFFFF7777 : 0xFF72E6FF));
+                point.label(), point.kind() == 1 ? 0xFFFF7777 : 0xFF72E6FF,
+                frame.originX() + point.x() / 10.0,
+                frame.originY() + point.y() / 10.0,
+                frame.originZ() + point.z() / 10.0));
         }
         scanPoints = List.copyOf(points);
         detected = scanPoints.isEmpty()
             ? Component.translatable("hud.lidar.no_return").getString()
             : scanPoints.get(scanPoints.size() / 2).label();
+        renderWorldReturns(points);
+    }
+
+    private static void renderWorldReturns(List<ScanPoint> points) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.player == null || points.isEmpty()) return;
+        if (particleLevel != minecraft.level) {
+            particleLevel = minecraft.level;
+            lastPointParticleTick = Long.MIN_VALUE;
+        }
+        long now = minecraft.level.getGameTime();
+        if (lastPointParticleTick != Long.MIN_VALUE && now - lastPointParticleTick < 4) return;
+        lastPointParticleTick = now;
+        int stride = Math.max(1, (points.size() + 23) / 24);
+        for (int i = 0; i < points.size(); i += stride) {
+            ScanPoint point = points.get(i);
+            int rgb = point.color() == 0xFFFF7777 ? 0xE33C42 : 0x5DD9EE;
+            minecraft.level.addParticle(new DustParticleOptions(rgb, 0.25f),
+                point.worldX(), point.worldY(), point.worldZ(), 0.0, 0.0, 0.0);
+        }
     }
 
     private static void renderScanPoints(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y) {

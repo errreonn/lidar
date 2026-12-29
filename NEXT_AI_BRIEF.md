@@ -7,8 +7,8 @@ Updated: 2026-12-29.
 - Repository: https://github.com/errreonn/lidar
 - Checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild`
-- Last confirmed commit before current audio work: `de30f0beb5db51640f24bb3d08261755ec3ff2a2`
-- Actions #258, #259, #260, #261, and #262 succeeded. #262: https://github.com/errreonn/lidar/actions/runs/52450003218
+- Latest feature commit: `a6cbdc0ea1be856bfbfa0aea666441ee322fccff`
+- Actions #258–#263 succeeded. #263: https://github.com/errreonn/lidar/actions/runs/52451385772
 - `gh` CLI is unavailable; query GitHub Actions with the REST API in PowerShell.
 - Gradle 9.7.1: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\tools\gradle-9.7.1\bin\gradle.bat`
 - Java 25: `C:\Users\errreonn\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\windows\java-runtime-epsilon`
@@ -25,22 +25,20 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 
 ## Latest working tree and installation
 
-The current in-progress stage is a small audio port, not yet committed at handoff time:
-- Extracted only user-provided original JAR sounds `scan_start.ogg`, `scan_complete.ogg`, and `presence_alert.ogg` into this mod.
-- Registered the three sound events and sound assets. Scan start/stop cues play locally. `/lidar scare <targets>` sends an addressed sound-cue payload to selected players instead of the prior test chat line.
-- Removed the unused test-message translations.
-- A clean build passed after Java changes. Locale and README edits followed that build, so rerun `clean build devkitJar` before commit.
-- Current build should be recreated then copied to outputs and game folders. Never install regular/core jars into local mods.
+- Audio port committed/pushed in `a6cbdc0ea1be856bfbfa0aea666441ee322fccff`; Actions #263 succeeded.
+- Added only user-provided original JAR sounds `scan_start.ogg`, `scan_complete.ogg`, and `presence_alert.ogg`. Scan start/end cues play locally. `/lidar scare <targets>` now sends an addressed sound-cue payload; the old test chat message and translations were removed.
+- `gradle --no-daemon clean build devkitJar` succeeded. JSON resources parsed successfully. Runtime audio/network behavior is still unverified in Minecraft.
+- Installed the just-built devkit and copied the unchanged resource pack after checking Minecraft was not running and clearing each folder. Both folders contain exactly one LiDAR file.
 - Outputs: `C:\Users\errreonn\Documents\Codex\2026-12-29\lidar-forge-26-4-c-users\outputs`
+- Installed/output devkit SHA-256: `7909D0F3B59E9EC02479CF6FECAB21FDEF09F5989BEDF498D3CC5BC966573504`
+- Resource-pack SHA-256: `2E5D384D778089F2381DD8655272A7BEF69F1D0BF002EA75E60EE743E0336805`
+- Regular JAR SHA-256: `CEA2FCCF86B448A1CFB2F11FF8AE760EB5F73D1E2987C6CCAFFD0FC7DDBBD46A`
+- Server core SHA-256: `3CC357E8433BD65370CF3AB70CE7CE0DA73A46B3C36C2F6900874C66EA6BF3D7`
 - Local game paths:
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\mods\lidar-forge-2.3.0-devkit.jar`
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\resourcepacks\lidar-resourcepack-26.4.zip`
-- Before each install, check no Minecraft Java process is running. User explicitly asked to fully clear both folders before installing; inspect contents first and delete each exact child path only after verifying it. Install only latest devkit into mods and only latest pack into resourcepacks.
-- Last installed pre-audio devkit SHA-256: `0D42A36E54F38C34CE75F8F32A0D517CA6973DF235943536B7164ED583BBD555`
-- Resource-pack SHA-256: `2E5D384D778089F2381DD8655272A7BEF69F1D0BF002EA75E60EE743E0336805`
-- Last pre-audio build outputs: regular JAR `4BEA8FCBBF8DB4B13C79ADDCF64DF4925E32919FB20C19484C4B597B05F87122`, server core `3CC357E8433BD65370CF3AB70CE7CE0DA73A46B3C36C2F6900874C66EA6BF3D7`.
-
-## Implemented
+- `work/` remains untracked and excluded from commits.
+\n## Implemented
 
 - Forge scanner item, hand-only use; no scanner damage/mining.
 - Shift+right-click scanner GUI with battery and 12 cards across four families. No battery/card crafting recipes.
@@ -62,8 +60,9 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 
 ## Finish current stage
 
-1. Rerun clean build after the locale/README edits.
-2. Update this brief with current commit and concise state.
-3. Commit only tracked source/docs/audio resources (never `work/`), push branch, and verify Actions result through GitHub REST.
-4. Refresh output JARs and reinstall latest devkit + unchanged resource pack after process check and full folder clear. Do not launch game.
+1. Audio stage build, commit, and Actions are complete. Continue feature-by-feature from the missing campaign systems below.
+2. Keep this brief updated after each implementation stage.
+3. Commit only tracked source/docs/resources (never `work/`), push branch, and verify Actions through GitHub REST.
+4. After the next build/CI, refresh output JARs and reinstall latest devkit + resource pack after process check and full folder clear. Do not launch game.
 5. Continue full feature port. Avoid routine questions; explain only genuine blockers.
+

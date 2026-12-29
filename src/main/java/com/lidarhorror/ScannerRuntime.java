@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -75,13 +76,13 @@ public final class ScannerRuntime {
         int speed = upgrades[UpgradeType.SPEED.ordinal()];
         int fullIndex = fullScan ? FULL_SCAN_SEQUENCE.getOrDefault(player.getUUID(), 0) : 0;
         double samplesPerSecond = fullScan ? 37500.0 : 1250.0 * (speed + 1.0);
-        int sampleCount = fullScan ? 2679 : (int) Math.round(samplesPerSecond * elapsedTicks / 20.0);
+        int sampleCount = fullScan
+            ? fullIndex == 13 ? 37500 - 2679 * 13 : 2679
+            : (int) Math.round(samplesPerSecond * elapsedTicks / 20.0);
         sampleCount = Math.max(1, Math.min(7500, sampleCount));
         double range = 25.0;
         double coneDegrees = fullScan ? 95.0 : 10.0;
         double coneRadius = Math.tan(Math.toRadians(Math.min(115.0, coneDegrees) / 2.0));
-        double projectionX = 16.0 / 9.0;
-        double projectionY = 1.0;
 
         Vec3 origin = player.getEyePosition();
         Vec3 forward = player.getLookAngle().normalize();
@@ -101,14 +102,18 @@ public final class ScannerRuntime {
             double horizontal;
             double vertical;
             if (fullScan) {
-                double textureU = a;
-                double textureV = (fullIndex + b) / 14.0;
-                horizontal = (textureU - 0.5) * coneRadius * projectionX;
-                vertical = (0.5 - textureV) * coneRadius * projectionY;
+                int sweepCursor = fullIndex * 2679;
+                double step = 0.6 * sampleCount / 37500.0;
+                double heightNow = 0.2 + 0.6 * (sweepCursor + sampleCount) / 37500.0;
+                double bottom = heightNow * 0.985;
+                double top = (heightNow + step) * 1.015;
+                double textureV = bottom + b * (top - bottom);
+                horizontal = (2.0 * a - 1.0) * coneRadius;
+                vertical = (1.0 - 2.0 * textureV) * coneRadius;
             } else {
                 double radius = Math.sqrt(a) * coneRadius;
                 double angle = b * Math.PI * 2.0;
-                horizontal = radius * Math.cos(angle) * projectionX;
+                horizontal = radius * Math.cos(angle);
                 vertical = radius * Math.sin(angle);
             }
             Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
@@ -131,14 +136,17 @@ public final class ScannerRuntime {
                 }
             }
             if (bestEntity != null) {
-                points.add(point(sample, entityDistance, 1, entityPoint, origin,
-                    bestEntity instanceof Enemy ? "dangerous" : "peaceful"));
+                boolean hostile = bestEntity instanceof Enemy
+                    || bestEntity instanceof Mob mob && mob.getTarget() == player;
+                String category = bestEntity instanceof Mob ? hostile ? "dangerous" : "peaceful" : "entity";
+                points.add(point(sample, entityDistance, 1, entityPoint, origin, category, bestEntity.getId()));
             } else if (mode != 1 && blockHit.getType() == HitResult.Type.BLOCK) {
                 var blockState = player.level().getBlockState(blockHit.getBlockPos());
                 String category = blockState.is(Tags.Blocks.ORES) ? "ore"
                     : blockState.getFluidState().is(FluidTags.WATER) ? "water"
                     : blockState.getFluidState().is(FluidTags.LAVA) ? "lava" : "other";
-                points.add(point(sample, blockDistance, 0, blockHit.getLocation(), origin, category));
+                Vec3 surfacePoint = blockHit.getLocation().add(direction.scale(0.006));
+                points.add(point(sample, blockDistance, 0, surfacePoint, origin, category));
             }
         }
         SAMPLE_SEQUENCE.put(player.getUUID(), sequence);
@@ -180,8 +188,13 @@ public final class ScannerRuntime {
 
     private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,
                                                   Vec3 location, Vec3 origin, String label) {
+        return point(sample, distance, kind, location, origin, label, -1);
+    }
+
+    private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,
+                                                  Vec3 location, Vec3 origin, String label, int entityId) {
         return new LidarNetwork.ReturnPoint(sample & 255, (sample >>> 8) & 255,
-            (int) Math.round(distance * 100.0), kind,
+            (int) Math.round(distance * 100.0), kind, entityId,
             (int) Math.round((location.x - origin.x) * 100.0),
             (int) Math.round((location.y - origin.y) * 100.0),
             (int) Math.round((location.z - origin.z) * 100.0), label);

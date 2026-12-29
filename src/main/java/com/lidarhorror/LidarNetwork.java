@@ -32,6 +32,7 @@ public final class LidarNetwork {
                 buf.writeByte(point.row());
                 buf.writeShort(point.distance());
                 buf.writeByte(point.kind());
+                buf.writeInt(point.entityId());
                 buf.writeShort(point.x());
                 buf.writeShort(point.y());
                 buf.writeShort(point.z());
@@ -60,6 +61,7 @@ public final class LidarNetwork {
                 int row = buf.readUnsignedByte();
                 int distance = buf.readUnsignedShort();
                 int kind = buf.readUnsignedByte();
+                int entityId = buf.readInt();
                 int x = buf.readShort();
                 int y = buf.readShort();
                 int z = buf.readShort();
@@ -72,7 +74,7 @@ public final class LidarNetwork {
                     case 5 -> "lava";
                     default -> "other";
                 };
-                points.add(new ReturnPoint(column, row, distance, kind, x, y, z, label));
+                points.add(new ReturnPoint(column, row, distance, kind, entityId, x, y, z, label));
             }
             return new ScanFrame(request, fullScan, dimension, range, originX, originY, originZ, points);
         });
@@ -90,7 +92,7 @@ public final class LidarNetwork {
 
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
         .named(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
-        .networkProtocolVersion(5)
+        .networkProtocolVersion(6)
         .payloadChannel()
         .play()
         .bidirectional()
@@ -103,7 +105,7 @@ public final class LidarNetwork {
 
     public static void initialize() { }
 
-    public record ReturnPoint(int column, int row, int distance, int kind, int x, int y, int z, String label) { }
+    public record ReturnPoint(int column, int row, int distance, int kind, int entityId, int x, int y, int z, String label) { }
     public record ScanFrame(boolean request, boolean fullScan, int dimension, int range,
                             double originX, double originY, double originZ, List<ReturnPoint> points)
         implements CustomPacketPayload {

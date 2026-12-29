@@ -64,7 +64,7 @@ public final class ClientHooks {
     private static net.minecraft.client.resources.sounds.SimpleSoundInstance scanLoop;
     private static String activeScanLoop = "";
 
-    private record ScanPoint(int column, int row, double distance, String label, int color,
+    private record ScanPoint(int column, int row, double distance, String label, int entityId, int color,
                              double worldX, double worldY, double worldZ) { }
     private record PointKey(int x, int y, int z) { }
     private record StoredPoint(ScanPoint point, long tick) { }
@@ -138,7 +138,6 @@ public final class ClientHooks {
         if (!hasScannerInHand(player.getMainHandItem(), player.getOffhandItem())) {
             detected = Component.translatable("hud.lidar.ready").getString();
             scanUpdateCooldown = 0;
-            scanHistory.replaceAll((key, stored) -> new StoredPoint(stored.point(), stored.tick() + 1));
             stopScanLoop(minecraft);
             scanWasDown = false;
             return;
@@ -221,6 +220,7 @@ public final class ClientHooks {
         String scannerState = !enabled ? "OFF" : !scannerHeld ? "STBY" : !charged ? "NO BATTERY" : SCAN.isDown() ? "SCAN" : "STBY";
         if (enabled && scannerHeld && charged) {
             renderScanPoints(graphics, minecraft);
+            renderVhsOverlay(graphics, minecraft);
         }
         renderScannerReadout(graphics, minecraft, scannerState);
     }
@@ -241,12 +241,13 @@ public final class ClientHooks {
         int memoryTier = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.MEMORY);
         int memoryKiB = 16 * (memoryTier + 1);
         int fullness = Math.min(100, scanHistory.size() * 100 / Math.max(1, memoryKiB * 64));
+        int usedKiB = memoryKiB * fullness / 100;
         graphics.fill(6, 6, 198, 72, 0xE910151C);
         graphics.fill(6, 6, 198, 9, 0xFF81313A);
         graphics.text(minecraft.font, Component.literal("LiDAR / ОБЗОР"), 9, 11, 0xFF72E6FF);
         graphics.text(minecraft.font, Component.literal("СТАТУС  " + state), 9, 22,
             state.equals("SCAN") ? 0xFFFF7777 : 0xFFD8E1E8);
-        graphics.text(minecraft.font, Component.literal("ПАМЯТЬ  " + memoryKiB + " КБ  ·  " + points + " ТОЧЕК"), 9, 33, 0xFFD8E1E8);
+        graphics.text(minecraft.font, Component.literal("ПАМЯТЬ  " + usedKiB + "/" + memoryKiB + " КБ  ·  " + points + " ТОЧЕК"), 9, 33, 0xFFD8E1E8);
         graphics.fill(9, 44, 191, 46, 0xFF26313A);
         graphics.fill(9, 44, 9 + Math.min(182, fullness * 182 / 100), 46, 0xFF57D6E8);
         graphics.text(minecraft.font, Component.literal((fullScanTicks > 0 ? "ПОЛНЫЙ СКАН" : "КОНУС 10°") + "  ·  " + (state.equals("SCAN") ? "СКАНИРОВАНИЕ" : "ГОТОВ")), 9, 49, 0xFFB7C7D6);
@@ -260,15 +261,22 @@ public final class ClientHooks {
 
     public static void acceptServerFrame(LidarNetwork.ScanFrame frame) {
         if (frame.request()) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.player == null) return;
         scanGridDimension = Math.max(1, Math.min(15, frame.dimension()));
         scanRange = Math.max(1.0, frame.range() / 100.0);
+        ItemStack scanner = minecraft.player.getMainHandItem().is(LidarHorror.SCANNER.get())
+            ? minecraft.player.getMainHandItem() : minecraft.player.getOffhandItem();
+        int perception = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.PERCEPTION);
         List<ScanPoint> points = new ArrayList<>(frame.points().size());
         for (LidarNetwork.ReturnPoint point : frame.points()) {
+            double worldX = frame.originX() + point.x() / 100.0;
+            double worldY = frame.originY() + point.y() / 100.0;
+            double worldZ = frame.originZ() + point.z() / 100.0;
+            int color = ClientPerceptionPalette.color(minecraft, new net.minecraft.world.phys.Vec3(worldX, worldY, worldZ),
+                point.label(), point.entityId(), perception);
             points.add(new ScanPoint(point.column(), point.row(), point.distance() / 100.0,
-                point.label(), 0xFFFFFFFF,
-                frame.originX() + point.x() / 100.0,
-                frame.originY() + point.y() / 100.0,
-                frame.originZ() + point.z() / 100.0));
+                point.label(), point.entityId(), color, worldX, worldY, worldZ));
         }
         long now = Minecraft.getInstance().level.getGameTime();
         for (ScanPoint point : points) {
@@ -314,9 +322,6 @@ public final class ClientHooks {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         double focal = Math.min(width, height) * 0.7;
-        ItemStack scanner = minecraft.player.getMainHandItem().is(LidarHorror.SCANNER.get())
-            ? minecraft.player.getMainHandItem() : minecraft.player.getOffhandItem();
-        int perception = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.PERCEPTION);
         long now = minecraft.level.getGameTime();
         scanHistory.values().removeIf(stored -> now - stored.tick() > memoryLifetimeTicks(minecraft));
         for (StoredPoint stored : scanHistory.values()) {
@@ -327,8 +332,9 @@ public final class ClientHooks {
             if (depth <= 0.1) continue;
             double sx = width * 0.5 + offset.dot(right) * focal / depth;
             double sy = height * 0.5 - offset.dot(up) * focal / depth;
+            if (vhsMode == 2) sx += Math.sin(minecraft.level.getGameTime() * 0.31 + point.column()) * 1.25;
             if (sx < 1 || sx >= width - 1 || sy < 1 || sy >= height - 1) continue;
-            int color = perceptionColor(point.label(), perception);
+            int color = point.color();
             if (vhsMode == 1) {
                 graphics.fill((int) sx - 1, (int) sy - 1, (int) sx + 2, (int) sy + 2, 0x385AC8FF);
             } else if (vhsMode == 2) {
@@ -338,24 +344,28 @@ public final class ClientHooks {
         }
     }
 
-    private static int perceptionColor(String category, int tier) {
-        if (tier <= 0) return 0xFFE6F7FF;
-        if (tier == 1) return switch (category) {
-            case "peaceful" -> 0xFF45D66B;
-            case "dangerous" -> 0xFFFFCF38;
-            case "ore" -> 0xFFFF8B32;
-            case "water" -> 0xFF4A9DFF;
-            case "lava" -> 0xFFFF672B;
-            default -> 0xFFB7C7D6;
-        };
-        return switch (category) {
-            case "peaceful" -> 0xFF59D783;
-            case "dangerous" -> 0xFFF45B59;
-            case "ore" -> 0xFFFF9C33;
-            case "water" -> 0xFF358BFF;
-            case "lava" -> 0xFFFF4E18;
-            default -> 0xFF72D8E8;
-        };
+    private static void renderVhsOverlay(GuiGraphicsExtractor graphics, Minecraft minecraft) {
+        if (vhsMode == 0) return;
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        int stride = vhsMode == 1 ? 4 : 2;
+        int alpha = vhsMode == 1 ? 0x10 : 0x1C;
+        for (int y = 1; y < height; y += stride) {
+            graphics.fill(0, y, width, y + 1, alpha << 24);
+        }
+        if (vhsMode == 1) return;
+        long frame = minecraft.level.getGameTime();
+        int tearY = (int) Math.floorMod(frame * 3L, Math.max(1, height));
+        graphics.fill(0, tearY, width, Math.min(height, tearY + 1), 0x20D9F5FF);
+        int state = (int) (frame * 1103515245L + 12345L);
+        for (int i = 0; i < 96; i++) {
+            state = state * 1664525 + 1013904223;
+            int x = Math.floorMod(state, width);
+            state = state * 1664525 + 1013904223;
+            int y = Math.floorMod(state, height);
+            int color = (state & 0x100) == 0 ? 0x30FFFFFF : 0x2067D7FF;
+            graphics.fill(x, y, x + 1, y + 1, color);
+        }
     }
 
     private static int memoryLifetimeTicks(Minecraft minecraft) {

@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -121,7 +122,8 @@ public final class ScannerRuntime {
                 }
             }
             if (bestEntity != null) {
-                points.add(point(sample, entityDistance, 1, entityPoint, origin));
+                points.add(point(sample, entityDistance, 1, entityPoint, origin,
+                    bestEntity instanceof Enemy ? "dangerous" : "peaceful"));
             } else if (mode != 1 && blockHit.getType() == HitResult.Type.BLOCK) {
                 points.add(point(sample, blockDistance, 0, blockHit.getLocation(), origin));
             }
@@ -153,10 +155,15 @@ public final class ScannerRuntime {
 
     private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,
                                                   Vec3 location, Vec3 origin) {
+        return point(sample, distance, kind, location, origin, kind == 1 ? "entity" : "block");
+    }
+
+    private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,
+                                                  Vec3 location, Vec3 origin, String label) {
         return new LidarNetwork.ReturnPoint(sample & 255, (sample >>> 8) & 255,
             (int) Math.round(distance * 100.0), kind,
             (int) Math.round((location.x - origin.x) * 100.0),
             (int) Math.round((location.y - origin.y) * 100.0),
-            (int) Math.round((location.z - origin.z) * 100.0), "");
+            (int) Math.round((location.z - origin.z) * 100.0), label);
     }
 }

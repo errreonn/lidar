@@ -83,6 +83,15 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 
 - HUD now renders only while the scanner is in either hand. The enabled dark backdrop remains independent, matching the user's earlier request.
 - Replaced full-screen point projection with a centered circular view and clipped projected returns to that circle.
-- F8 cycles OFF / ORES / ALL. Scanned points are classified from the loaded block at the return position; ore returns receive an amber highlight. Entity returns use a separate color in ALL mode.
+- Initial pass briefly mislabeled F8 as ORES / ALL; this was corrected after reviewing the video. F8 is the original OFF / SOFT / TAPE presentation cycle. Perception-card tiers color scan returns: peaceful entities green, hostile entities yellow, ores orange, and water blue. A compact return category is sent by the server.
 - `gradle --no-daemon clean build devkitJar` succeeded after the change. The supplied YouTube video could not be opened by the browser tool, so the exact visuals were compared against the user-provided 1.20.1 JAR decompilation and current Forge source.
 - Minecraft was running during installation check; do not overwrite the installed JAR/resource pack until it is closed by the user. Local build artifacts are current; install and live visual behavior remain pending.
+
+
+## Video-confirmed perception correction (2026-12-29)
+
+- Viewed the user-provided YouTube video in the visible browser at 0:00 and 6:11. At 6:11 it shows the compact LiDAR point display and captions: peaceful mobs green, dangerous mobs yellow, ores orange, water blue; it labels this as Perception 2.
+- Restored F8 OFF / SOFT / TAPE behavior and placed category colors on the scanner's perception-card tier. Server payload now carries a compact category byte for friendly/hostile entity returns.
+- gradle --no-daemon clean build devkitJar succeeded. Installed devkit SHA-256: $(Get-FileHash -Algorithm SHA256 'build\libs\lidar-forge-2.3.0-devkit.jar' | Select-Object -ExpandProperty Hash). Installed resource pack still matches the build SHA-256 $(Get-FileHash -Algorithm SHA256 'build\distributions\lidar-resourcepack-26.4.zip' | Select-Object -ExpandProperty Hash).
+- The user closed Minecraft; the newest devkit/resource pack were copied into the existing Minecraft folders. TLauncher remains open; unrelated mod file was preserved.
+

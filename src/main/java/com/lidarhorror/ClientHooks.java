@@ -42,6 +42,7 @@ public final class ClientHooks {
         "key.lidar.clear", InputConstants.Type.KEYBOARD, 67, CATEGORY
     );
     private static String detected = "No return";
+    private static Boolean serverModeEnabled;
     private static int scanUpdateCooldown;
     private static List<ScanPoint> scanPoints = List.of();
     private static double scanRange = 48.0;
@@ -153,8 +154,13 @@ public final class ClientHooks {
         activeScanLoop = "";
     }
 
+    public static void updateModeState(boolean enabled) {
+        serverModeEnabled = enabled;
+    }
+
     private static boolean modeEnabled(Minecraft minecraft) {
         if (minecraft.player == null || minecraft.level == null) return false;
+        if (serverModeEnabled != null) return serverModeEnabled;
         if (!LidarBuild.DEVKIT && !LidarCommands.isAuthorized(minecraft.player)) return false;
         Objective objective = minecraft.level.getScoreboard().getObjective(MODE_OBJECTIVE);
         if (objective == null) return false;

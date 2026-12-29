@@ -53,9 +53,9 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
                 graphics.fill(slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF171D24);
             }
         }
-        graphics.fill(leftPos + 280, topPos + 46, leftPos + 302, topPos + 70, 0xFF263746);
-        graphics.fill(leftPos + 281, topPos + 47, leftPos + 299, topPos + 65, 0xFF8A343B);
-        graphics.fill(leftPos + 282, topPos + 48, leftPos + 298, topPos + 64, 0xFF171D24);
+        graphics.fill(leftPos + 253, topPos + 46, leftPos + 275, topPos + 70, 0xFF263746);
+        graphics.fill(leftPos + 254, topPos + 47, leftPos + 272, topPos + 65, 0xFF8A343B);
+        graphics.fill(leftPos + 255, topPos + 48, leftPos + 271, topPos + 64, 0xFF171D24);
         int charge = menu.batteryCharge();
         String chargeText = charge <= 0 ? "—" : String.format(java.util.Locale.ROOT, "%.1f%%", charge * 100.0 / BatteryItem.CAPACITY);
         graphics.text(font, Component.literal(chargeText), leftPos + 226, topPos + 79, charge <= 0 ? 0xFF9BA7B1 : 0xFF7CFFB2);

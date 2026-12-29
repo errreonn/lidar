@@ -27,7 +27,7 @@ public final class ScannerMenu extends AbstractContainerMenu {
         this.scanner = inventory.getItem(scannerSlot);
         this.storage = ScannerStorage.create(scanner, inventory.player.level().registryAccess());
 
-        addSlot(new SlotItemHandler(storage, ScannerStorage.BATTERY_SLOT, 282, 48) {
+        addSlot(new SlotItemHandler(storage, ScannerStorage.BATTERY_SLOT, 255, 48) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(LidarHorror.BATTERY.get());
@@ -51,21 +51,28 @@ public final class ScannerMenu extends AbstractContainerMenu {
                 }
             });
         }
-        addStandardInventorySlots(inventory, 79, 162);
-        for (int i = 13; i < slots.size(); i++) {
-            final Slot playerSlot = slots.get(i);
-            slots.set(i, new Slot(playerSlot.container, playerSlot.index, playerSlot.x, playerSlot.y, playerSlot.getSection()) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return playerSlot.index != scannerSlot && super.mayPlace(stack);
-                }
-
-                @Override
-                public boolean mayPickup(Player player) {
-                    return playerSlot.index != scannerSlot && super.mayPickup(player);
-                }
-            });
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                addPlayerSlot(9 + row * 9 + column, 79 + column * 18, 162 + row * 18);
+            }
         }
+        for (int column = 0; column < 9; column++) {
+            addPlayerSlot(column, 79 + column * 18, 220);
+        }
+    }
+
+    private void addPlayerSlot(int inventoryIndex, int x, int y) {
+        addSlot(new Slot(inventory, inventoryIndex, x, y, inventoryIndex < 9 ? Slot.Section.HOTBAR : Slot.Section.INVENTORY) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return inventoryIndex != scannerSlot && super.mayPlace(stack);
+            }
+
+            @Override
+            public boolean mayPickup(Player player) {
+                return inventoryIndex != scannerSlot && super.mayPickup(player);
+            }
+        });
     }
 
     private static int findScannerSlot(Inventory inventory) {

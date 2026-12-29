@@ -54,6 +54,11 @@ public final class LidarNetwork {
             return new ScanFrame(request, dimension, range, originX, originY, originZ, points);
         });
 
+    private static final CustomPacketPayload.Type<ModeState> MODE_TYPE = new CustomPacketPayload.Type<>(
+        Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "mode_state"));
+    private static final StreamCodec<RegistryFriendlyByteBuf, ModeState> MODE_CODEC = StreamCodec.of(
+        (buf, state) -> buf.writeBoolean(state.enabled()), buf -> new ModeState(buf.readBoolean()));
+
     private static final CustomPacketPayload.Type<SoundCue> SOUND_TYPE = new CustomPacketPayload.Type<>(
         Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "sound_cue"));
     private static final StreamCodec<RegistryFriendlyByteBuf, SoundCue> SOUND_CODEC = StreamCodec.of(
@@ -62,11 +67,12 @@ public final class LidarNetwork {
 
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
         .named(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
-        .networkProtocolVersion(1)
+        .networkProtocolVersion(2)
         .payloadChannel()
         .play()
         .bidirectional()
         .add(TYPE, CODEC, LidarNetwork::handle)
+        .add(MODE_TYPE, MODE_CODEC, LidarNetwork::handleMode)
         .add(SOUND_TYPE, SOUND_CODEC, LidarNetwork::handleSound)
         .build();
 
@@ -88,6 +94,10 @@ public final class LidarNetwork {
         }
     }
 
+    public record ModeState(boolean enabled) implements CustomPacketPayload {
+        @Override public Type<? extends CustomPacketPayload> type() { return MODE_TYPE; }
+    }
+
     public record SoundCue(int id) implements CustomPacketPayload {
         @Override
         public Type<? extends CustomPacketPayload> type() { return SOUND_TYPE; }
@@ -103,12 +113,23 @@ public final class LidarNetwork {
             PacketDistributor.PLAYER.with(player));
     }
 
+    public static void sendModeState(ServerPlayer player, boolean enabled) {
+        CHANNEL.send(new ModeState(enabled), PacketDistributor.PLAYER.with(player));
+    }
+
     public static void sendPresenceAlert(ServerPlayer player, int proximity) {
         CHANNEL.send(new SoundCue(Math.max(1, Math.min(3, proximity))), PacketDistributor.PLAYER.with(player));
     }
 
     public static void sendModeSwitch(ServerPlayer player) {
         CHANNEL.send(new SoundCue(4), PacketDistributor.PLAYER.with(player));
+    }
+
+    private static void handleMode(ModeState state, CustomPayloadEvent.Context context) {
+        context.enqueueWork(() -> {
+            if (!context.isServerSide()) ClientHooks.updateModeState(state.enabled());
+        });
+        context.setPacketHandled(true);
     }
 
     private static void handleSound(SoundCue cue, CustomPayloadEvent.Context context) {

@@ -98,7 +98,9 @@ public final class LidarCommands {
                 }
                 setPersistent(ctx.getSource().getServer(), "running", 1);
                 for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers()) {
-                    if (LidarBuild.DEVKIT || isAuthorized(player)) setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
+                    boolean permitted = LidarBuild.DEVKIT || isAuthorized(player);
+                    if (permitted) setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
+                    LidarNetwork.sendModeState(player, permitted);
                     if (player != ctx.getSource().getEntity()) player.sendSystemMessage(Component.translatable("message.lidar.round_started"));
                 }
                 ctx.getSource().sendSuccess(() -> Component.translatable("message.lidar.round_started"), false);
@@ -108,6 +110,7 @@ public final class LidarCommands {
                 setPersistent(ctx.getSource().getServer(), "running", 0);
                 for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers()) {
                     setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 0);
+                    LidarNetwork.sendModeState(player, false);
                     if (player != ctx.getSource().getEntity()) player.sendSystemMessage(Component.translatable("message.lidar.round_stopped"));
                 }
                 ctx.getSource().sendSuccess(() -> Component.translatable("message.lidar.round_stopped"), false);
@@ -143,6 +146,7 @@ public final class LidarCommands {
         MinecraftServer server = player.level().getServer();
         boolean enabled = LidarBuild.DEVKIT || serverKeyConfigured(server);
         setScore(server, player, AUTH_OBJECTIVE, enabled ? 1 : 0);
+        LidarNetwork.sendModeState(player, isModeEnabled(player));
         if (!enabled) player.sendSystemMessage(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
     }
 
@@ -233,6 +237,7 @@ public final class LidarCommands {
             return 0;
         }
         setScore(source.getServer(), entity, MODE_OBJECTIVE, enabled ? 1 : 0);
+        if (entity instanceof ServerPlayer player) LidarNetwork.sendModeState(player, enabled);
         source.sendSuccess(() -> Component.literal("LiDAR " + (enabled ? "enabled" : "disabled") + " for " + entity.getName().getString() + "."), false);
         return 1;
     }
@@ -250,6 +255,7 @@ public final class LidarCommands {
         for (Entity entity : targets) {
             if (enabled && !isAuthorized(entity)) continue;
             setScore(source.getServer(), entity, MODE_OBJECTIVE, enabled ? 1 : 0);
+            if (entity instanceof ServerPlayer player) LidarNetwork.sendModeState(player, enabled);
             changed++;
         }
         int applied = changed;

@@ -39,6 +39,15 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\resourcepacks\lidar-resourcepack-26.4.zip`
 - `work/` remains untracked and excluded from commits.
 
+## Latest user-reported GUI/HUD fixes (2026-12-29)
+
+- Fixed scanner bake failure: the scanner's cuboid model mixed item and block texture atlases. Every model face now uses the single item atlas, and the known resource-pack scanner texture is bundled as a mod fallback.
+- Added a server-to-client mode-state payload, sent at login and on mode/round changes, so the HUD does not depend on scoreboard synchronization to leave `OFF`. The custom channel protocol is now version 2.
+- Fixed blank inventory slots: the previous code replaced registered slot objects after adding them, breaking Forge slot widgets. Player inventory slots are now registered directly with placement/pickup guards for the held scanner.
+- Moved the battery slot to the center of its panel and shortened card-family descriptions to keep text clear of the card grid.
+- `clean build devkitJar` succeeded on Java 25. Built devkit SHA-256: `AB47357966F803C7660E7D6032891A6D87A61CE4492465E7977E6C87A9E49C17`.
+- Minecraft was not launched. The new build has not yet been installed into the game folders or tested live; user had said they would launch Minecraft. Do not replace files while a Minecraft process is active.
+
 ## Implemented
 
 - Forge scanner item, hand-only use; no scanner damage/mining.

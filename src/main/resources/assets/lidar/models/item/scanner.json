@@ -4,10 +4,10 @@
   "textures": {
     "particle": "lidar:item/scanner",
     "shell": "lidar:item/scanner",
-    "dark": "minecraft:block/black_concrete",
-    "metal": "minecraft:block/iron_block",
-    "lens": "minecraft:block/redstone_block",
-    "signal": "minecraft:block/redstone_lamp"
+    "dark": "lidar:item/scanner",
+    "metal": "lidar:item/scanner",
+    "lens": "lidar:item/scanner",
+    "signal": "lidar:item/scanner"
   },
   "elements": [
     {

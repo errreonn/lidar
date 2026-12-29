@@ -103,13 +103,13 @@ public final class LidarNetwork {
             PacketDistributor.PLAYER.with(player));
     }
 
-    public static void sendPresenceAlert(ServerPlayer player, boolean near) {
-        CHANNEL.send(new SoundCue(near ? 2 : 1), PacketDistributor.PLAYER.with(player));
+    public static void sendPresenceAlert(ServerPlayer player, int proximity) {
+        CHANNEL.send(new SoundCue(Math.max(1, Math.min(3, proximity))), PacketDistributor.PLAYER.with(player));
     }
 
     private static void handleSound(SoundCue cue, CustomPayloadEvent.Context context) {
         context.enqueueWork(() -> {
-            if (!context.isServerSide() && (cue.id() == 1 || cue.id() == 2)) ClientHooks.playPresenceAlert(cue.id());
+            if (!context.isServerSide() && cue.id() >= 1 && cue.id() <= 3) ClientHooks.playPresenceAlert(cue.id());
         });
         context.setPacketHandled(true);
     }

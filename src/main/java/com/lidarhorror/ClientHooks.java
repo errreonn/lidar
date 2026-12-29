@@ -233,7 +233,11 @@ public final class ClientHooks {
     }
 
     public static void playPresenceAlert(int cue) {
-        var sound = cue == 2 ? LidarHorror.PRESENCE_NEAR.get() : LidarHorror.PRESENCE_ALERT.get();
+        var sound = switch (cue) {
+            case 3 -> LidarHorror.PRESENCE_APPROACH.get();
+            case 2 -> LidarHorror.PRESENCE_NEAR.get();
+            default -> LidarHorror.PRESENCE_ALERT.get();
+        };
         Minecraft.getInstance().getSoundManager().play(
             net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.core.Holder.direct(sound), 0.85f, 0.9f));

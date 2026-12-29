@@ -10,5 +10,8 @@
   },
   "presence_near": {
     "sounds": ["lidar:presence_near"]
+  },
+  "presence_approach": {
+    "sounds": ["lidar:presence_approach"]
   }
 }

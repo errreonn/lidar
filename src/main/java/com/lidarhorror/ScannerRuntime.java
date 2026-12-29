@@ -121,7 +121,8 @@ public final class ScannerRuntime {
             long lastCue = LAST_PRESENCE_CUE.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
             if (player.level().getGameTime() - lastCue >= 200L) {
                 LAST_PRESENCE_CUE.put(player.getUUID(), player.level().getGameTime());
-                LidarNetwork.sendPresenceAlert(player, nearestEntityDistance <= 120);
+                int proximity = nearestEntityDistance <= 60 ? 3 : nearestEntityDistance <= 120 ? 2 : 1;
+                LidarNetwork.sendPresenceAlert(player, proximity);
             }
         }
         LidarNetwork.sendFrame(player, dimension, (int) Math.round(range * 10.0),

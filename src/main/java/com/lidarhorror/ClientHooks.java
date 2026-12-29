@@ -201,34 +201,37 @@ public final class ClientHooks {
         List<ScanPoint> points = new ArrayList<>(Math.min(capacity, dimension * dimension));
         int mode = LidarCommands.scanMode(player);
         int middle = dimension / 2;
-        for (int row = 0; row < dimension && points.size() < capacity; row++) {
-            for (int column = 0; column < dimension && points.size() < capacity; column++) {
-                double horizontal = (dimension == 1 ? 0.0 : (column - middle) * Math.tan(halfCone) / middle) + sweepOffset;
-                double vertical = dimension == 1 ? 0.0 : (middle - row) * Math.tan(halfCone) / middle;
-                Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
-                Vec3 end = origin.add(direction.scale(scanRange));
-                HitResult blockResult = minecraft.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-                double blockDistance = blockResult.getType() == HitResult.Type.BLOCK ? Math.sqrt(blockResult.getLocation().distanceToSqr(origin)) : scanRange;
-                Entity bestEntity = null;
-                double entityDistance = blockDistance;
-                if (mode != 0) {
-                    AABB search = player.getBoundingBox().expandTowards(direction.scale(scanRange)).inflate(0.5);
-                    for (Entity entity : minecraft.level.getEntities(player, search, candidate -> candidate.isAlive() && candidate.isPickable())) {
-                        var intersection = entity.getBoundingBox().inflate(0.15).clip(origin, end);
-                        if (intersection.isEmpty()) continue;
-                        double distance = Math.sqrt(intersection.get().distanceToSqr(origin));
-                        if (distance < entityDistance) {
-                            entityDistance = distance;
-                            bestEntity = entity;
-                        }
+        int totalRays = dimension * dimension;
+        int sampleCount = Math.min(capacity, totalRays);
+        for (int sample = 0; sample < sampleCount; sample++) {
+            int linear = sampleCount == 1 ? totalRays / 2 : sample * (totalRays - 1) / (sampleCount - 1);
+            int row = linear / dimension;
+            int column = linear % dimension;
+            double horizontal = (dimension == 1 ? 0.0 : (column - middle) * Math.tan(halfCone) / middle) + sweepOffset;
+            double vertical = dimension == 1 ? 0.0 : (middle - row) * Math.tan(halfCone) / middle;
+            Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
+            Vec3 end = origin.add(direction.scale(scanRange));
+            HitResult blockResult = minecraft.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            double blockDistance = blockResult.getType() == HitResult.Type.BLOCK ? Math.sqrt(blockResult.getLocation().distanceToSqr(origin)) : scanRange;
+            Entity bestEntity = null;
+            double entityDistance = blockDistance;
+            if (mode != 0) {
+                AABB search = player.getBoundingBox().expandTowards(direction.scale(scanRange)).inflate(0.5);
+                for (Entity entity : minecraft.level.getEntities(player, search, candidate -> candidate.isAlive() && candidate.isPickable())) {
+                    var intersection = entity.getBoundingBox().inflate(0.15).clip(origin, end);
+                    if (intersection.isEmpty()) continue;
+                    double distance = Math.sqrt(intersection.get().distanceToSqr(origin));
+                    if (distance < entityDistance) {
+                        entityDistance = distance;
+                        bestEntity = entity;
                     }
                 }
-                if (bestEntity != null) {
-                    points.add(new ScanPoint(column, row, entityDistance, bestEntity.getName().getString(), 0xFFFF7777));
-                } else if (mode != 1 && blockResult.getType() == HitResult.Type.BLOCK) {
-                    String name = minecraft.level.getBlockState(((BlockHitResult) blockResult).getBlockPos()).getBlock().getName().getString();
-                    points.add(new ScanPoint(column, row, blockDistance, name, 0xFF72E6FF));
-                }
+            }
+            if (bestEntity != null) {
+                points.add(new ScanPoint(column, row, entityDistance, bestEntity.getName().getString(), 0xFFFF7777));
+            } else if (mode != 1 && blockResult.getType() == HitResult.Type.BLOCK) {
+                String name = minecraft.level.getBlockState(((BlockHitResult) blockResult).getBlockPos()).getBlock().getName().getString();
+                points.add(new ScanPoint(column, row, blockDistance, name, 0xFF72E6FF));
             }
         }
         scanPoints = List.copyOf(points);

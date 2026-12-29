@@ -47,7 +47,7 @@ public final class ClientHooks {
     private static Boolean serverModeEnabled;
     private static int scanUpdateCooldown;
     private static List<ScanPoint> scanPoints = List.of();
-    private static final LinkedHashMap<PointKey, ScanPoint> scanHistory = new LinkedHashMap<>();
+    private static final LinkedHashMap<PointKey, StoredPoint> scanHistory = new LinkedHashMap<>();
     private static double scanRange = 48.0;
     private static int scanGridDimension = 1;
     private static ClientLevel particleLevel;
@@ -59,6 +59,7 @@ public final class ClientHooks {
     private record ScanPoint(int column, int row, double distance, String label, int color,
                              double worldX, double worldY, double worldZ) { }
     private record PointKey(int x, int y, int z) { }
+    private record StoredPoint(ScanPoint point, long tick) { }
 
     public ClientHooks(BusGroup modBusGroup) {
         RegisterKeyMappingsEvent.BUS.addListener(this::registerKeys);
@@ -136,13 +137,14 @@ public final class ClientHooks {
         }
         if (!scanWasDown) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(LidarHorror.SCAN_START.get()), 1.0f, 0.8f));
         scanWasDown = true;
-        updateScanLoop(minecraft, LidarCommands.scanPattern(player));
+        int pattern = LidarCommands.scanPattern(player);
+        updateScanLoop(minecraft, pattern);
         if (scanUpdateCooldown-- <= 0) {
             LidarNetwork.requestFrame();
             ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get())
                 ? player.getMainHandItem() : player.getOffhandItem();
             int speed = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.SPEED);
-            scanUpdateCooldown = Math.max(1, 8 - speed * 2) - 1;
+            scanUpdateCooldown = pattern == 2 ? 0 : Math.max(1, 8 - speed * 2) - 1;
         }
     }
 
@@ -205,16 +207,21 @@ public final class ClientHooks {
     private static void renderScannerReadout(GuiGraphicsExtractor graphics, Minecraft minecraft, String state) {
         int width = graphics.guiWidth();
         int points = scanHistory.size();
+        int memoryLimit = pointHistoryLimit(minecraft);
         int cone = switch (LidarCommands.scanPattern(minecraft.player)) {
-            case 0 -> 4;
-            case 1 -> 20;
-            default -> 40;
+            case 0 -> 10;
+            case 1 -> 50;
+            default -> 95;
         };
+        ItemStack scanner = minecraft.player.getMainHandItem().is(LidarHorror.SCANNER.get())
+            ? minecraft.player.getMainHandItem() : minecraft.player.getOffhandItem();
+        cone = Math.min(115, cone + ScannerStorage.upgradeLevel(scanner,
+            minecraft.level.registryAccess(), UpgradeType.SIZE) * 5);
         graphics.fill(6, 6, 176, 55, 0xA9000000);
         graphics.text(minecraft.font, Component.literal("LiDAR / ОБЗОР"), 8, 8, 0xFF72E6FF);
-        graphics.text(minecraft.font, Component.literal("ПАМЯТЬ  " + points + " / 4096 точек"), 8, 19, 0xFFD8E1E8);
+        graphics.text(minecraft.font, Component.literal("ПАМЯТЬ  " + points + " / " + memoryLimit + " точек"), 8, 19, 0xFFD8E1E8);
         graphics.fill(8, 31, 170, 33, 0xFF26313A);
-        graphics.fill(8, 31, 8 + Math.min(162, points * 162 / 4096), 33, 0xFF57D6E8);
+        graphics.fill(8, 31, 8 + Math.min(162, points * 162 / memoryLimit), 33, 0xFF57D6E8);
         graphics.text(minecraft.font, Component.literal("КОНУС " + cone + "°  ·  " + (state.equals("SCAN") ? "СКАНИРОВАНИЕ" : "ГОТОВ")), 8, 38, 0xFFB7C7D6);
         int stateX = width - minecraft.font.width(state) - 12;
         graphics.fill(stateX - 4, 8, width - 7, 24, 0xA9000000);
@@ -228,23 +235,26 @@ public final class ClientHooks {
     public static void acceptServerFrame(LidarNetwork.ScanFrame frame) {
         if (frame.request()) return;
         scanGridDimension = Math.max(1, Math.min(15, frame.dimension()));
-        scanRange = Math.max(1.0, frame.range() / 10.0);
+        scanRange = Math.max(1.0, frame.range() / 100.0);
         List<ScanPoint> points = new ArrayList<>(frame.points().size());
         for (LidarNetwork.ReturnPoint point : frame.points()) {
-            points.add(new ScanPoint(point.column(), point.row(), point.distance() / 10.0,
-                point.label(), point.kind() == 1 ? 0xFFFF7777 : 0xFF72E6FF,
-                frame.originX() + point.x() / 10.0,
-                frame.originY() + point.y() / 10.0,
-                frame.originZ() + point.z() / 10.0));
+            points.add(new ScanPoint(point.column(), point.row(), point.distance() / 100.0,
+                point.label(), 0xFFFFFFFF,
+                frame.originX() + point.x() / 100.0,
+                frame.originY() + point.y() / 100.0,
+                frame.originZ() + point.z() / 100.0));
         }
+        long now = Minecraft.getInstance().level.getGameTime();
         for (ScanPoint point : points) {
-            PointKey key = new PointKey((int) Math.round(point.worldX() * 4.0),
-                (int) Math.round(point.worldY() * 4.0), (int) Math.round(point.worldZ() * 4.0));
+            PointKey key = new PointKey((int) Math.round(point.worldX() * 50.0),
+                (int) Math.round(point.worldY() * 50.0), (int) Math.round(point.worldZ() * 50.0));
             scanHistory.remove(key);
-            scanHistory.put(key, point);
+            scanHistory.put(key, new StoredPoint(point, now));
         }
-        while (scanHistory.size() > 4096) scanHistory.remove(scanHistory.keySet().iterator().next());
-        scanPoints = List.copyOf(scanHistory.values());
+        scanHistory.values().removeIf(stored -> now - stored.tick() > 600L);
+        int memoryLimit = pointHistoryLimit(Minecraft.getInstance());
+        while (scanHistory.size() > memoryLimit) scanHistory.remove(scanHistory.keySet().iterator().next());
+        scanPoints = scanHistory.values().stream().map(StoredPoint::point).toList();
         detected = scanPoints.isEmpty()
             ? Component.translatable("hud.lidar.no_return").getString()
             : scanPoints.get(scanPoints.size() / 2).label();
@@ -264,8 +274,7 @@ public final class ClientHooks {
         int stride = Math.max(1, (points.size() + 23) / 24);
         for (int i = 0; i < points.size(); i += stride) {
             ScanPoint point = points.get(i);
-            int rgb = point.color() == 0xFFFF7777 ? 0xE33C42 : 0x5DD9EE;
-            minecraft.level.addParticle(new DustParticleOptions(rgb, 0.25f),
+            minecraft.level.addParticle(new DustParticleOptions(0xFFFFFF, 0.02f),
                 point.worldX(), point.worldY(), point.worldZ(), 0.0, 0.0, 0.0);
         }
     }
@@ -280,7 +289,10 @@ public final class ClientHooks {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         double focal = Math.min(width, height) * 0.7;
-        for (ScanPoint point : scanHistory.values()) {
+        long now = minecraft.level.getGameTime();
+        scanHistory.values().removeIf(stored -> now - stored.tick() > 600L);
+        for (StoredPoint stored : scanHistory.values()) {
+            ScanPoint point = stored.point();
             net.minecraft.world.phys.Vec3 offset = new net.minecraft.world.phys.Vec3(
                 point.worldX(), point.worldY(), point.worldZ()).subtract(eye);
             double depth = offset.dot(forward);
@@ -288,9 +300,16 @@ public final class ClientHooks {
             double sx = width * 0.5 + offset.dot(right) * focal / depth;
             double sy = height * 0.5 - offset.dot(up) * focal / depth;
             if (sx < 1 || sx >= width - 1 || sy < 58 || sy >= height - 2) continue;
-            int size = depth < 8 ? 3 : 2;
-            graphics.fill((int) sx, (int) sy, (int) sx + size, (int) sy + size, point.color());
+            graphics.fill((int) sx, (int) sy, (int) sx + 1, (int) sy + 1, 0xFFE6F7FF);
         }
+    }
+
+    private static int pointHistoryLimit(Minecraft minecraft) {
+        if (minecraft.level == null || minecraft.player == null) return 4096;
+        ItemStack scanner = minecraft.player.getMainHandItem().is(LidarHorror.SCANNER.get())
+            ? minecraft.player.getMainHandItem() : minecraft.player.getOffhandItem();
+        int memory = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.MEMORY);
+        return Math.min(16384, 4096 + memory * 4096);
     }
 
     private static boolean hasBatteryCharge(Minecraft minecraft, ItemStack main, ItemStack offhand) {

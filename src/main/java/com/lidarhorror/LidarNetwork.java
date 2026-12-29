@@ -25,7 +25,7 @@ public final class LidarNetwork {
             buf.writeDouble(frame.originX());
             buf.writeDouble(frame.originY());
             buf.writeDouble(frame.originZ());
-            buf.writeByte(frame.points().size());
+            buf.writeShort(frame.points().size());
             for (ReturnPoint point : frame.points()) {
                 buf.writeByte(point.column());
                 buf.writeByte(point.row());
@@ -34,7 +34,6 @@ public final class LidarNetwork {
                 buf.writeShort(point.x());
                 buf.writeShort(point.y());
                 buf.writeShort(point.z());
-                buf.writeUtf(point.label(), 64);
             }
         },
         buf -> {
@@ -44,12 +43,12 @@ public final class LidarNetwork {
             double originX = buf.readDouble();
             double originY = buf.readDouble();
             double originZ = buf.readDouble();
-            int count = Math.min(96, buf.readUnsignedByte());
+            int count = Math.min(8192, buf.readUnsignedShort());
             List<ReturnPoint> points = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
                 points.add(new ReturnPoint(buf.readUnsignedByte(), buf.readUnsignedByte(),
                     buf.readUnsignedShort(), buf.readUnsignedByte(), buf.readShort(), buf.readShort(),
-                    buf.readShort(), buf.readUtf(64)));
+                    buf.readShort(), ""));
             }
             return new ScanFrame(request, dimension, range, originX, originY, originZ, points);
         });
@@ -67,7 +66,7 @@ public final class LidarNetwork {
 
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
         .named(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
-        .networkProtocolVersion(2)
+        .networkProtocolVersion(3)
         .payloadChannel()
         .play()
         .bidirectional()

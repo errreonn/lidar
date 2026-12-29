@@ -2,7 +2,10 @@ package com.lidarhorror;
 
 import com.lidarhorror.scanner.UpgradeType;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -13,29 +16,35 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Server-authoritative ray sampling for held, powered scanners. */
+/** Server-side port of the original scanner's point cadence and scan profiles. */
 public final class ScannerRuntime {
+    private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
+    private static final Map<UUID, Long> SAMPLE_SEQUENCE = new HashMap<>();
+    private static final Map<UUID, Long> LAST_PRESENCE_CUE = new HashMap<>();
+
     private ScannerRuntime() { }
 
     public static void requestScan(ServerPlayer player) {
         if (!isScannerReady(player)) return;
+        UUID id = player.getUUID();
         long now = player.level().getGameTime();
         ItemStack scanner = heldScanner(player);
         int speed = ScannerStorage.upgradeLevel(scanner, player.registryAccess(), UpgradeType.SPEED);
-        int minimumInterval = Math.max(1, 4 - speed);
-        long previous = LAST_REQUEST.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
-        if (now - previous < minimumInterval) return;
-        LAST_REQUEST.put(player.getUUID(), now);
+        int pattern = LidarCommands.scanPattern(player);
+        int interval = pattern == 2 ? 1 : Math.max(2, 8 - speed * 2);
+        long previous = LAST_REQUEST.getOrDefault(id, now - interval);
+        long elapsedTicks = Math.max(1, Math.min(20, now - previous));
+        if (now - previous < interval) return;
+        LAST_REQUEST.put(id, now);
         ScannerBattery.markScanning(player);
-        sendFrame(player);
+        sendFrame(player, scanner, pattern, elapsedTicks);
     }
 
-    private static final java.util.Map<java.util.UUID, Long> LAST_REQUEST = new java.util.HashMap<>();
-    private static final java.util.Map<java.util.UUID, Long> LAST_PRESENCE_CUE = new java.util.HashMap<>();
-
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_REQUEST.remove(event.getEntity().getUUID());
-        LAST_PRESENCE_CUE.remove(event.getEntity().getUUID());
+        UUID id = event.getEntity().getUUID();
+        LAST_REQUEST.remove(id);
+        SAMPLE_SEQUENCE.remove(id);
+        LAST_PRESENCE_CUE.remove(id);
     }
 
     private static boolean isScannerReady(ServerPlayer player) {
@@ -50,37 +59,48 @@ public final class ScannerRuntime {
         return ItemStack.EMPTY;
     }
 
-    private static void sendFrame(ServerPlayer player) {
-        ItemStack scanner = heldScanner(player);
-        if (scanner.isEmpty()) return;
+    private static void sendFrame(ServerPlayer player, ItemStack scanner, int pattern, long elapsedTicks) {
         int[] upgrades = ScannerStorage.upgradeLevels(scanner, player.registryAccess());
-        int size = upgrades[UpgradeType.SIZE.ordinal()];
         int perception = upgrades[UpgradeType.PERCEPTION.ordinal()];
-        int memory = upgrades[UpgradeType.MEMORY.ordinal()];
-        int pattern = LidarCommands.scanPattern(player);
-        int baseDimension = pattern == 0 ? 3 : pattern == 1 ? 5 : 7;
-        int dimension = baseDimension + size * 2;
-        int capacity = Math.min(96, Math.min(dimension * dimension, baseDimension * baseDimension + memory * 16));
-        double range = Math.min(96.0, 48.0 + perception * 16.0);
-        double halfCone = Math.toRadians((pattern == 0 ? 2.0 : pattern == 1 ? 10.0 : 20.0) + size * 5.0);
-        double sweepOffset = pattern == 2
-            ? Math.sin((player.level().getGameTime() % 80L) * Math.PI / 40.0) * Math.tan(halfCone) * 0.6
-            : 0.0;
+        int size = upgrades[UpgradeType.SIZE.ordinal()];
+        int speed = upgrades[UpgradeType.SPEED.ordinal()];
+        double samplesPerSecond = (pattern == 2 ? 37500.0 : 1250.0) * (1.0 + speed * 0.25);
+        int sampleCount = (int) Math.round(samplesPerSecond * elapsedTicks / 20.0);
+        sampleCount = Math.max(1, Math.min(pattern == 2 ? 3750 : 2500, sampleCount));
+        double range = Math.min(96.0, 25.0 + perception * 16.0);
+        double coneDegrees = (pattern == 0 ? 10.0 : pattern == 1 ? 50.0 : 95.0) + size * 5.0;
+        double coneRadius = Math.tan(Math.toRadians(Math.min(115.0, coneDegrees) / 2.0));
+        double aspect = 16.0 / 9.0;
+
         Vec3 origin = player.getEyePosition();
         Vec3 forward = player.getLookAngle().normalize();
         Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
         if (right.lengthSqr() < 1.0e-5) right = new Vec3(1.0, 0.0, 0.0);
         Vec3 up = right.cross(forward).normalize();
         int mode = LidarCommands.scanMode(player);
-        int middle = dimension / 2;
-        int totalRays = dimension * dimension;
-        List<LidarNetwork.ReturnPoint> points = new ArrayList<>(capacity);
-        for (int sample = 0; sample < capacity; sample++) {
-            int linear = capacity == 1 ? totalRays / 2 : sample * (totalRays - 1) / (capacity - 1);
-            int row = linear / dimension;
-            int column = linear % dimension;
-            double horizontal = (dimension == 1 ? 0.0 : (column - middle) * Math.tan(halfCone) / middle) + sweepOffset;
-            double vertical = dimension == 1 ? 0.0 : (middle - row) * Math.tan(halfCone) / middle;
+        AABB entitySearch = player.getBoundingBox().inflate(range);
+        List<Entity> candidates = mode == 0 ? List.of()
+            : player.level().getEntities(player, entitySearch, entity -> entity.isAlive() && entity.isPickable());
+        List<LidarNetwork.ReturnPoint> points = new ArrayList<>(sampleCount);
+        long sequence = SAMPLE_SEQUENCE.getOrDefault(player.getUUID(), 0L);
+        double sweepPhase = (player.level().getGameTime() % 20L) / 20.0;
+
+        for (int sample = 0; sample < sampleCount; sample++) {
+            double a = unitHash((int) sequence++);
+            double b = unitHash((int) sequence++);
+            double horizontal;
+            double vertical;
+            if (pattern == 2) {
+                double across = (sample + b) / sampleCount;
+                double stripe = 0.2 + 0.6 * Math.min(1.0, sweepPhase + across / 20.0);
+                horizontal = (2.0 * a - 1.0) * coneRadius * aspect;
+                vertical = (0.5 - stripe) * 2.0 * coneRadius;
+            } else {
+                double radius = Math.sqrt(a) * coneRadius;
+                double angle = b * Math.PI * 2.0;
+                horizontal = radius * Math.cos(angle) * aspect;
+                vertical = radius * Math.sin(angle);
+            }
             Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
             Vec3 end = origin.add(direction.scale(range));
             BlockHitResult blockHit = player.level().clip(new ClipContext(origin, end,
@@ -90,29 +110,24 @@ public final class ScannerRuntime {
             Entity bestEntity = null;
             double entityDistance = blockDistance;
             Vec3 entityPoint = null;
-            if (mode != 0) {
-                AABB search = player.getBoundingBox().expandTowards(direction.scale(range)).inflate(0.5);
-                for (Entity entity : player.level().getEntities(player, search,
-                    candidate -> candidate.isAlive() && candidate.isPickable())) {
-                    var intersection = entity.getBoundingBox().inflate(0.15).clip(origin, end);
-                    if (intersection.isEmpty()) continue;
-                    double distance = Math.sqrt(intersection.get().distanceToSqr(origin));
-                    if (distance < entityDistance) {
-                        entityDistance = distance;
-                        bestEntity = entity;
-                        entityPoint = intersection.get();
-                    }
+            for (Entity entity : candidates) {
+                var intersection = entity.getBoundingBox().inflate(0.15).clip(origin, end);
+                if (intersection.isEmpty()) continue;
+                double distance = Math.sqrt(intersection.get().distanceToSqr(origin));
+                if (distance < entityDistance) {
+                    entityDistance = distance;
+                    bestEntity = entity;
+                    entityPoint = intersection.get();
                 }
             }
             if (bestEntity != null) {
-                points.add(point(column, row, entityDistance, 1, entityPoint, origin,
-                    bestEntity.getName().getString()));
+                points.add(point(sample, entityDistance, 1, entityPoint, origin));
             } else if (mode != 1 && blockHit.getType() == HitResult.Type.BLOCK) {
-                BlockPos pos = blockHit.getBlockPos();
-                points.add(point(column, row, blockDistance, 0, blockHit.getLocation(), origin,
-                    player.level().getBlockState(pos).getBlock().getName().getString()));
+                points.add(point(sample, blockDistance, 0, blockHit.getLocation(), origin));
             }
         }
+        SAMPLE_SEQUENCE.put(player.getUUID(), sequence);
+
         int nearestEntityDistance = Integer.MAX_VALUE;
         for (LidarNetwork.ReturnPoint point : points) {
             if (point.kind() == 1) nearestEntityDistance = Math.min(nearestEntityDistance, point.distance());
@@ -121,20 +136,27 @@ public final class ScannerRuntime {
             long lastCue = LAST_PRESENCE_CUE.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
             if (player.level().getGameTime() - lastCue >= 200L) {
                 LAST_PRESENCE_CUE.put(player.getUUID(), player.level().getGameTime());
-                int proximity = nearestEntityDistance <= 60 ? 3 : nearestEntityDistance <= 120 ? 2 : 1;
+                int proximity = nearestEntityDistance <= 600 ? 3 : nearestEntityDistance <= 1200 ? 2 : 1;
                 LidarNetwork.sendPresenceAlert(player, proximity);
             }
         }
-        LidarNetwork.sendFrame(player, dimension, (int) Math.round(range * 10.0),
+        LidarNetwork.sendFrame(player, 1, (int) Math.round(range * 100.0),
             origin.x, origin.y, origin.z, points);
     }
 
-    private static LidarNetwork.ReturnPoint point(int column, int row, double distance, int kind,
-                                                  Vec3 location, Vec3 origin, String label) {
-        return new LidarNetwork.ReturnPoint(column, row, (int) Math.round(distance * 10.0), kind,
-            (int) Math.round((location.x - origin.x) * 10.0),
-            (int) Math.round((location.y - origin.y) * 10.0),
-            (int) Math.round((location.z - origin.z) * 10.0),
-            label.length() <= 64 ? label : label.substring(0, 64));
+    private static double unitHash(int value) {
+        int x = value - 1640531527;
+        x = (x ^ x >>> 16) * 569420461;
+        x = (x ^ x >>> 15) * 1935289751;
+        return (double) ((long) (x ^ x >>> 15) & 0xFFFFFFFFL) / 4294967296.0;
+    }
+
+    private static LidarNetwork.ReturnPoint point(int sample, double distance, int kind,
+                                                  Vec3 location, Vec3 origin) {
+        return new LidarNetwork.ReturnPoint(sample & 255, (sample >>> 8) & 255,
+            (int) Math.round(distance * 100.0), kind,
+            (int) Math.round((location.x - origin.x) * 100.0),
+            (int) Math.round((location.y - origin.y) * 100.0),
+            (int) Math.round((location.z - origin.z) * 100.0), "");
     }
 }

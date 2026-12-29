@@ -2,12 +2,12 @@
   "parent": "minecraft:block/block",
   "gui_light": "front",
   "textures": {
-    "particle": "lidar:item/scanner",
-    "shell": "lidar:item/scanner",
-    "dark": "lidar:item/scanner",
-    "metal": "lidar:item/scanner",
-    "lens": "lidar:item/scanner",
-    "signal": "lidar:item/scanner"
+    "particle": "minecraft:block/gray_concrete",
+    "shell": "minecraft:block/gray_concrete",
+    "dark": "minecraft:block/black_concrete",
+    "metal": "minecraft:block/iron_block",
+    "lens": "minecraft:block/light_gray_concrete",
+    "signal": "minecraft:block/white_concrete"
   },
   "elements": [
     {

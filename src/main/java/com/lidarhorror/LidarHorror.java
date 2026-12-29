@@ -68,6 +68,9 @@ public final class LidarHorror {
         net.minecraftforge.event.RegisterCommandsEvent.BUS.addListener(commands::register);
         net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.BUS.addListener(commands::onLogin);
         net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(ScannerRuntime::onLogout);
+        net.minecraftforge.event.entity.living.LivingDeathEvent.BUS.addListener(ScannerRecovery::onDeath);
+        net.minecraftforge.event.entity.living.LivingDropsEvent.BUS.addListener(ScannerRecovery::onDrops);
+        net.minecraftforge.event.entity.player.PlayerEvent.Clone.BUS.addListener(ScannerRecovery::onClone);
         net.minecraftforge.event.TickEvent.PlayerTickEvent.Post.BUS.addListener(ScannerBattery::tick);
         AttackEntityEvent.BUS.addListener((java.util.function.Predicate<AttackEntityEvent>) event -> event.getEntity().getMainHandItem().is(SCANNER.get()));
         PlayerInteractEvent.LeftClickBlock.BUS.addListener((java.util.function.Predicate<PlayerInteractEvent.LeftClickBlock>) event -> event.getItemStack().is(SCANNER.get()));

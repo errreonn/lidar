@@ -28,7 +28,7 @@ All `/lidar` commands require server administrator permission. There is no playe
 
 ## Port status
 
-The current build restores the scanner model, setup layout, status indicator, basic precision/spread/sweep profiles, and five original audio cues. Scan rays are sampled by the server and only compact results are sent to the client. Entity detections can trigger a rate-limited, distance-based presence cue. The original campaign and most environmental horror systems are still being ported; this build is not yet feature-complete with the original JAR.
+The current build restores the scanner model, setup layout, status indicator, basic precision/spread/sweep profiles, and seven original audio resources: start/end cues, local/sweep loops, and three distance-based presence cues. Scan rays are sampled by the server and only compact results are sent to the client. Entity detections can trigger a rate-limited, distance-based presence cue. The original campaign and most environmental horror systems are still being ported; this build is not yet feature-complete with the original JAR.
 
 ## Server and client workload
 

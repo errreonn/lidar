@@ -8,7 +8,7 @@ Updated: 2026-12-29.
 - Checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild`
 - Latest feature commit: `8a222e555ee4cdd131c99451afe096b1551afb38`
-- Actions #258–#269 succeeded. #269: https://github.com/errreonn/lidar/actions/runs/52453739718
+- Actions #258–#271 succeeded. #271: https://github.com/errreonn/lidar/actions/runs/52454128319
 - `gh` CLI is unavailable; query GitHub Actions with the REST API in PowerShell.
 - Gradle 9.7.1: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\tools\gradle-9.7.1\bin\gradle.bat`
 - Java 25: `C:\Users\errreonn\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\windows\java-runtime-epsilon`
@@ -38,7 +38,8 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\mods\lidar-forge-2.3.0-devkit.jar`
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\resourcepacks\lidar-resourcepack-26.4.zip`
 - `work/` remains untracked and excluded from commits.
-\n## Implemented
+
+## Implemented
 
 - Forge scanner item, hand-only use; no scanner damage/mining.
 - Shift+right-click scanner GUI with battery and 12 cards across four families. No battery/card crafting recipes.

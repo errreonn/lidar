@@ -7,8 +7,8 @@ Updated: 2026-12-29.
 - Repository: https://github.com/errreonn/lidar
 - Checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild`
-- Latest feature commit: `a6cbdc0ea1be856bfbfa0aea666441ee322fccff`
-- Actions #258–#263 succeeded. #263: https://github.com/errreonn/lidar/actions/runs/52451385772
+- Latest feature commit: `053df3c3dedd7bcd5706acbf51c65262acf86b36`
+- Actions #258–#265 succeeded. #265: https://github.com/errreonn/lidar/actions/runs/52452091918
 - `gh` CLI is unavailable; query GitHub Actions with the REST API in PowerShell.
 - Gradle 9.7.1: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\tools\gradle-9.7.1\bin\gradle.bat`
 - Java 25: `C:\Users\errreonn\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\windows\java-runtime-epsilon`
@@ -26,7 +26,7 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 ## Latest working tree and installation
 
 - Audio port committed/pushed in `a6cbdc0ea1be856bfbfa0aea666441ee322fccff`; Actions #263 succeeded.
-- Added only user-provided original JAR sounds `scan_start.ogg`, `scan_complete.ogg`, and `presence_alert.ogg`. Scan start/end cues play locally. `/lidar scare <targets>` now sends an addressed sound-cue payload; the old test chat message and translations were removed.
+- Added only user-provided original JAR sounds `scan_start.ogg`, `scan_complete.ogg`, `presence_alert.ogg`, and `presence_near.ogg`. Scan start/end cues play locally. Server scan entity returns trigger a distant or near cue, capped to once per 10 seconds per player. `/lidar scare <targets>` sends the distant cue only to selected players; the old test chat message and translations were removed.
 - `gradle --no-daemon clean build devkitJar` succeeded. JSON resources parsed successfully. Runtime audio/network behavior is still unverified in Minecraft.
 - Installed the just-built devkit and copied the unchanged resource pack after checking Minecraft was not running and clearing each folder. Both folders contain exactly one LiDAR file.
 - Outputs: `C:\Users\errreonn\Documents\Codex\2026-12-29\lidar-forge-26-4-c-users\outputs`
@@ -60,9 +60,9 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 
 ## Finish current stage
 
-1. Audio stage build, commit, and Actions are complete. Continue feature-by-feature from the missing campaign systems below.
+1. Four-cue audio stage build, commit, Actions #265, and installation are complete. Continue feature-by-feature from the missing campaign systems below.
 2. Keep this brief updated after each implementation stage.
 3. Commit only tracked source/docs/resources (never `work/`), push branch, and verify Actions through GitHub REST.
-4. After the next build/CI, refresh output JARs and reinstall latest devkit + resource pack after process check and full folder clear. Do not launch game.
+4. After the next code build/CI, refresh output JARs and reinstall latest devkit + resource pack after process check and full folder clear. Do not launch game.
 5. Continue full feature port. Avoid routine questions; explain only genuine blockers.
 

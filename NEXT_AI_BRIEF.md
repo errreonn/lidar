@@ -100,3 +100,7 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 - Old 1.20.1 uses ScanPattern to distribute ray samples inside the configured cone. It does not clip accumulated points to a circular HUD mask or draw a circle perimeter. Removed the temporary GUI circle/clip; retained the narrow initial cone through scan sampling.
 - Old perception is tied to installed card tiers: tier 1 classifies friendly/hostile entities, ores and fluids; tier 2 uses block/entity palettes; tier 3 samples surface texture pixels. F8 is a separate OFF / SOFT / TAPE VHS post-process cycle. The temporary client-side block-ID guessing was removed.
 - This stage now sends compact server-derived categories (friendly, hostile, ore, water, lava) for the category perception tier. Palette and texture-color tiers remain unported; current Forge code still projects the server-returned world points in the GUI instead of using the old GPU world-point renderer. Treat the full visual port as incomplete.
+
+## Screenshot regression finding (2026-12-29)
+
+- The Forge port's missing-profile fallback selected spread (50 degrees), while the 1.20.1 client initializes in precision (10 degrees). Changed the fallback to precision; explicit spread and sweep remain available.

@@ -220,11 +220,11 @@ public final class LidarCommands {
     }
 
     public static int scanPattern(Entity entity) {
-        if (entity == null) return 1;
+        if (entity == null) return 0;
         Objective objective = entity.level().getScoreboard().getObjective(PATTERN_OBJECTIVE);
-        if (objective == null) return 1;
+        if (objective == null) return 0;
         var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
-        return score == null ? 1 : Math.max(0, Math.min(2, score.value()));
+        return score == null ? 0 : Math.max(0, Math.min(2, score.value()));
     }
 
     private static int setMode(Entity entity, net.minecraft.commands.CommandSourceStack source, boolean enabled) {

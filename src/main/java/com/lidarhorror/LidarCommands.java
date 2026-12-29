@@ -27,7 +27,6 @@ import static net.minecraft.commands.Commands.literal;
 public final class LidarCommands {
     private static final String MODE_OBJECTIVE = "lidar_mode";
     private static final String SCAN_OBJECTIVE = "lidar_scan";
-    private static final String PATTERN_OBJECTIVE = "lidar_pattern";
     private static final String AUTH_OBJECTIVE = "lidar_auth";
     private static final String SETTINGS_OBJECTIVE = "lidar_settings";
     private static final PermissionProviderCheck<CommandSourceStack> GAMEMASTER =
@@ -55,14 +54,7 @@ public final class LidarCommands {
             .then(literal("mode")
                 .then(literal("blocks").executes(ctx -> setScanMode(ctx.getSource(), 0)))
                 .then(literal("entities").executes(ctx -> setScanMode(ctx.getSource(), 1)))
-                .then(literal("all").executes(ctx -> setScanMode(ctx.getSource(), 2)))
-                .then(literal("precision").executes(ctx -> setPattern(ctx.getSource(), 0)))
-                .then(literal("spread").executes(ctx -> setPattern(ctx.getSource(), 1)))
-                .then(literal("sweep").executes(ctx -> setPattern(ctx.getSource(), 2))))
-            .then(literal("pattern")
-                .then(literal("precision").executes(ctx -> setPattern(ctx.getSource(), 0)))
-                .then(literal("spread").executes(ctx -> setPattern(ctx.getSource(), 1)))
-                .then(literal("sweep").executes(ctx -> setPattern(ctx.getSource(), 2))))
+                .then(literal("all").executes(ctx -> setScanMode(ctx.getSource(), 2))))
             .then(literal("setlobby")
                 .requires(GAMEMASTER)
                 .then(argument("x", IntegerArgument.integer())
@@ -90,17 +82,10 @@ public final class LidarCommands {
                     ctx.getSource().sendFailure(Component.literal("LiDAR is disabled: this server has no configured server key."));
                     return 0;
                 }
-                int online = ctx.getSource().getServer().getPlayerList().getPlayers().size();
-                int minimum = getPersistent(ctx.getSource().getServer(), "minimum", LidarBuild.DEVKIT ? 1 : 2);
-                if (online < minimum) {
-                    ctx.getSource().sendFailure(Component.literal("LiDAR needs " + minimum + " players; " + online + " are online."));
-                    return 0;
-                }
                 setPersistent(ctx.getSource().getServer(), "running", 1);
                 for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers()) {
-                    boolean permitted = LidarBuild.DEVKIT || isAuthorized(player);
-                    if (permitted) setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
-                    LidarNetwork.sendModeState(player, permitted);
+                    setScore(ctx.getSource().getServer(), player, MODE_OBJECTIVE, 1);
+                    LidarNetwork.sendModeState(player, true);
                     if (player != ctx.getSource().getEntity()) player.sendSystemMessage(Component.translatable("message.lidar.round_started"));
                 }
                 ctx.getSource().sendSuccess(() -> Component.translatable("message.lidar.round_started"), false);
@@ -125,19 +110,6 @@ public final class LidarCommands {
                 ctx.getSource().sendSuccess(() -> Component.literal("LiDAR: " + (running ? "running" : "stopped") + "; players " + server.getPlayerList().getPlayers().size() + "/" + minimum + "; lobby " + lobbyText), false);
                 return 1;
             }))
-            .then(literal("scare")
-                .requires(GAMEMASTER)
-                .then(argument("targets", EntityArgument.entities())
-                    .executes(ctx -> {
-                        Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
-                        for (Entity target : targets) {
-                            if (target instanceof ServerPlayer player) {
-                                LidarNetwork.sendPresenceAlert(player, 1);
-                            }
-                        }
-                        ctx.getSource().sendSuccess(() -> Component.literal("Scare sent to " + targets.size() + " target(s)."), true);
-                        return targets.size();
-                    })))
             .then(literal("buildmap").requires(GAMEMASTER).executes(ctx -> buildMap(ctx.getSource().getServer(), ctx.getSource().getEntity(), ctx.getSource()))));
     }
 
@@ -197,34 +169,6 @@ public final class LidarCommands {
         if (objective == null) return 2;
         var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
         return score == null ? 2 : Math.max(0, Math.min(2, score.value()));
-    }
-
-    private static int setPattern(net.minecraft.commands.CommandSourceStack source, int pattern) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("Run this command as a player."));
-            return 0;
-        }
-        if (!isAuthorized(player)) {
-            source.sendFailure(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
-            return 0;
-        }
-        setScore(source.getServer(), player, PATTERN_OBJECTIVE, pattern);
-        LidarNetwork.sendModeSwitch(player);
-        String name = switch (pattern) {
-            case 0 -> "precision";
-            case 1 -> "spread";
-            default -> "sweep";
-        };
-        source.sendSuccess(() -> Component.translatable("message.lidar.pattern", Component.translatable("hud.lidar.pattern." + name)), false);
-        return 1;
-    }
-
-    public static int scanPattern(Entity entity) {
-        if (entity == null) return 0;
-        Objective objective = entity.level().getScoreboard().getObjective(PATTERN_OBJECTIVE);
-        if (objective == null) return 0;
-        var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
-        return score == null ? 0 : Math.max(0, Math.min(2, score.value()));
     }
 
     private static int setMode(Entity entity, net.minecraft.commands.CommandSourceStack source, boolean enabled) {

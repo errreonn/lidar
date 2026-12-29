@@ -23,30 +23,38 @@ import net.minecraftforge.common.Tags;
 public final class ScannerRuntime {
     private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
     private static final Map<UUID, Long> SAMPLE_SEQUENCE = new HashMap<>();
+    private static final Map<UUID, Integer> FULL_SCAN_SEQUENCE = new HashMap<>();
+    private static final Map<UUID, Long> LAST_FULL_SCAN = new HashMap<>();
     private static final Map<UUID, Long> LAST_PRESENCE_CUE = new HashMap<>();
 
     private ScannerRuntime() { }
 
-    public static void requestScan(ServerPlayer player) {
+    public static void requestScan(ServerPlayer player, boolean fullScan) {
         if (!isScannerReady(player)) return;
+        ItemStack scanner = heldScanner(player);
+        if (fullScan && !ScannerStorage.fullScanInstalled(scanner, player.registryAccess())) return;
         UUID id = player.getUUID();
         long now = player.level().getGameTime();
-        ItemStack scanner = heldScanner(player);
         int speed = ScannerStorage.upgradeLevel(scanner, player.registryAccess(), UpgradeType.SPEED);
-        int pattern = LidarCommands.scanPattern(player);
-        int interval = pattern == 2 ? 1 : Math.max(2, 8 - speed * 2);
+        int interval = 1;
         long previous = LAST_REQUEST.getOrDefault(id, now - interval);
         long elapsedTicks = Math.max(1, Math.min(20, now - previous));
         if (now - previous < interval) return;
         LAST_REQUEST.put(id, now);
+        if (fullScan && now - LAST_FULL_SCAN.getOrDefault(id, Long.MIN_VALUE / 2) > 2L) {
+            FULL_SCAN_SEQUENCE.remove(id);
+        }
+        if (fullScan) LAST_FULL_SCAN.put(id, now);
         ScannerBattery.markScanning(player);
-        sendFrame(player, scanner, pattern, elapsedTicks);
+        sendFrame(player, scanner, fullScan, elapsedTicks);
     }
 
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
         LAST_REQUEST.remove(id);
         SAMPLE_SEQUENCE.remove(id);
+        FULL_SCAN_SEQUENCE.remove(id);
+        LAST_FULL_SCAN.remove(id);
         LAST_PRESENCE_CUE.remove(id);
     }
 
@@ -62,18 +70,18 @@ public final class ScannerRuntime {
         return ItemStack.EMPTY;
     }
 
-    private static void sendFrame(ServerPlayer player, ItemStack scanner, int pattern, long elapsedTicks) {
+    private static void sendFrame(ServerPlayer player, ItemStack scanner, boolean fullScan, long elapsedTicks) {
         int[] upgrades = ScannerStorage.upgradeLevels(scanner, player.registryAccess());
-        int perception = upgrades[UpgradeType.PERCEPTION.ordinal()];
-        int size = upgrades[UpgradeType.SIZE.ordinal()];
         int speed = upgrades[UpgradeType.SPEED.ordinal()];
-        double samplesPerSecond = (pattern == 2 ? 37500.0 : 1250.0) * (1.0 + speed * 0.25);
-        int sampleCount = (int) Math.round(samplesPerSecond * elapsedTicks / 20.0);
-        sampleCount = Math.max(1, Math.min(pattern == 2 ? 3750 : 2500, sampleCount));
-        double range = Math.min(96.0, 25.0 + perception * 16.0);
-        double coneDegrees = (pattern == 0 ? 10.0 : pattern == 1 ? 50.0 : 95.0) + size * 5.0;
+        int fullIndex = fullScan ? FULL_SCAN_SEQUENCE.getOrDefault(player.getUUID(), 0) : 0;
+        double samplesPerSecond = fullScan ? 37500.0 : 1250.0 * (speed + 1.0);
+        int sampleCount = fullScan ? 2679 : (int) Math.round(samplesPerSecond * elapsedTicks / 20.0);
+        sampleCount = Math.max(1, Math.min(7500, sampleCount));
+        double range = 25.0;
+        double coneDegrees = fullScan ? 95.0 : 10.0;
         double coneRadius = Math.tan(Math.toRadians(Math.min(115.0, coneDegrees) / 2.0));
-        double aspect = 16.0 / 9.0;
+        double projectionX = 16.0 / 9.0;
+        double projectionY = 1.0;
 
         Vec3 origin = player.getEyePosition();
         Vec3 forward = player.getLookAngle().normalize();
@@ -86,22 +94,21 @@ public final class ScannerRuntime {
             : player.level().getEntities(player, entitySearch, entity -> entity.isAlive() && entity.isPickable());
         List<LidarNetwork.ReturnPoint> points = new ArrayList<>(sampleCount);
         long sequence = SAMPLE_SEQUENCE.getOrDefault(player.getUUID(), 0L);
-        double sweepPhase = (player.level().getGameTime() % 20L) / 20.0;
 
         for (int sample = 0; sample < sampleCount; sample++) {
             double a = unitHash((int) sequence++);
             double b = unitHash((int) sequence++);
             double horizontal;
             double vertical;
-            if (pattern == 2) {
-                double across = (sample + b) / sampleCount;
-                double stripe = 0.2 + 0.6 * Math.min(1.0, sweepPhase + across / 20.0);
-                horizontal = (2.0 * a - 1.0) * coneRadius * aspect;
-                vertical = (0.5 - stripe) * 2.0 * coneRadius;
+            if (fullScan) {
+                double textureU = a;
+                double textureV = (fullIndex + b) / 14.0;
+                horizontal = (textureU - 0.5) * coneRadius * projectionX;
+                vertical = (0.5 - textureV) * coneRadius * projectionY;
             } else {
                 double radius = Math.sqrt(a) * coneRadius;
                 double angle = b * Math.PI * 2.0;
-                horizontal = radius * Math.cos(angle) * aspect;
+                horizontal = radius * Math.cos(angle) * projectionX;
                 vertical = radius * Math.sin(angle);
             }
             Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
@@ -135,6 +142,13 @@ public final class ScannerRuntime {
             }
         }
         SAMPLE_SEQUENCE.put(player.getUUID(), sequence);
+        if (fullScan) {
+            if (fullIndex >= 13) {
+                FULL_SCAN_SEQUENCE.remove(player.getUUID());
+                LAST_FULL_SCAN.remove(player.getUUID());
+            }
+            else FULL_SCAN_SEQUENCE.put(player.getUUID(), fullIndex + 1);
+        }
 
         int nearestEntityDistance = Integer.MAX_VALUE;
         for (LidarNetwork.ReturnPoint point : points) {

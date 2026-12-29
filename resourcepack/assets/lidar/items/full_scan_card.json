@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "lidar:item/size_card_1"
+    "model": "lidar:item/full_scan_card"
   }
 }

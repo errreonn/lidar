@@ -20,6 +20,7 @@ public final class LidarNetwork {
     private static final StreamCodec<RegistryFriendlyByteBuf, ScanFrame> CODEC = StreamCodec.of(
         (buf, frame) -> {
             buf.writeBoolean(frame.request());
+            buf.writeBoolean(frame.fullScan());
             buf.writeByte(frame.dimension());
             buf.writeShort(frame.range());
             buf.writeDouble(frame.originX());
@@ -46,6 +47,7 @@ public final class LidarNetwork {
         },
         buf -> {
             boolean request = buf.readBoolean();
+            boolean fullScan = buf.readBoolean();
             int dimension = buf.readUnsignedByte();
             int range = buf.readUnsignedShort();
             double originX = buf.readDouble();
@@ -72,7 +74,7 @@ public final class LidarNetwork {
                 };
                 points.add(new ReturnPoint(column, row, distance, kind, x, y, z, label));
             }
-            return new ScanFrame(request, dimension, range, originX, originY, originZ, points);
+            return new ScanFrame(request, fullScan, dimension, range, originX, originY, originZ, points);
         });
 
     private static final CustomPacketPayload.Type<ModeState> MODE_TYPE = new CustomPacketPayload.Type<>(
@@ -88,7 +90,7 @@ public final class LidarNetwork {
 
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
         .named(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
-        .networkProtocolVersion(4)
+        .networkProtocolVersion(5)
         .payloadChannel()
         .play()
         .bidirectional()
@@ -102,7 +104,7 @@ public final class LidarNetwork {
     public static void initialize() { }
 
     public record ReturnPoint(int column, int row, int distance, int kind, int x, int y, int z, String label) { }
-    public record ScanFrame(boolean request, int dimension, int range,
+    public record ScanFrame(boolean request, boolean fullScan, int dimension, int range,
                             double originX, double originY, double originZ, List<ReturnPoint> points)
         implements CustomPacketPayload {
         public ScanFrame {
@@ -124,13 +126,13 @@ public final class LidarNetwork {
         public Type<? extends CustomPacketPayload> type() { return SOUND_TYPE; }
     }
 
-    public static void requestFrame() {
-        CHANNEL.send(new ScanFrame(true, 0, 0, 0.0, 0.0, 0.0, List.of()), PacketDistributor.SERVER.noArg());
+    public static void requestFrame(boolean fullScan) {
+        CHANNEL.send(new ScanFrame(true, fullScan, 0, 0, 0.0, 0.0, 0.0, List.of()), PacketDistributor.SERVER.noArg());
     }
 
     public static void sendFrame(ServerPlayer player, int dimension, int range, double originX, double originY,
                                  double originZ, List<ReturnPoint> points) {
-        CHANNEL.send(new ScanFrame(false, dimension, range, originX, originY, originZ, points),
+        CHANNEL.send(new ScanFrame(false, false, dimension, range, originX, originY, originZ, points),
             PacketDistributor.PLAYER.with(player));
     }
 
@@ -165,7 +167,7 @@ public final class LidarNetwork {
         context.enqueueWork(() -> {
             if (context.isServerSide()) {
                 ServerPlayer player = context.getSender();
-                if (player != null && frame.request()) ScannerRuntime.requestScan(player);
+                if (player != null && frame.request()) ScannerRuntime.requestScan(player, frame.fullScan());
             } else if (!frame.request()) {
                 ClientHooks.acceptServerFrame(frame);
             }

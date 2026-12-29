@@ -3,8 +3,7 @@ package com.lidarhorror.scanner;
 public enum UpgradeType {
     MEMORY("memory"),
     PERCEPTION("perception"),
-    SPEED("speed"),
-    SIZE("size");
+    SPEED("speed");
 
     private final String id;
 

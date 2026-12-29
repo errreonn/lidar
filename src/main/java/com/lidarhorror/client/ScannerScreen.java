@@ -38,14 +38,14 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
         graphics.text(font, Component.literal("I"), leftPos + 144, topPos + 21, 0xFFB7C7D6);
         graphics.text(font, Component.literal("II"), leftPos + 169, topPos + 21, 0xFFB7C7D6);
         graphics.text(font, Component.literal("III"), leftPos + 194, topPos + 21, 0xFFB7C7D6);
-        String[] groups = {"screen.lidar.memory", "screen.lidar.perception", "screen.lidar.speed", "screen.lidar.size"};
+        String[] groups = {"screen.lidar.memory", "screen.lidar.perception", "screen.lidar.speed"};
         for (int i = 0; i < groups.length; i++) {
             int rowY = topPos + 43 + i * 26;
             graphics.text(font, Component.translatable(groups[i]), leftPos + 16, rowY, 0xFFB8C6D2);
             graphics.text(font, Component.translatable("screen.lidar.card_family_hint." + i), leftPos + 16, rowY + 11, 0xFF74818C);
         }
-        int[] familyColors = {0xFF18C7E0, 0xFF4F86F7, 0xFF57CF6A, 0xFFF29A38};
-        for (int row = 0; row < 4; row++) {
+        int[] familyColors = {0xFF18C7E0, 0xFF4F86F7, 0xFF57CF6A};
+        for (int row = 0; row < 3; row++) {
             for (int tier = 0; tier < 3; tier++) {
                 int slotX = leftPos + 136 + tier * 26;
                 int slotY = topPos + 41 + row * 26;
@@ -53,6 +53,10 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
                 graphics.fill(slotX + 2, slotY + 2, slotX + 16, slotY + 16, 0xFF171D24);
             }
         }
+        graphics.text(font, Component.translatable("screen.lidar.full_scan"), leftPos + 16, topPos + 121, 0xFFD59A4A);
+        graphics.text(font, Component.translatable("screen.lidar.full_scan_hint"), leftPos + 16, topPos + 133, 0xFF74818C);
+        graphics.fill(leftPos + 136, topPos + 119, leftPos + 155, topPos + 138, 0xFFD59A4A);
+        graphics.fill(leftPos + 138, topPos + 121, leftPos + 153, topPos + 136, 0xFF171D24);
         graphics.fill(leftPos + 253, topPos + 46, leftPos + 275, topPos + 70, 0xFF263746);
         graphics.fill(leftPos + 254, topPos + 47, leftPos + 272, topPos + 65, 0xFF8A343B);
         graphics.fill(leftPos + 255, topPos + 48, leftPos + 271, topPos + 64, 0xFF171D24);

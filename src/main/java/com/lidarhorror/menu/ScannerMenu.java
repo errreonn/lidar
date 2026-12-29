@@ -1,6 +1,7 @@
 package com.lidarhorror.menu;
 
 import com.lidarhorror.BatteryItem;
+import com.lidarhorror.FullScanCardItem;
 import com.lidarhorror.LidarHorror;
 import com.lidarhorror.ScannerStorage;
 import com.lidarhorror.UpgradeCardItem;
@@ -35,9 +36,12 @@ public final class ScannerMenu extends AbstractContainerMenu {
         });
         for (int card = 0; card < ScannerStorage.CARD_SLOTS; card++) {
             final int storageSlot = card + 1;
-            addSlot(new SlotItemHandler(storage, storageSlot, 137 + (card % 3) * 26, 42 + (card / 3) * 26) {
+            int cardX = card < 9 ? 137 + (card % 3) * 26 : 137;
+            int cardY = card < 9 ? 42 + (card / 3) * 26 : 120;
+            addSlot(new SlotItemHandler(storage, storageSlot, cardX, cardY) {
                 @Override
                 public boolean mayPickup(Player player) {
+                    if (storageSlot == ScannerStorage.FULL_SCAN_SLOT) return super.mayPickup(player);
                     int rowEnd = ((storageSlot - 1) / 3 + 1) * 3 + 1;
                     for (int next = storageSlot + 1; next < rowEnd; next++) {
                         if (!storage.getStackInSlot(next).isEmpty()) return false;
@@ -101,7 +105,8 @@ public final class ScannerMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(moving, ScannerStorage.SLOT_COUNT, slots.size(), true)) return ItemStack.EMPTY;
         } else {
             int target = moving.is(LidarHorror.BATTERY.get()) ? ScannerStorage.BATTERY_SLOT
-                : moving.getItem() instanceof UpgradeCardItem card ? card.slot() + 1 : -1;
+                : moving.getItem() instanceof UpgradeCardItem card ? card.slot() + 1
+                : moving.getItem() instanceof FullScanCardItem card ? card.slot() + 1 : -1;
             if (target < 0 || !moveItemStackTo(moving, target, target + 1, false)) return ItemStack.EMPTY;
         }
         if (moving.isEmpty()) source.setByPlayer(ItemStack.EMPTY);

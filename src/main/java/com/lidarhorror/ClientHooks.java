@@ -269,6 +269,12 @@ public final class ClientHooks {
                 net.minecraft.core.Holder.direct(sound), 0.85f, 0.9f));
     }
 
+    public static void playModeSwitchCue() {
+        Minecraft.getInstance().getSoundManager().play(
+            net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.core.Holder.direct(LidarHorror.MODE_SWITCH.get()), 1.0f, 0.4f));
+    }
+
     private static final class HelpScreen extends Screen {
         private HelpScreen() {
             super(Component.translatable("screen.lidar.help.title"));

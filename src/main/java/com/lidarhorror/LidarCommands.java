@@ -176,6 +176,7 @@ public final class LidarCommands {
             return 0;
         }
         setScore(source.getServer(), player, SCAN_OBJECTIVE, mode);
+        LidarNetwork.sendModeSwitch(player);
         String name = switch (mode) {
             case 0 -> "blocks";
             case 1 -> "entities";
@@ -204,6 +205,7 @@ public final class LidarCommands {
             return 0;
         }
         setScore(source.getServer(), player, PATTERN_OBJECTIVE, pattern);
+        LidarNetwork.sendModeSwitch(player);
         String name = switch (pattern) {
             case 0 -> "precision";
             case 1 -> "spread";

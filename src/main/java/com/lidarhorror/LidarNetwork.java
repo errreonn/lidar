@@ -107,9 +107,14 @@ public final class LidarNetwork {
         CHANNEL.send(new SoundCue(Math.max(1, Math.min(3, proximity))), PacketDistributor.PLAYER.with(player));
     }
 
+    public static void sendModeSwitch(ServerPlayer player) {
+        CHANNEL.send(new SoundCue(4), PacketDistributor.PLAYER.with(player));
+    }
+
     private static void handleSound(SoundCue cue, CustomPayloadEvent.Context context) {
         context.enqueueWork(() -> {
             if (!context.isServerSide() && cue.id() >= 1 && cue.id() <= 3) ClientHooks.playPresenceAlert(cue.id());
+            else if (!context.isServerSide() && cue.id() == 4) ClientHooks.playModeSwitchCue();
         });
         context.setPacketHandled(true);
     }

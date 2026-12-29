@@ -19,5 +19,8 @@
   },
   "scan_sweep_loop": {
     "sounds": ["lidar:scan_sweep_loop"]
+  },
+  "mode_switch": {
+    "sounds": ["lidar:mode_switch"]
   }
 }

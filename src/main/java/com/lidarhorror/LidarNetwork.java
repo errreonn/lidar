@@ -1,0 +1,90 @@
+package com.lidarhorror;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.network.CustomPayloadEvent;
+import net.minecraftforge.network.Channel;
+import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.PacketDistributor;
+
+/** Small play-channel payloads for server-scanned LiDAR frames. */
+public final class LidarNetwork {
+    private static final CustomPacketPayload.Type<ScanFrame> TYPE = new CustomPacketPayload.Type<>(
+        Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "scan_frame"));
+
+    private static final StreamCodec<RegistryFriendlyByteBuf, ScanFrame> CODEC = StreamCodec.of(
+        (buf, frame) -> {
+            buf.writeBoolean(frame.request());
+            buf.writeByte(frame.dimension());
+            buf.writeShort(frame.range());
+            buf.writeByte(frame.points().size());
+            for (ReturnPoint point : frame.points()) {
+                buf.writeByte(point.column());
+                buf.writeByte(point.row());
+                buf.writeShort(point.distance());
+                buf.writeByte(point.kind());
+                buf.writeUtf(point.label(), 64);
+            }
+        },
+        buf -> {
+            boolean request = buf.readBoolean();
+            int dimension = buf.readUnsignedByte();
+            int range = buf.readUnsignedShort();
+            int count = Math.min(96, buf.readUnsignedByte());
+            List<ReturnPoint> points = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                points.add(new ReturnPoint(buf.readUnsignedByte(), buf.readUnsignedByte(),
+                    buf.readUnsignedShort(), buf.readUnsignedByte(), buf.readUtf(64)));
+            }
+            return new ScanFrame(request, dimension, range, points);
+        });
+
+    private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
+        .named(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
+        .networkProtocolVersion(1)
+        .payloadChannel()
+        .play()
+        .bidirectional()
+        .add(TYPE, CODEC, LidarNetwork::handle)
+        .build();
+
+    private LidarNetwork() { }
+
+    public static void initialize() { }
+
+    public record ReturnPoint(int column, int row, int distance, int kind, String label) { }
+    public record ScanFrame(boolean request, int dimension, int range, List<ReturnPoint> points)
+        implements CustomPacketPayload {
+        public ScanFrame {
+            points = List.copyOf(points);
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void requestFrame() {
+        CHANNEL.send(new ScanFrame(true, 0, 0, List.of()), PacketDistributor.SERVER.noArg());
+    }
+
+    public static void sendFrame(ServerPlayer player, int dimension, int range, List<ReturnPoint> points) {
+        CHANNEL.send(new ScanFrame(false, dimension, range, points), PacketDistributor.PLAYER.with(player));
+    }
+
+    private static void handle(ScanFrame frame, CustomPayloadEvent.Context context) {
+        if (context.isServerSide()) {
+            ServerPlayer player = context.getSender();
+            if (player != null && frame.request()) ScannerRuntime.requestScan(player);
+        } else if (!frame.request()) {
+            ClientHooks.acceptServerFrame(frame);
+        }
+        context.setPacketHandled(true);
+    }
+}

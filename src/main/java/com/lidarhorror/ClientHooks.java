@@ -7,15 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import com.lidarhorror.scanner.UpgradeType;
@@ -48,7 +40,6 @@ public final class ClientHooks {
         "key.lidar.clear", InputConstants.Type.KEYBOARD, 67, CATEGORY
     );
     private static String detected = "No return";
-    private static int scanSignalCooldown;
     private static int scanUpdateCooldown;
     private static List<ScanPoint> scanPoints = List.of();
     private static double scanRange = 48.0;
@@ -96,50 +87,27 @@ public final class ClientHooks {
             && hasScannerInHand(player.getMainHandItem(), player.getOffhandItem())) clearScanReturns();
         if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) {
             detected = Component.translatable("hud.lidar.inactive").getString();
-            scanSignalCooldown = 0;
             scanUpdateCooldown = 0;
             scanPoints = List.of();
             return;
         }
         if (!hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem())) {
             detected = Component.translatable("hud.lidar.no_battery").getString();
-            scanSignalCooldown = 0;
+            scanUpdateCooldown = 0;
             scanPoints = List.of();
             return;
         }
         if (!SCAN.isDown()) {
             detected = Component.translatable("hud.lidar.ready").getString();
-            scanSignalCooldown = 0;
             scanUpdateCooldown = 0;
             return;
         }
-        if (scanSignalCooldown <= 0 && minecraft.gameMode != null) {
-            InteractionHand scanHand = player.getMainHandItem().is(LidarHorror.SCANNER.get())
-                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
-            minecraft.gameMode.useItem(player, scanHand);
-            scanSignalCooldown = 20;
-        } else {
-            scanSignalCooldown--;
-        }
-        ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get()) ? player.getMainHandItem() : player.getOffhandItem();
-        int speed = ScannerStorage.upgradeLevels(scanner, minecraft.level.registryAccess())[UpgradeType.SPEED.ordinal()];
-        int pattern = LidarCommands.scanPattern(player);
         if (scanUpdateCooldown-- <= 0) {
-            updateScanFrame(minecraft, player, scanner);
-            scanUpdateCooldown = Math.max(0, (pattern == 2 ? 1 : 3) - speed);
-        }
-        HitResult hit = player.pick(scanRange, 0.0f, false);
-        int scanMode = LidarCommands.scanMode(player);
-        if (scanMode != 1 && hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit) {
-            detected = minecraft.level.getBlockState(blockHit.getBlockPos()).getBlock().getName().getString();
-        } else if (scanMode != 0 && hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult entityHit) {
-            detected = entityHit.getEntity().getName().getString();
-        } else if (scanMode == 0) {
-            detected = Component.translatable("hud.lidar.no_block").getString();
-        } else if (scanMode == 1) {
-            detected = Component.translatable("hud.lidar.no_entity").getString();
-        } else {
-            detected = Component.translatable("hud.lidar.no_return").getString();
+            LidarNetwork.requestFrame();
+            ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get())
+                ? player.getMainHandItem() : player.getOffhandItem();
+            int speed = ScannerStorage.upgradeLevel(scanner, minecraft.level.registryAccess(), UpgradeType.SPEED);
+            scanUpdateCooldown = Math.max(1, 8 - speed * 2) - 1;
         }
     }
 
@@ -184,65 +152,19 @@ public final class ClientHooks {
         renderScanPoints(graphics, minecraft, x, y + 43);
     }
 
-    private static void updateScanFrame(Minecraft minecraft, net.minecraft.client.player.LocalPlayer player, ItemStack scanner) {
-        int[] upgrades = ScannerStorage.upgradeLevels(scanner, minecraft.level.registryAccess());
-        int size = upgrades[UpgradeType.SIZE.ordinal()];
-        int perception = upgrades[UpgradeType.PERCEPTION.ordinal()];
-        int memory = upgrades[UpgradeType.MEMORY.ordinal()];
-        int pattern = LidarCommands.scanPattern(player);
-        int baseDimension = pattern == 0 ? 1 : pattern == 1 ? 3 : 5;
-        int dimension = baseDimension + size * 2;
-        scanGridDimension = dimension;
-        int capacity = baseDimension * baseDimension + memory * 16;
-        scanRange = Math.min(96.0, 48.0 + perception * 16.0);
-        double halfCone = Math.toRadians((pattern == 0 ? 2.0 : pattern == 1 ? 10.0 : 20.0) + size * 5.0);
-        double sweepOffset = pattern == 2
-            ? Math.sin((minecraft.level.getGameTime() % 80L) * Math.PI / 40.0) * Math.tan(halfCone) * 0.6
-            : 0.0;
-        Vec3 origin = player.getEyePosition();
-        Vec3 forward = player.getLookAngle().normalize();
-        Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
-        if (right.lengthSqr() < 1.0e-5) right = new Vec3(1.0, 0.0, 0.0);
-        Vec3 up = right.cross(forward).normalize();
-        List<ScanPoint> points = new ArrayList<>(Math.min(capacity, dimension * dimension));
-        int mode = LidarCommands.scanMode(player);
-        int middle = dimension / 2;
-        int totalRays = dimension * dimension;
-        int sampleCount = Math.min(capacity, totalRays);
-        for (int sample = 0; sample < sampleCount; sample++) {
-            int linear = sampleCount == 1 ? totalRays / 2 : sample * (totalRays - 1) / (sampleCount - 1);
-            int row = linear / dimension;
-            int column = linear % dimension;
-            double horizontal = (dimension == 1 ? 0.0 : (column - middle) * Math.tan(halfCone) / middle) + sweepOffset;
-            double vertical = dimension == 1 ? 0.0 : (middle - row) * Math.tan(halfCone) / middle;
-            Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
-            Vec3 end = origin.add(direction.scale(scanRange));
-            HitResult blockResult = minecraft.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-            double blockDistance = blockResult.getType() == HitResult.Type.BLOCK ? Math.sqrt(blockResult.getLocation().distanceToSqr(origin)) : scanRange;
-            Entity bestEntity = null;
-            double entityDistance = blockDistance;
-            if (mode != 0) {
-                AABB search = player.getBoundingBox().expandTowards(direction.scale(scanRange)).inflate(0.5);
-                for (Entity entity : minecraft.level.getEntities(player, search, candidate -> candidate.isAlive() && candidate.isPickable())) {
-                    var intersection = entity.getBoundingBox().inflate(0.15).clip(origin, end);
-                    if (intersection.isEmpty()) continue;
-                    double distance = Math.sqrt(intersection.get().distanceToSqr(origin));
-                    if (distance < entityDistance) {
-                        entityDistance = distance;
-                        bestEntity = entity;
-                    }
-                }
-            }
-            if (bestEntity != null) {
-                points.add(new ScanPoint(column, row, entityDistance, bestEntity.getName().getString(), 0xFFFF7777));
-            } else if (mode != 1 && blockResult.getType() == HitResult.Type.BLOCK) {
-                String name = minecraft.level.getBlockState(((BlockHitResult) blockResult).getBlockPos()).getBlock().getName().getString();
-                points.add(new ScanPoint(column, row, blockDistance, name, 0xFF72E6FF));
-            }
+    public static void acceptServerFrame(LidarNetwork.ScanFrame frame) {
+        if (frame.request()) return;
+        scanGridDimension = Math.max(1, Math.min(15, frame.dimension()));
+        scanRange = Math.max(1.0, frame.range() / 10.0);
+        List<ScanPoint> points = new ArrayList<>(frame.points().size());
+        for (LidarNetwork.ReturnPoint point : frame.points()) {
+            points.add(new ScanPoint(point.column(), point.row(), point.distance() / 10.0,
+                point.label(), point.kind() == 1 ? 0xFFFF7777 : 0xFF72E6FF));
         }
         scanPoints = List.copyOf(points);
-        if (!scanPoints.isEmpty()) detected = scanPoints.get(scanPoints.size() / 2).label();
-        else detected = Component.translatable("hud.lidar.no_return").getString();
+        detected = scanPoints.isEmpty()
+            ? Component.translatable("hud.lidar.no_return").getString()
+            : scanPoints.get(scanPoints.size() / 2).label();
     }
 
     private static void renderScanPoints(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y) {

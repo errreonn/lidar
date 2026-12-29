@@ -61,6 +61,5 @@
   "help.lidar.modes": "Удерживайте R; профиль меняется командами /lidar mode precision, spread или sweep.",
   "help.lidar.server": "Только для администраторов сервера: setlobby, minplayers, start, stop, status, scare, buildmap.",
   "message.lidar.round_started": "LiDAR раунд начался. Сканирование включено для авторизованных игроков.",
-  "message.lidar.round_stopped": "LiDAR раунд завершён. Сканирование выключено.",
-  "message.lidar.scare_test": "Тестовое сообщение системы LiDAR."
+  "message.lidar.round_stopped": "LiDAR раунд завершён. Сканирование выключено."
 }

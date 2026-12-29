@@ -54,6 +54,12 @@ public final class LidarNetwork {
             return new ScanFrame(request, dimension, range, originX, originY, originZ, points);
         });
 
+    private static final CustomPacketPayload.Type<SoundCue> SOUND_TYPE = new CustomPacketPayload.Type<>(
+        Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "sound_cue"));
+    private static final StreamCodec<RegistryFriendlyByteBuf, SoundCue> SOUND_CODEC = StreamCodec.of(
+        (buf, cue) -> buf.writeByte(cue.id()),
+        buf -> new SoundCue(buf.readUnsignedByte()));
+
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
         .named(Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "main"))
         .networkProtocolVersion(1)
@@ -61,6 +67,7 @@ public final class LidarNetwork {
         .play()
         .bidirectional()
         .add(TYPE, CODEC, LidarNetwork::handle)
+        .add(SOUND_TYPE, SOUND_CODEC, LidarNetwork::handleSound)
         .build();
 
     private LidarNetwork() { }
@@ -81,6 +88,11 @@ public final class LidarNetwork {
         }
     }
 
+    public record SoundCue(int id) implements CustomPacketPayload {
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return SOUND_TYPE; }
+    }
+
     public static void requestFrame() {
         CHANNEL.send(new ScanFrame(true, 0, 0, 0.0, 0.0, 0.0, List.of()), PacketDistributor.SERVER.noArg());
     }
@@ -89,6 +101,17 @@ public final class LidarNetwork {
                                  double originZ, List<ReturnPoint> points) {
         CHANNEL.send(new ScanFrame(false, dimension, range, originX, originY, originZ, points),
             PacketDistributor.PLAYER.with(player));
+    }
+
+    public static void sendPresenceAlert(ServerPlayer player) {
+        CHANNEL.send(new SoundCue(1), PacketDistributor.PLAYER.with(player));
+    }
+
+    private static void handleSound(SoundCue cue, CustomPayloadEvent.Context context) {
+        context.enqueueWork(() -> {
+            if (!context.isServerSide() && cue.id() == 1) ClientHooks.playPresenceAlert();
+        });
+        context.setPacketHandled(true);
     }
 
     private static void handle(ScanFrame frame, CustomPayloadEvent.Context context) {

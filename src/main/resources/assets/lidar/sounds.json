@@ -1,0 +1,11 @@
+{
+  "scan_start": {
+    "sounds": ["lidar:scan_start"]
+  },
+  "scan_complete": {
+    "sounds": ["lidar:scan_complete"]
+  },
+  "presence_alert": {
+    "sounds": ["lidar:presence_alert"]
+  }
+}

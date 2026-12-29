@@ -129,8 +129,7 @@ public final class LidarCommands {
                         Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
                         for (Entity target : targets) {
                             if (target instanceof ServerPlayer player) {
-                                player.sendSystemMessage(Component.translatable("message.lidar.scare_test"));
-                                
+                                LidarNetwork.sendPresenceAlert(player);
                             }
                         }
                         ctx.getSource().sendSuccess(() -> Component.literal("Scare sent to " + targets.size() + " target(s)."), true);

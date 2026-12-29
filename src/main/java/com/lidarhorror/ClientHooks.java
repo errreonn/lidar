@@ -48,6 +48,7 @@ public final class ClientHooks {
     private static int scanGridDimension = 1;
     private static ClientLevel particleLevel;
     private static long lastPointParticleTick = Long.MIN_VALUE;
+    private static boolean scanWasDown;
 
     private record ScanPoint(int column, int row, double distance, String label, int color,
                              double worldX, double worldY, double worldZ) { }
@@ -94,19 +95,25 @@ public final class ClientHooks {
             detected = Component.translatable("hud.lidar.inactive").getString();
             scanUpdateCooldown = 0;
             scanPoints = List.of();
+            scanWasDown = false;
             return;
         }
         if (!hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem())) {
             detected = Component.translatable("hud.lidar.no_battery").getString();
             scanUpdateCooldown = 0;
             scanPoints = List.of();
+            scanWasDown = false;
             return;
         }
         if (!SCAN.isDown()) {
             detected = Component.translatable("hud.lidar.ready").getString();
             scanUpdateCooldown = 0;
+            if (scanWasDown) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(LidarHorror.SCAN_COMPLETE.get()), 1.0f, 0.8f));
+            scanWasDown = false;
             return;
         }
+        if (!scanWasDown) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(LidarHorror.SCAN_START.get()), 1.0f, 0.8f));
+        scanWasDown = true;
         if (scanUpdateCooldown-- <= 0) {
             LidarNetwork.requestFrame();
             ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get())
@@ -223,6 +230,12 @@ public final class ClientHooks {
         scanPoints = List.of();
         detected = Component.translatable("hud.lidar.no_return").getString();
         scanUpdateCooldown = 0;
+    }
+
+    public static void playPresenceAlert() {
+        Minecraft.getInstance().getSoundManager().play(
+            net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.core.Holder.direct(LidarHorror.PRESENCE_ALERT.get()), 0.85f, 0.9f));
     }
 
     private static final class HelpScreen extends Screen {

@@ -61,6 +61,5 @@
   "help.lidar.modes": "Hold R; switch profiles with /lidar mode precision, spread, or sweep.",
   "help.lidar.server": "Server administrators only: setlobby, minplayers, start, stop, status, scare, buildmap.",
   "message.lidar.round_started": "The LiDAR round has started. Scanning is enabled for authorized players.",
-  "message.lidar.round_stopped": "The LiDAR round has ended. Scanning is disabled.",
-  "message.lidar.scare_test": "LiDAR system test message."
+  "message.lidar.round_stopped": "The LiDAR round has ended. Scanning is disabled."
 }

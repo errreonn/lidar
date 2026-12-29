@@ -1,6 +1,7 @@
 package com.lidarhorror;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -23,6 +24,13 @@ import java.util.List;
 public final class LidarHorror {
     public static final String MOD_ID = "lidar";
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MOD_ID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MOD_ID);
+    public static final RegistryObject<SoundEvent> SCAN_START = SOUNDS.register("scan_start",
+        () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "scan_start")));
+    public static final RegistryObject<SoundEvent> SCAN_COMPLETE = SOUNDS.register("scan_complete",
+        () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "scan_complete")));
+    public static final RegistryObject<SoundEvent> PRESENCE_ALERT = SOUNDS.register("presence_alert",
+        () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "presence_alert")));
     public static final RegistryObject<Item> SCANNER = ITEMS.register("scanner", ScannerItem::new);
     public static final RegistryObject<Item> BATTERY = ITEMS.register("battery", BatteryItem::new);
     public static final List<RegistryObject<Item>> UPGRADE_CARDS = registerCards();
@@ -42,6 +50,7 @@ public final class LidarHorror {
 
     public LidarHorror(FMLJavaModLoadingContext context) {
         ITEMS.register(context.getModBusGroup());
+        SOUNDS.register(context.getModBusGroup());
         ModMenus.MENUS.register(context.getModBusGroup());
         LidarNetwork.initialize();
         BuildCreativeModeTabContentsEvent.BUS.addListener(this::addCreativeItem);

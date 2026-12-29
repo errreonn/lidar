@@ -44,6 +44,9 @@ public final class ClientHooks {
     private static final KeyMapping HELP = new KeyMapping(
         "key.lidar.help", InputConstants.Type.KEYBOARD, 72, CATEGORY
     );
+    private static final KeyMapping CLEAR = new KeyMapping(
+        "key.lidar.clear", InputConstants.Type.KEYBOARD, 67, CATEGORY
+    );
     private static String detected = "No return";
     private static int scanSignalCooldown;
     private static int scanUpdateCooldown;
@@ -69,6 +72,7 @@ public final class ClientHooks {
     public void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(SCAN);
         event.register(HELP);
+        event.register(CLEAR);
     }
 
     public void registerClientCommands(RegisterClientCommandsEvent event) {
@@ -87,6 +91,9 @@ public final class ClientHooks {
         Minecraft minecraft = Minecraft.getInstance();
         while (HELP.consumeClick()) minecraft.gui.setScreen(new HelpScreen());
         var player = minecraft.player;
+        boolean clearRequested = CLEAR.consumeClick();
+        if (clearRequested && player != null
+            && hasScannerInHand(player.getMainHandItem(), player.getOffhandItem())) clearScanReturns();
         if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) {
             detected = Component.translatable("hud.lidar.inactive").getString();
             scanSignalCooldown = 0;
@@ -104,7 +111,6 @@ public final class ClientHooks {
             detected = Component.translatable("hud.lidar.ready").getString();
             scanSignalCooldown = 0;
             scanUpdateCooldown = 0;
-            scanPoints = List.of();
             return;
         }
         if (scanSignalCooldown <= 0 && minecraft.gameMode != null) {
@@ -261,6 +267,12 @@ public final class ClientHooks {
     private static boolean hasBatteryCharge(Minecraft minecraft, ItemStack main, ItemStack offhand) {
         ItemStack scanner = main.is(LidarHorror.SCANNER.get()) ? main : offhand;
         return minecraft.level != null && ScannerStorage.batteryCharge(scanner, minecraft.level.registryAccess()) > 0;
+    }
+
+    public static void clearScanReturns() {
+        scanPoints = List.of();
+        detected = Component.translatable("hud.lidar.no_return").getString();
+        scanUpdateCooldown = 0;
     }
 
     private static final class HelpScreen extends Screen {

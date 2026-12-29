@@ -1,7 +1,9 @@
 package com.lidarhorror.client;
 
 import com.lidarhorror.BatteryItem;
+import com.lidarhorror.ClientHooks;
 import com.lidarhorror.menu.ScannerMenu;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -13,6 +15,14 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
         this.inventoryLabelY = 150;
         this.titleLabelX = 10;
         this.titleLabelY = 8;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        addRenderableWidget(Button.builder(Component.translatable("menu.lidar.reset"), button -> ClientHooks.clearScanReturns())
+            .bounds(leftPos + 225, topPos + 7, 82, 18)
+            .build());
     }
 
     @Override

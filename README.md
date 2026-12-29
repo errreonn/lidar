@@ -6,7 +6,7 @@ LiDAR by errreonn for Minecraft Forge 26.4 / Java 25.
 
 - Keep LiDAR in either hand. It does nothing from the inventory or armor slots.
 - Shift + right-click LiDAR to open the restored wide setup screen. Install one battery and upgrade cards in their matching slots.
-- Hold **R** to scan while the server has enabled scanning for you and the scanner has battery charge. The top-right status shows `OFF`, `NO BATTERY`, `STBY`, or `SCAN`; the HUD also shows compact point returns. Returns clear when R is released or the item leaves both hands.
+- Hold **R** to scan while the server has enabled scanning for you and the scanner has battery charge. The top-right status shows `OFF`, `NO BATTERY`, `STBY`, or `SCAN`; the HUD also shows compact point returns. Returns remain while LiDAR is held, can be cleared with **C** or the setup-screen button, and disappear when LiDAR leaves both hands or scanning is disabled.
 - The battery lasts about **8 hours** while enabled and held idle, or about **2 hours** of continuous scanning. Its capacity is 28,800 charge units; active scanning drains four units each second and idle operation drains one.
 - Battery and upgrade-card recipes are intentionally not included while the crafting system is being redesigned.
 - Upgrade cards change scanner behavior: memory sets return capacity, perception extends range, speed increases refresh rate, and size widens the scan grid. Higher tiers must be installed in order.

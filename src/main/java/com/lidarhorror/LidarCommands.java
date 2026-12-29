@@ -148,9 +148,7 @@ public final class LidarCommands {
     }
 
     private static boolean serverKeyConfigured(MinecraftServer server) {
-        if (server == null || server.isSingleplayer()) return false;
-        String expectedKey = System.getenv("LIDAR_SERVER_KEY");
-        return expectedKey != null && !expectedKey.isBlank();
+        return server != null && server.isDedicatedServer() && LidarServerAuth.isVerified();
     }
 
     public static boolean isAuthorized(Entity entity) {

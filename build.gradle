@@ -7,6 +7,12 @@ group = 'com.lidarhorror'
 version = project.mod_version
 base { archivesName = 'lidar-forge' }
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+sourceSets {
+    core {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
 sourceSets.main.output.setResourcesDir(sourceSets.main.output.classesDirs.files.iterator().next())
 
 minecraft {
@@ -54,4 +60,14 @@ tasks.register('devkitJar', Jar) {
         exclude 'META-INF/lidar-build.properties'
     }
     from('src/devkit/resources')
+}
+
+tasks.register('serverCoreJar', Jar) {
+    dependsOn tasks.named('coreClasses')
+    archiveBaseName = 'lidar-forge-core'
+    from(sourceSets.core.output)
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('serverCoreJar')
 }

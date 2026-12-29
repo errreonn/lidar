@@ -12,8 +12,9 @@ LiDAR by errreonn for Minecraft Forge 26.4 / Java 25.
 - Upgrade cards change server scan behavior: memory sets return capacity, perception extends range, speed increases the allowed refresh rate, and size widens the scan grid. Higher tiers must be installed in order.
 - The separate `lidar-resourcepack-26.4.zip` supplies item models and textures. It uses compact 32×32 pixel art based on the previous pack's charcoal, worn-metal, and red-signal style.
 - The scanner's 3D model and held-item transforms are restored from the original LiDAR JAR and use the new resource-pack texture.
-- A normal dedicated server must configure `LIDAR_SERVER_KEY` on the server process. Players do not enter or transmit this key. The regular mod stays inactive in singleplayer/local worlds even if the variable is present.
-- The separate `-devkit.jar` bypasses the server key and is intended for local development.
+- Production uses the regular LiDAR JAR plus `lidar-forge-core-2.3.0.jar` on the dedicated server. The server-only core verifies the Ed25519 private key in `config/lidar-server.key` against LiDAR's embedded public key; without a match, player authorization stays off. The key stays on the server and is never sent to players.
+- This is a Forge server-core integration module, not a Bukkit/Paper plugin message bridge. The matching private key must come from the trusted server integration deployment.
+- The separate `-devkit.jar` bypasses server integration and is intended for local development. It does not weaken the regular production JAR.
 - Press **H** or use `/lidarui` for the guide. Server commands are restricted to server administrators.
 
 ## Administrator commands
@@ -34,4 +35,4 @@ The client sends a small scan request while **R** is held. The server validates 
 
 ## Builds
 
-Run `gradle --no-daemon clean build devkitJar`. `runClient` uses the regular build source set, so it tests normal server-key behavior rather than the devkit artifact.
+Run `gradle --no-daemon clean build devkitJar`. This also builds the separate server-only core JAR. `runClient` uses the regular build source set, so it tests production gating rather than the devkit artifact.

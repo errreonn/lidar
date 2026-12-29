@@ -7,5 +7,8 @@
   },
   "presence_alert": {
     "sounds": ["lidar:presence_alert"]
+  },
+  "presence_near": {
+    "sounds": ["lidar:presence_near"]
   }
 }

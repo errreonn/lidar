@@ -31,9 +31,11 @@ public final class ScannerRuntime {
     }
 
     private static final java.util.Map<java.util.UUID, Long> LAST_REQUEST = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Long> LAST_PRESENCE_CUE = new java.util.HashMap<>();
 
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_REQUEST.remove(event.getEntity().getUUID());
+        LAST_PRESENCE_CUE.remove(event.getEntity().getUUID());
     }
 
     private static boolean isScannerReady(ServerPlayer player) {
@@ -109,6 +111,17 @@ public final class ScannerRuntime {
                 BlockPos pos = blockHit.getBlockPos();
                 points.add(point(column, row, blockDistance, 0, blockHit.getLocation(), origin,
                     player.level().getBlockState(pos).getBlock().getName().getString()));
+            }
+        }
+        int nearestEntityDistance = Integer.MAX_VALUE;
+        for (LidarNetwork.ReturnPoint point : points) {
+            if (point.kind() == 1) nearestEntityDistance = Math.min(nearestEntityDistance, point.distance());
+        }
+        if (nearestEntityDistance != Integer.MAX_VALUE) {
+            long lastCue = LAST_PRESENCE_CUE.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
+            if (player.level().getGameTime() - lastCue >= 200L) {
+                LAST_PRESENCE_CUE.put(player.getUUID(), player.level().getGameTime());
+                LidarNetwork.sendPresenceAlert(player, nearestEntityDistance <= 120);
             }
         }
         LidarNetwork.sendFrame(player, dimension, (int) Math.round(range * 10.0),

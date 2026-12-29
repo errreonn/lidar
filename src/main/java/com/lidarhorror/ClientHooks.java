@@ -232,10 +232,11 @@ public final class ClientHooks {
         scanUpdateCooldown = 0;
     }
 
-    public static void playPresenceAlert() {
+    public static void playPresenceAlert(int cue) {
+        var sound = cue == 2 ? LidarHorror.PRESENCE_NEAR.get() : LidarHorror.PRESENCE_ALERT.get();
         Minecraft.getInstance().getSoundManager().play(
             net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.core.Holder.direct(LidarHorror.PRESENCE_ALERT.get()), 0.85f, 0.9f));
+                net.minecraft.core.Holder.direct(sound), 0.85f, 0.9f));
     }
 
     private static final class HelpScreen extends Screen {

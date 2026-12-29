@@ -117,9 +117,10 @@ public final class ClientHooks {
         }
         ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get()) ? player.getMainHandItem() : player.getOffhandItem();
         int speed = ScannerStorage.upgradeLevels(scanner, minecraft.level.registryAccess())[UpgradeType.SPEED.ordinal()];
+        int pattern = LidarCommands.scanPattern(player);
         if (scanUpdateCooldown-- <= 0) {
             updateScanFrame(minecraft, player, scanner);
-            scanUpdateCooldown = Math.max(0, 3 - speed);
+            scanUpdateCooldown = Math.max(0, (pattern == 2 ? 1 : 3) - speed);
         }
         HitResult hit = player.pick(scanRange, 0.0f, false);
         int scanMode = LidarCommands.scanMode(player);
@@ -182,11 +183,16 @@ public final class ClientHooks {
         int size = upgrades[UpgradeType.SIZE.ordinal()];
         int perception = upgrades[UpgradeType.PERCEPTION.ordinal()];
         int memory = upgrades[UpgradeType.MEMORY.ordinal()];
-        int dimension = size == 0 ? 1 : 1 + size * 2;
+        int pattern = LidarCommands.scanPattern(player);
+        int baseDimension = pattern == 0 ? 1 : pattern == 1 ? 3 : 5;
+        int dimension = baseDimension + size * 2;
         scanGridDimension = dimension;
-        int capacity = 16 * (memory + 1);
+        int capacity = baseDimension * baseDimension + memory * 16;
         scanRange = Math.min(96.0, 48.0 + perception * 16.0);
-        double halfCone = Math.toRadians(4.0 + size * 6.0);
+        double halfCone = Math.toRadians((pattern == 0 ? 2.0 : pattern == 1 ? 10.0 : 20.0) + size * 5.0);
+        double sweepOffset = pattern == 2
+            ? Math.sin((minecraft.level.getGameTime() % 80L) * Math.PI / 40.0) * Math.tan(halfCone) * 0.6
+            : 0.0;
         Vec3 origin = player.getEyePosition();
         Vec3 forward = player.getLookAngle().normalize();
         Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
@@ -197,7 +203,7 @@ public final class ClientHooks {
         int middle = dimension / 2;
         for (int row = 0; row < dimension && points.size() < capacity; row++) {
             for (int column = 0; column < dimension && points.size() < capacity; column++) {
-                double horizontal = dimension == 1 ? 0.0 : (column - middle) * Math.tan(halfCone) / middle;
+                double horizontal = (dimension == 1 ? 0.0 : (column - middle) * Math.tan(halfCone) / middle) + sweepOffset;
                 double vertical = dimension == 1 ? 0.0 : (middle - row) * Math.tan(halfCone) / middle;
                 Vec3 direction = forward.add(right.scale(horizontal)).add(up.scale(vertical)).normalize();
                 Vec3 end = origin.add(direction.scale(scanRange));

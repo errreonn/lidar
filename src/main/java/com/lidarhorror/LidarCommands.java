@@ -27,6 +27,7 @@ import static net.minecraft.commands.Commands.literal;
 public final class LidarCommands {
     private static final String MODE_OBJECTIVE = "lidar_mode";
     private static final String SCAN_OBJECTIVE = "lidar_scan";
+    private static final String PATTERN_OBJECTIVE = "lidar_pattern";
     private static final String AUTH_OBJECTIVE = "lidar_auth";
     private static final String SETTINGS_OBJECTIVE = "lidar_settings";
     private static final PermissionProviderCheck<CommandSourceStack> GAMEMASTER =
@@ -54,7 +55,14 @@ public final class LidarCommands {
             .then(literal("mode")
                 .then(literal("blocks").executes(ctx -> setScanMode(ctx.getSource(), 0)))
                 .then(literal("entities").executes(ctx -> setScanMode(ctx.getSource(), 1)))
-                .then(literal("all").executes(ctx -> setScanMode(ctx.getSource(), 2))))
+                .then(literal("all").executes(ctx -> setScanMode(ctx.getSource(), 2)))
+                .then(literal("precision").executes(ctx -> setPattern(ctx.getSource(), 0)))
+                .then(literal("spread").executes(ctx -> setPattern(ctx.getSource(), 1)))
+                .then(literal("sweep").executes(ctx -> setPattern(ctx.getSource(), 2))))
+            .then(literal("pattern")
+                .then(literal("precision").executes(ctx -> setPattern(ctx.getSource(), 0)))
+                .then(literal("spread").executes(ctx -> setPattern(ctx.getSource(), 1)))
+                .then(literal("sweep").executes(ctx -> setPattern(ctx.getSource(), 2))))
             .then(literal("setlobby")
                 .requires(GAMEMASTER)
                 .then(argument("x", IntegerArgument.integer())
@@ -187,6 +195,33 @@ public final class LidarCommands {
         if (objective == null) return 2;
         var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
         return score == null ? 2 : Math.max(0, Math.min(2, score.value()));
+    }
+
+    private static int setPattern(net.minecraft.commands.CommandSourceStack source, int pattern) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("Run this command as a player."));
+            return 0;
+        }
+        if (!isAuthorized(player)) {
+            source.sendFailure(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
+            return 0;
+        }
+        setScore(source.getServer(), player, PATTERN_OBJECTIVE, pattern);
+        String name = switch (pattern) {
+            case 0 -> "precision";
+            case 1 -> "spread";
+            default -> "sweep";
+        };
+        source.sendSuccess(() -> Component.translatable("message.lidar.pattern", Component.translatable("hud.lidar.pattern." + name)), false);
+        return 1;
+    }
+
+    public static int scanPattern(Entity entity) {
+        if (entity == null) return 1;
+        Objective objective = entity.level().getScoreboard().getObjective(PATTERN_OBJECTIVE);
+        if (objective == null) return 1;
+        var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
+        return score == null ? 1 : Math.max(0, Math.min(2, score.value()));
     }
 
     private static int setMode(Entity entity, net.minecraft.commands.CommandSourceStack source, boolean enabled) {

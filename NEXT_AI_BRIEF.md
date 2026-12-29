@@ -7,8 +7,8 @@ Updated: 2026-12-29.
 - Repository: https://github.com/errreonn/lidar
 - Checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild`
-- Latest feature commit: `0700507807df8794da009e4ecc513ba78e3c5234`
-- Actions #258–#273 succeeded. #273: https://github.com/errreonn/lidar/actions/runs/52454749177
+- Latest feature commit: `ba26dc827e30f63332bc9d7c04a9694f1859b704`
+- Actions #258–#275 succeeded. #275: https://github.com/errreonn/lidar/actions/runs/52468801808
 - `gh` CLI is unavailable; query GitHub Actions with the REST API in PowerShell.
 - Gradle 9.7.1: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\tools\gradle-9.7.1\bin\gradle.bat`
 - Java 25: `C:\Users\errreonn\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\windows\java-runtime-epsilon`
@@ -25,14 +25,14 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 
 ## Latest working tree and installation
 
-- Latest feature stage committed/pushed in `0700507807df8794da009e4ecc513ba78e3c5234`; Actions #273 succeeded.
+- Scanner recovery stage committed/pushed in `ba26dc827e30f63332bc9d7c04a9694f1859b704`; Actions #275 succeeded.
 - Added only user-provided original JAR sounds: start/end cues, local/sweep loops, a mode-switch cue, and three presence distances. Loops play only while R scanning, switch for sweep, and stop on release or scanner/battery deactivation. Server scan entity returns select distant/near/approaching cues by returned distance and cap alerts to once per 10 seconds per player. `/lidar scare <targets>` sends the distant cue only to selected players; the old test chat message and translations were removed.
 - `gradle --no-daemon clean build devkitJar` succeeded. JSON resources parsed successfully. Runtime audio/network behavior is still unverified in Minecraft.
 - Installed the just-built devkit and copied the unchanged resource pack after checking Minecraft was not running and clearing each folder. Both folders contain exactly one LiDAR file.
 - Outputs: `C:\Users\errreonn\Documents\Codex\2026-12-29\lidar-forge-26-4-c-users\outputs`
-- Installed/output devkit SHA-256: `97AF68044112B45493E0B4EB78F77D90A4842FED0B2B59C2512EBF1AE0878262`
+- Installed/output devkit SHA-256: `E0001B8159EAF5817E6BD229F97C249FDFEC5D4C4B789CB1E542BBABF33D4BA4`
 - Resource-pack SHA-256: `2E5D384D778089F2381DD8655272A7BEF69F1D0BF002EA75E60EE743E0336805`
-- Regular JAR SHA-256: `C18C2E06AE8B2DFE797666A5906774B78A091A81F93F66F64E5E631BFF66DCEA`
+- Regular JAR SHA-256: `2390EFB48CB80BF55D4E66257718425E8EF4FC0C1C4AD2DD023027330E3FDFFB`
 - Server core SHA-256: `3CC357E8433BD65370CF3AB70CE7CE0DA73A46B3C36C2F6900874C66EA6BF3D7`
 - Local game paths:
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\mods\lidar-forge-2.3.0-devkit.jar`
@@ -50,18 +50,18 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 - Server-authoritative scan ray sampling; compact quantized return frames back to client; capped, rate-limited 3D return particles at server hit locations.
 - Basic scoreboard-backed admin round commands, lobby/map tools. Ordinary players cannot run LiDAR commands.
 - Devkit jar bypasses production authorization. Separate server-only Forge core module verifies an Ed25519 key file proof against an embedded public key; key absent from client/artifacts. This is not a Bukkit/Paper messaging adapter and has no live runtime test.
-- Eight user-provided original non-debug audio resources as noted above, including local/sweep scan loops, mode switch, and three server-selected presence distances.
+- Eight user-provided original non-debug audio resources as noted above, including local/sweep scan loops, mode switch, and three server-selected presence distances. Scanner ItemStack is registry-codec saved on ordinary player death when keepInventory is disabled, scanner drops are filtered, and the complete item stack is restored on respawn.
 - Resource pack supplies item models/textures; it does not move rendering work onto server.
 
 ## Important limits and next feature work
 
 The current mod is not feature-complete with the original. Still missing: campaign “Последний скан”, notes/map/audio progression, friend double, arena and endings, boss/dimension/environment effects, and other original progression systems. CFR source is at `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-rebuild`; use it only as analysis material and port feature-by-feature into this Forge 26.4 project. The original user-provided JAR is in Temp. Do not copy old 1.20 code blindly and filter forbidden debugger/sphere content.
 
-Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge cases, and valid/invalid production keys are not live tested. Build and CI are not runtime evidence. There are no automated test sources.
+Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge cases, scanner death/respawn, and valid/invalid production keys are not live tested. Build and CI are not runtime evidence. There are no automated test sources.
 
 ## Finish current stage
 
-1. Seven-resource audio stage build, commit, Actions #269, and installation are complete. Continue feature-by-feature from the missing campaign systems below.
+1. Eight-resource audio stage build, commit, Actions #273, and installation are complete. Scanner death recovery build, commit, Actions #275, and installation are complete. Continue feature-by-feature from the missing campaign systems below.
 2. Keep this brief updated after each implementation stage.
 3. Commit only tracked source/docs/resources (never `work/`), push branch, and verify Actions through GitHub REST.
 4. After the next code build/CI, refresh output JARs and reinstall latest devkit + resource pack after process check and full folder clear. Do not launch game.

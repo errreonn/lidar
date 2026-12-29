@@ -7,8 +7,8 @@ Updated: 2026-12-29.
 - Repository: https://github.com/errreonn/lidar
 - Checkout: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\lidar-github`
 - Branch: `forge-26.4-rebuild`
-- Latest feature commit: `8a222e555ee4cdd131c99451afe096b1551afb38`
-- Actions #258–#271 succeeded. #271: https://github.com/errreonn/lidar/actions/runs/52454128319
+- Latest feature commit: `0700507807df8794da009e4ecc513ba78e3c5234`
+- Actions #258–#273 succeeded. #273: https://github.com/errreonn/lidar/actions/runs/52454749177
 - `gh` CLI is unavailable; query GitHub Actions with the REST API in PowerShell.
 - Gradle 9.7.1: `C:\Users\errreonn\Documents\Codex\2026-12-28\new-chat\tools\gradle-9.7.1\bin\gradle.bat`
 - Java 25: `C:\Users\errreonn\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\windows\java-runtime-epsilon`
@@ -25,14 +25,14 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 
 ## Latest working tree and installation
 
-- Latest feature stage committed/pushed in `8a222e555ee4cdd131c99451afe096b1551afb38`; Actions #269 succeeded.
-- Added only user-provided original JAR sounds: start/end cues, local/sweep loops, and three presence distances. Loops play only while R scanning, switch for sweep, and stop on release or scanner/battery deactivation. Server scan entity returns select distant/near/approaching cues by returned distance and cap alerts to once per 10 seconds per player. `/lidar scare <targets>` sends the distant cue only to selected players; the old test chat message and translations were removed.
+- Latest feature stage committed/pushed in `0700507807df8794da009e4ecc513ba78e3c5234`; Actions #273 succeeded.
+- Added only user-provided original JAR sounds: start/end cues, local/sweep loops, a mode-switch cue, and three presence distances. Loops play only while R scanning, switch for sweep, and stop on release or scanner/battery deactivation. Server scan entity returns select distant/near/approaching cues by returned distance and cap alerts to once per 10 seconds per player. `/lidar scare <targets>` sends the distant cue only to selected players; the old test chat message and translations were removed.
 - `gradle --no-daemon clean build devkitJar` succeeded. JSON resources parsed successfully. Runtime audio/network behavior is still unverified in Minecraft.
 - Installed the just-built devkit and copied the unchanged resource pack after checking Minecraft was not running and clearing each folder. Both folders contain exactly one LiDAR file.
 - Outputs: `C:\Users\errreonn\Documents\Codex\2026-12-29\lidar-forge-26-4-c-users\outputs`
-- Installed/output devkit SHA-256: `F3E3BC877F457F9536573E291DAF0C52CB7BC384F1675BA88756DAA7A229F322`
+- Installed/output devkit SHA-256: `97AF68044112B45493E0B4EB78F77D90A4842FED0B2B59C2512EBF1AE0878262`
 - Resource-pack SHA-256: `2E5D384D778089F2381DD8655272A7BEF69F1D0BF002EA75E60EE743E0336805`
-- Regular JAR SHA-256: `D220CCF674637052310C23F858C70C17BD39458D1DD00875185744C42DAF9DD0`
+- Regular JAR SHA-256: `C18C2E06AE8B2DFE797666A5906774B78A091A81F93F66F64E5E631BFF66DCEA`
 - Server core SHA-256: `3CC357E8433BD65370CF3AB70CE7CE0DA73A46B3C36C2F6900874C66EA6BF3D7`
 - Local game paths:
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\mods\lidar-forge-2.3.0-devkit.jar`
@@ -50,7 +50,7 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 - Server-authoritative scan ray sampling; compact quantized return frames back to client; capped, rate-limited 3D return particles at server hit locations.
 - Basic scoreboard-backed admin round commands, lobby/map tools. Ordinary players cannot run LiDAR commands.
 - Devkit jar bypasses production authorization. Separate server-only Forge core module verifies an Ed25519 key file proof against an embedded public key; key absent from client/artifacts. This is not a Bukkit/Paper messaging adapter and has no live runtime test.
-- Seven user-provided original non-debug audio resources as noted above, including local/sweep scan loops and three server-selected presence distances.
+- Eight user-provided original non-debug audio resources as noted above, including local/sweep scan loops, mode switch, and three server-selected presence distances.
 - Resource pack supplies item models/textures; it does not move rendering work onto server.
 
 ## Important limits and next feature work

@@ -11,7 +11,7 @@ LiDAR by errreonn for Minecraft Forge 26.4 / Java 25.
 - Battery and upgrade-card recipes are intentionally not included while the crafting system is being redesigned.
 - Upgrade cards change scanner behavior: memory sets return capacity, perception extends range, speed increases refresh rate, and size widens the scan grid. Higher tiers must be installed in order.
 - The separate `lidar-resourcepack-26.4.zip` supplies item models and textures. It uses compact 32×32 pixel art based on the previous pack's charcoal, worn-metal, and red-signal style.
-- A normal server must configure `LIDAR_SERVER_KEY` on the server process. Players do not enter or transmit this key. Without a configured key the normal mod is inactive, including in an ordinary local world.
+- A normal dedicated server must configure `LIDAR_SERVER_KEY` on the server process. Players do not enter or transmit this key. The regular mod stays inactive in singleplayer/local worlds even if the variable is present.
 - The separate `-devkit.jar` bypasses the server key and is intended for local development.
 - Press **H** or use `/lidarui` for the guide. Server commands are restricted to server administrators.
 

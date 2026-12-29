@@ -77,7 +77,7 @@ public final class LidarCommands {
                         return minimum;
                     })))
             .then(literal("start").requires(GAMEMASTER).executes(ctx -> {
-                if (!LidarBuild.DEVKIT && !serverKeyConfigured()) {
+                if (!LidarBuild.DEVKIT && !serverKeyConfigured(ctx.getSource().getServer())) {
                     ctx.getSource().sendFailure(Component.literal("LiDAR is disabled: this server has no configured server key."));
                     return 0;
                 }
@@ -132,12 +132,14 @@ public final class LidarCommands {
 
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        boolean enabled = LidarBuild.DEVKIT || serverKeyConfigured();
-        setScore(player.level().getServer(), player, AUTH_OBJECTIVE, enabled ? 1 : 0);
+        MinecraftServer server = player.level().getServer();
+        boolean enabled = LidarBuild.DEVKIT || serverKeyConfigured(server);
+        setScore(server, player, AUTH_OBJECTIVE, enabled ? 1 : 0);
         if (!enabled) player.sendSystemMessage(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
     }
 
-    private static boolean serverKeyConfigured() {
+    private static boolean serverKeyConfigured(MinecraftServer server) {
+        if (server == null || server.isSingleplayer()) return false;
         String expectedKey = System.getenv("LIDAR_SERVER_KEY");
         return expectedKey != null && !expectedKey.isBlank();
     }

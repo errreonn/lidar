@@ -34,7 +34,18 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
             graphics.text(font, Component.translatable(groups[i]), leftPos + 16, rowY, 0xFFB8C6D2);
             graphics.text(font, Component.translatable("screen.lidar.card_family_hint." + i), leftPos + 16, rowY + 11, 0xFF74818C);
         }
+        int[] familyColors = {0xFF38A5B8, 0xFF4A78B8, 0xFF5C9B65, 0xFFB8783A};
+        for (int row = 0; row < 4; row++) {
+            for (int tier = 0; tier < 3; tier++) {
+                int slotX = leftPos + 136 + tier * 26;
+                int slotY = topPos + 41 + row * 26;
+                graphics.fill(slotX, slotY, slotX + 18, slotY + 18, familyColors[row]);
+                graphics.fill(slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF171D24);
+            }
+        }
         graphics.fill(leftPos + 280, topPos + 46, leftPos + 302, topPos + 70, 0xFF263746);
+        graphics.fill(leftPos + 281, topPos + 47, leftPos + 299, topPos + 65, 0xFF8A343B);
+        graphics.fill(leftPos + 282, topPos + 48, leftPos + 298, topPos + 64, 0xFF171D24);
         int charge = menu.batteryCharge();
         String chargeText = charge <= 0 ? "—" : String.format(java.util.Locale.ROOT, "%.1f%%", charge * 100.0 / BatteryItem.CAPACITY);
         graphics.text(font, Component.literal(chargeText), leftPos + 226, topPos + 79, charge <= 0 ? 0xFF9BA7B1 : 0xFF7CFFB2);

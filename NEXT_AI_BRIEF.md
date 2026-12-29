@@ -47,7 +47,7 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 - Fixed card slot coordinates (first card was shifted into label space), shortened the size label, and drew visible borders on all 36 player inventory slots. The battery slot remains centered.
 - Added tracked `resourcepack/` source and `resourcepackZip` Gradle task. The pack now contains the restored 8-part scanner model, using only the item texture atlas, and retains the current scanner/card/battery art.
 - `clean build devkitJar` succeeded on Java 25. Latest devkit SHA-256: `FFAAAFD70FE02EA357DBB017FF56CDB2835630A8B260DFDF53ACE39A5C519377`. Latest resource-pack SHA-256: `F2DC55A5B6CF00469C76715D3223B25AA61C7E212F836E6F97C1AA42F6837CAC`.
-- These newest files have not been installed or tested live. The user had Minecraft open in the latest screenshot, and the previous attempts to write into `.minecraft` were rejected by the execution policy. Do not overwrite game files while the client is running. Previous commit `f729928` had Actions #278 success; this latest source change needs its own push/Actions check.
+- These newest files have not been installed or tested live. The user had Minecraft open in the latest screenshot, and the previous attempts to write into `.minecraft` were rejected by the execution policy. Do not overwrite game files while the client is running. Previous commit `f729928` had Actions #278 success. Current source commit `6d8d413` passed Actions #279: https://github.com/errreonn/lidar/actions/runs/52485663776.
 
 ## Implemented
 

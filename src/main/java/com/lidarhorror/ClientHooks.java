@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -18,6 +19,12 @@ import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.registries.RegisterEvent;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import com.lidarhorror.client.ScannerScreen;
+import com.lidarhorror.menu.ModMenus;
 
 public final class ClientHooks {
     private static final String MODE_OBJECTIVE = "lidar_mode";
@@ -32,12 +39,19 @@ public final class ClientHooks {
         "key.lidar.help", InputConstants.Type.KEYBOARD, 72, CATEGORY
     );
     private static String detected = "No return";
+    private static int scanSignalCooldown;
 
-    public ClientHooks() {
+    public ClientHooks(BusGroup modBusGroup) {
         RegisterKeyMappingsEvent.BUS.addListener(this::registerKeys);
         RegisterClientCommandsEvent.BUS.addListener(this::registerClientCommands);
         AddGuiOverlayLayersEvent.BUS.addListener(this::addOverlay);
         TickEvent.ClientTickEvent.Post.BUS.addListener(this::tick);
+        RegisterEvent.getBus(modBusGroup).addListener(event -> {
+            if (event.getRegistryKey().equals(ClientRegistries.MENU_SCREEN)) {
+                net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor<com.lidarhorror.menu.ScannerMenu, ScannerScreen> screenFactory = ScannerScreen::new;
+                event.register(ClientRegistries.MENU_SCREEN, ModMenus.SCANNER_ID, () -> screenFactory);
+            }
+        });
     }
 
     public void registerKeys(RegisterKeyMappingsEvent event) {
@@ -63,11 +77,26 @@ public final class ClientHooks {
         var player = minecraft.player;
         if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) {
             detected = Component.translatable("hud.lidar.inactive").getString();
+            scanSignalCooldown = 0;
+            return;
+        }
+        if (!hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem())) {
+            detected = Component.translatable("hud.lidar.no_battery").getString();
+            scanSignalCooldown = 0;
             return;
         }
         if (!SCAN.isDown()) {
             detected = Component.translatable("hud.lidar.ready").getString();
+            scanSignalCooldown = 0;
             return;
+        }
+        if (scanSignalCooldown <= 0 && minecraft.gameMode != null) {
+            InteractionHand scanHand = player.getMainHandItem().is(LidarHorror.SCANNER.get())
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+            minecraft.gameMode.useItem(player, scanHand);
+            scanSignalCooldown = 20;
+        } else {
+            scanSignalCooldown--;
         }
         HitResult hit = player.pick(48.0, 0.0f, false);
         int scanMode = LidarCommands.scanMode(player);
@@ -100,7 +129,8 @@ public final class ClientHooks {
     private static void render(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         var player = minecraft.player;
-        if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)) return;
+        if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)
+            || !hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem())) return;
         int x = graphics.guiWidth() / 2 + 12;
         int y = graphics.guiHeight() / 2 + 10;
         graphics.text(minecraft.font, Component.translatable("hud.lidar.title"), x, y, 0xFF72E6FF);
@@ -111,6 +141,14 @@ public final class ClientHooks {
             default -> "all";
         };
         graphics.text(minecraft.font, Component.translatable("hud.lidar.mode", Component.translatable("hud.lidar.mode." + mode)), x, y + 20, 0xFFB7C7D6);
+        ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get()) ? player.getMainHandItem() : player.getOffhandItem();
+        int charge = ScannerStorage.batteryCharge(scanner, minecraft.level.registryAccess());
+        graphics.text(minecraft.font, Component.translatable("hud.lidar.battery", String.format(java.util.Locale.ROOT, "%.1f%%", charge * 100.0 / BatteryItem.CAPACITY)), x, y + 30, 0xFF7CFFB2);
+    }
+
+    private static boolean hasBatteryCharge(Minecraft minecraft, ItemStack main, ItemStack offhand) {
+        ItemStack scanner = main.is(LidarHorror.SCANNER.get()) ? main : offhand;
+        return minecraft.level != null && ScannerStorage.batteryCharge(scanner, minecraft.level.registryAccess()) > 0;
     }
 
     private static final class HelpScreen extends Screen {

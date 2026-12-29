@@ -1,0 +1,47 @@
+package com.lidarhorror;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraftforge.items.ItemStackHandler;
+
+public final class ScannerStorage {
+    public static final int BATTERY_SLOT = 0;
+    public static final int CARD_SLOTS = 12;
+    public static final int SLOT_COUNT = CARD_SLOTS + 1;
+    private static final String DATA_KEY = "LidarStorage";
+
+    private ScannerStorage() { }
+
+    public static int batteryCharge(ItemStack scanner, RegistryAccess registries) {
+        ItemStack battery = create(scanner, registries).getStackInSlot(BATTERY_SLOT);
+        return battery.is(LidarHorror.BATTERY.get()) ? BatteryItem.charge(battery) : 0;
+    }
+
+    public static ItemStackHandler create(ItemStack scanner, RegistryAccess registries) {
+        ItemStackHandler handler = new ItemStackHandler(SLOT_COUNT) {
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                if (slot == BATTERY_SLOT) return stack.is(LidarHorror.BATTERY.get());
+                if (!(stack.getItem() instanceof UpgradeCardItem card) || card.slot() != slot - 1) return false;
+                return card.tier() == 1 || !getStackInSlot(slot - 1).isEmpty();
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                CustomData.update(DataComponents.CUSTOM_DATA, scanner,
+                    tag -> tag.put(DATA_KEY, serializeNBT(registries)));
+            }
+        };
+        CustomData data = scanner.get(DataComponents.CUSTOM_DATA);
+        if (data != null) data.copyTag().getCompound(DATA_KEY).ifPresent(tag -> handler.deserializeNBT(registries, tag));
+        return handler;
+    }
+}

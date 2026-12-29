@@ -1,10 +1,8 @@
 package com.lidarhorror;
 
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
-import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -22,8 +20,6 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
 import java.util.Collection;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -37,9 +33,9 @@ public final class LidarCommands {
         new PermissionProviderCheck<>(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
 
     public void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(literal("lidar")
+        event.getDispatcher().register(literal("lidar").requires(GAMEMASTER)
             .then(literal("help").executes(ctx -> {
-                for (String line : new String[]{"help", "enable", "modes", "server", "key"}) {
+                for (String line : new String[]{"help", "enable", "modes", "server"}) {
                     ctx.getSource().sendSuccess(() -> Component.translatable("help.lidar." + line), false);
                 }
                 return 1;
@@ -54,9 +50,6 @@ public final class LidarCommands {
                 .then(argument("targets", EntityArgument.entities())
                     .requires(GAMEMASTER)
                     .executes(ctx -> setModes(EntityArgument.getEntities(ctx, "targets"), ctx.getSource(), false))))
-            .then(literal("key")
-                .then(argument("value", StringArgument.word())
-                    .executes(ctx -> authorize(ctx.getSource(), StringArgument.getString(ctx, "value")))))
             .then(literal("mode")
                 .then(literal("blocks").executes(ctx -> setScanMode(ctx.getSource(), 0)))
                 .then(literal("entities").executes(ctx -> setScanMode(ctx.getSource(), 1)))
@@ -84,6 +77,10 @@ public final class LidarCommands {
                         return minimum;
                     })))
             .then(literal("start").requires(GAMEMASTER).executes(ctx -> {
+                if (!LidarBuild.DEVKIT && !serverKeyConfigured()) {
+                    ctx.getSource().sendFailure(Component.literal("LiDAR is disabled: this server has no configured server key."));
+                    return 0;
+                }
                 int online = ctx.getSource().getServer().getPlayerList().getPlayers().size();
                 int minimum = getPersistent(ctx.getSource().getServer(), "minimum", LidarBuild.DEVKIT ? 1 : 2);
                 if (online < minimum) {
@@ -134,34 +131,15 @@ public final class LidarCommands {
     }
 
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (LidarBuild.DEVKIT || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!isAuthorized(player)) {
-            player.sendSystemMessage(Component.literal("LiDAR server key required. Enter /lidar key <server-key> to enable scanning."));
-        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        boolean enabled = LidarBuild.DEVKIT || serverKeyConfigured();
+        setScore(player.level().getServer(), player, AUTH_OBJECTIVE, enabled ? 1 : 0);
+        if (!enabled) player.sendSystemMessage(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
     }
 
-    private static int authorize(net.minecraft.commands.CommandSourceStack source, String suppliedKey) {
-        if (LidarBuild.DEVKIT) {
-            source.sendSuccess(() -> Component.literal("LiDAR devkit does not require a server key."), false);
-            return 1;
-        }
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("Run this command as a player."));
-            return 0;
-        }
+    private static boolean serverKeyConfigured() {
         String expectedKey = System.getenv("LIDAR_SERVER_KEY");
-        if (expectedKey == null || expectedKey.isBlank()) {
-            source.sendFailure(Component.literal("The server owner has not configured LIDAR_SERVER_KEY."));
-            return 0;
-        }
-        boolean matches = MessageDigest.isEqual(expectedKey.getBytes(StandardCharsets.UTF_8), suppliedKey.getBytes(StandardCharsets.UTF_8));
-        if (!matches) {
-            source.sendFailure(Component.literal("LiDAR server key was not accepted."));
-            return 0;
-        }
-        setScore(source.getServer(), player, AUTH_OBJECTIVE, 1);
-        source.sendSuccess(() -> Component.literal("LiDAR server key accepted."), false);
-        return 1;
+        return expectedKey != null && !expectedKey.isBlank();
     }
 
     public static boolean isAuthorized(Entity entity) {
@@ -172,13 +150,21 @@ public final class LidarCommands {
         return score != null && score.value() == 1;
     }
 
+    public static boolean isModeEnabled(Entity entity) {
+        if (entity == null || (!LidarBuild.DEVKIT && !isAuthorized(entity))) return false;
+        Objective objective = entity.level().getScoreboard().getObjective(MODE_OBJECTIVE);
+        if (objective == null) return false;
+        var score = entity.level().getScoreboard().getPlayerScoreInfo(entity, objective);
+        return score != null && score.value() != 0;
+    }
+
     private static int setScanMode(net.minecraft.commands.CommandSourceStack source, int mode) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.literal("Run this command as a player."));
             return 0;
         }
         if (!isAuthorized(player)) {
-            source.sendFailure(Component.literal("Enter /lidar key <server-key> first."));
+            source.sendFailure(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
             return 0;
         }
         setScore(source.getServer(), player, SCAN_OBJECTIVE, mode);
@@ -206,7 +192,7 @@ public final class LidarCommands {
             return 0;
         }
         if (enabled && !isAuthorized(entity)) {
-            source.sendFailure(Component.literal("Enter /lidar key <server-key> first."));
+            source.sendFailure(Component.literal("LiDAR is inactive: this server is not configured for LiDAR."));
             return 0;
         }
         setScore(source.getServer(), entity, MODE_OBJECTIVE, enabled ? 1 : 0);

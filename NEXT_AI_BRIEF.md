@@ -25,7 +25,7 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
 
 ## Latest working tree and installation
 
-- Audio port committed/pushed in `a6cbdc0ea1be856bfbfa0aea666441ee322fccff`; Actions #263 succeeded.
+- Latest feature stage committed/pushed in `8a222e555ee4cdd131c99451afe096b1551afb38`; Actions #269 succeeded.
 - Added only user-provided original JAR sounds: start/end cues, local/sweep loops, and three presence distances. Loops play only while R scanning, switch for sweep, and stop on release or scanner/battery deactivation. Server scan entity returns select distant/near/approaching cues by returned distance and cap alerts to once per 10 seconds per player. `/lidar scare <targets>` sends the distant cue only to selected players; the old test chat message and translations were removed.
 - `gradle --no-daemon clean build devkitJar` succeeded. JSON resources parsed successfully. Runtime audio/network behavior is still unverified in Minecraft.
 - Installed the just-built devkit and copied the unchanged resource pack after checking Minecraft was not running and clearing each folder. Both folders contain exactly one LiDAR file.
@@ -60,7 +60,7 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 
 ## Finish current stage
 
-1. Four-cue audio stage build, commit, Actions #269, and installation are complete. Continue feature-by-feature from the missing campaign systems below.
+1. Seven-resource audio stage build, commit, Actions #269, and installation are complete. Continue feature-by-feature from the missing campaign systems below.
 2. Keep this brief updated after each implementation stage.
 3. Commit only tracked source/docs/resources (never `work/`), push branch, and verify Actions through GitHub REST.
 4. After the next code build/CI, refresh output JARs and reinstall latest devkit + resource pack after process check and full folder clear. Do not launch game.

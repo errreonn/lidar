@@ -34,6 +34,7 @@ public final class LidarCommands {
 
     public void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal("lidar").requires(GAMEMASTER)
+            .executes(ctx -> toggleMode(ctx.getSource().getEntity(), ctx.getSource()))
             .then(literal("help").executes(ctx -> {
                 for (String line : new String[]{"help", "enable", "modes", "server"}) {
                     ctx.getSource().sendSuccess(() -> Component.translatable("help.lidar." + line), false);
@@ -200,6 +201,14 @@ public final class LidarCommands {
         setScore(source.getServer(), entity, MODE_OBJECTIVE, enabled ? 1 : 0);
         source.sendSuccess(() -> Component.literal("LiDAR " + (enabled ? "enabled" : "disabled") + " for " + entity.getName().getString() + "."), false);
         return 1;
+    }
+
+    private static int toggleMode(Entity entity, net.minecraft.commands.CommandSourceStack source) {
+        if (entity == null) {
+            source.sendFailure(Component.literal("Run this command as a player."));
+            return 0;
+        }
+        return setMode(entity, source, !isModeEnabled(entity));
     }
 
     private static int setModes(Collection<? extends Entity> targets, net.minecraft.commands.CommandSourceStack source, boolean enabled) {

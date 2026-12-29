@@ -27,7 +27,7 @@ public final class ScannerMenu extends AbstractContainerMenu {
         this.scanner = inventory.getItem(scannerSlot);
         this.storage = ScannerStorage.create(scanner, inventory.player.level().registryAccess());
 
-        addSlot(new SlotItemHandler(storage, ScannerStorage.BATTERY_SLOT, 146, 50) {
+        addSlot(new SlotItemHandler(storage, ScannerStorage.BATTERY_SLOT, 282, 48) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(LidarHorror.BATTERY.get());
@@ -35,7 +35,7 @@ public final class ScannerMenu extends AbstractContainerMenu {
         });
         for (int card = 0; card < ScannerStorage.CARD_SLOTS; card++) {
             final int storageSlot = card + 1;
-            addSlot(new SlotItemHandler(storage, storageSlot, 39 + (card % 4) * 24, 48 + (card / 4) * 24) {
+            addSlot(new SlotItemHandler(storage, storageSlot, 137 + ((card - 1) % 3) * 26, 42 + ((card - 1) / 3) * 26) {
                 @Override
                 public boolean mayPickup(Player player) {
                     int rowEnd = ((storageSlot - 1) / 3 + 1) * 3 + 1;
@@ -51,7 +51,7 @@ public final class ScannerMenu extends AbstractContainerMenu {
                 }
             });
         }
-        addStandardInventorySlots(inventory, 8, 132);
+        addStandardInventorySlots(inventory, 79, 162);
         for (int i = 13; i < slots.size(); i++) {
             final Slot playerSlot = slots.get(i);
             slots.set(i, new Slot(playerSlot.container, playerSlot.index, playerSlot.x, playerSlot.y, playerSlot.getSection()) {

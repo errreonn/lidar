@@ -152,8 +152,15 @@ public final class ClientHooks {
     private static void render(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         var player = minecraft.player;
-        if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem()) || !modeEnabled(minecraft)
-            || !hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem())) return;
+        if (minecraft.level == null || player == null || !hasScannerInHand(player.getMainHandItem(), player.getOffhandItem())) return;
+        boolean enabled = modeEnabled(minecraft);
+        boolean charged = hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem());
+        String scannerState = !enabled ? "OFF" : !charged ? "NO BATTERY" : SCAN.isDown() ? "SCAN" : "STBY";
+        int stateX = graphics.guiWidth() - minecraft.font.width(scannerState) - 12;
+        graphics.fill(stateX - 4, 8, graphics.guiWidth() - 7, 24, 0xA910151C);
+        graphics.fill(stateX - 4, 8, graphics.guiWidth() - 7, 9, 0xFF81313A);
+        graphics.text(minecraft.font, Component.literal(scannerState), stateX, 12, scannerState.equals("SCAN") ? 0xFFFF7777 : 0xFFB7C7D6);
+        if (!enabled || !charged) return;
         int x = graphics.guiWidth() / 2 + 12;
         int y = graphics.guiHeight() / 2 + 10;
         graphics.text(minecraft.font, Component.translatable("hud.lidar.title"), x, y, 0xFF72E6FF);

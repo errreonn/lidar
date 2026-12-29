@@ -13,5 +13,11 @@
   },
   "presence_approach": {
     "sounds": ["lidar:presence_approach"]
+  },
+  "scan_local_loop": {
+    "sounds": ["lidar:scan_local_loop"]
+  },
+  "scan_sweep_loop": {
+    "sounds": ["lidar:scan_sweep_loop"]
   }
 }

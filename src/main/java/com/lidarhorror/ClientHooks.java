@@ -49,6 +49,8 @@ public final class ClientHooks {
     private static ClientLevel particleLevel;
     private static long lastPointParticleTick = Long.MIN_VALUE;
     private static boolean scanWasDown;
+    private static net.minecraft.client.resources.sounds.SimpleSoundInstance scanLoop;
+    private static String activeScanLoop = "";
 
     private record ScanPoint(int column, int row, double distance, String label, int color,
                              double worldX, double worldY, double worldZ) { }
@@ -95,6 +97,7 @@ public final class ClientHooks {
             detected = Component.translatable("hud.lidar.inactive").getString();
             scanUpdateCooldown = 0;
             scanPoints = List.of();
+            stopScanLoop(minecraft);
             scanWasDown = false;
             return;
         }
@@ -102,18 +105,21 @@ public final class ClientHooks {
             detected = Component.translatable("hud.lidar.no_battery").getString();
             scanUpdateCooldown = 0;
             scanPoints = List.of();
+            stopScanLoop(minecraft);
             scanWasDown = false;
             return;
         }
         if (!SCAN.isDown()) {
             detected = Component.translatable("hud.lidar.ready").getString();
             scanUpdateCooldown = 0;
+            stopScanLoop(minecraft);
             if (scanWasDown) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(LidarHorror.SCAN_COMPLETE.get()), 1.0f, 0.8f));
             scanWasDown = false;
             return;
         }
         if (!scanWasDown) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(LidarHorror.SCAN_START.get()), 1.0f, 0.8f));
         scanWasDown = true;
+        updateScanLoop(minecraft, LidarCommands.scanPattern(player));
         if (scanUpdateCooldown-- <= 0) {
             LidarNetwork.requestFrame();
             ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get())
@@ -125,6 +131,26 @@ public final class ClientHooks {
 
     private static boolean hasScannerInHand(ItemStack main, ItemStack offhand) {
         return main.is(LidarHorror.SCANNER.get()) || offhand.is(LidarHorror.SCANNER.get());
+    }
+
+    private static void updateScanLoop(Minecraft minecraft, int pattern) {
+        String sound = pattern == 2 ? "scan_sweep_loop" : "scan_local_loop";
+        if (sound.equals(activeScanLoop) && scanLoop != null && minecraft.getSoundManager().isActive(scanLoop)) return;
+        stopScanLoop(minecraft);
+        var id = Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, sound);
+        scanLoop = new net.minecraft.client.resources.sounds.SimpleSoundInstance(id,
+            net.minecraft.sounds.SoundSource.PLAYERS, 0.14f, 1.0f,
+            net.minecraft.util.RandomSource.create(), true, 0,
+            net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+            0.0, 0.0, 0.0, true);
+        activeScanLoop = sound;
+        minecraft.getSoundManager().play(scanLoop);
+    }
+
+    private static void stopScanLoop(Minecraft minecraft) {
+        if (scanLoop != null) minecraft.getSoundManager().stop(scanLoop);
+        scanLoop = null;
+        activeScanLoop = "";
     }
 
     private static boolean modeEnabled(Minecraft minecraft) {

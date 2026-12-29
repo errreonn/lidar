@@ -35,6 +35,10 @@ public final class LidarHorror {
         () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "presence_near")));
     public static final RegistryObject<SoundEvent> PRESENCE_APPROACH = SOUNDS.register("presence_approach",
         () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "presence_approach")));
+    public static final RegistryObject<SoundEvent> SCAN_LOCAL_LOOP = SOUNDS.register("scan_local_loop",
+        () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "scan_local_loop")));
+    public static final RegistryObject<SoundEvent> SCAN_SWEEP_LOOP = SOUNDS.register("scan_sweep_loop",
+        () -> SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "scan_sweep_loop")));
     public static final RegistryObject<Item> SCANNER = ITEMS.register("scanner", ScannerItem::new);
     public static final RegistryObject<Item> BATTERY = ITEMS.register("battery", BatteryItem::new);
     public static final List<RegistryObject<Item>> UPGRADE_CARDS = registerCards();

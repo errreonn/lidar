@@ -23,6 +23,7 @@
   "screen.lidar.battery": "Аккумулятор",
   "hud.lidar.no_battery": "Вставьте заряженный аккумулятор",
   "hud.lidar.battery": "Заряд: %s",
+  "hud.lidar.points": "Отражений: %s",
   "screen.lidar.help.hold": "Держите LiDAR в основной или второй руке.",
   "screen.lidar.help.enable": "Администратор включает LiDAR на раунд.",
   "screen.lidar.help.scan": "Удерживайте R, чтобы сканировать перед собой.",

@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraftforge.items.ItemStackHandler;
+import com.lidarhorror.scanner.UpgradeType;
 
 public final class ScannerStorage {
     public static final int BATTERY_SLOT = 0;
@@ -18,6 +19,23 @@ public final class ScannerStorage {
     public static int batteryCharge(ItemStack scanner, RegistryAccess registries) {
         ItemStack battery = create(scanner, registries).getStackInSlot(BATTERY_SLOT);
         return battery.is(LidarHorror.BATTERY.get()) ? BatteryItem.charge(battery) : 0;
+    }
+
+    public static int upgradeLevel(ItemStack scanner, RegistryAccess registries, UpgradeType type) {
+        return upgradeLevels(scanner, registries)[type.ordinal()];
+    }
+
+    public static int[] upgradeLevels(ItemStack scanner, RegistryAccess registries) {
+        ItemStackHandler handler = create(scanner, registries);
+        int[] levels = new int[4];
+        for (UpgradeType type : UpgradeType.values()) {
+            for (int tier = 1; tier <= 3; tier++) {
+                ItemStack card = handler.getStackInSlot(1 + type.ordinal() * 3 + tier - 1);
+                if (!(card.getItem() instanceof UpgradeCardItem installed) || installed.type() != type || installed.tier() != tier) break;
+                levels[type.ordinal()] = tier;
+            }
+        }
+        return levels;
     }
 
     public static ItemStackHandler create(ItemStack scanner, RegistryAccess registries) {

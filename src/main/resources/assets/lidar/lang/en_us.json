@@ -23,6 +23,7 @@
   "screen.lidar.battery": "Battery",
   "hud.lidar.no_battery": "Insert a charged battery",
   "hud.lidar.battery": "Charge: %s",
+  "hud.lidar.points": "Returns: %s",
   "screen.lidar.help.hold": "Hold LiDAR in your main or off hand.",
   "screen.lidar.help.enable": "An administrator enables LiDAR for the round.",
   "screen.lidar.help.scan": "Hold R to scan the block or entity ahead.",

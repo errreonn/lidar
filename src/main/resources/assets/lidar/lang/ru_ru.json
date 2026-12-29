@@ -26,7 +26,7 @@
   "screen.lidar.memory": "Память",
   "screen.lidar.perception": "Восприятие",
   "screen.lidar.speed": "Скорость",
-  "screen.lidar.size": "Область сканирования",
+  "screen.lidar.size": "Ширина",
   "screen.lidar.card_family_hint.0": "Больше памяти",
   "screen.lidar.card_family_hint.1": "Дальше видит",
   "screen.lidar.card_family_hint.2": "Быстрее скан",

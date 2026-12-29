@@ -14,8 +14,10 @@ import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import com.lidarhorror.scanner.UpgradeType;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
+import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
@@ -45,6 +47,7 @@ public final class ClientHooks {
     private static Boolean serverModeEnabled;
     private static int scanUpdateCooldown;
     private static List<ScanPoint> scanPoints = List.of();
+    private static final LinkedHashMap<PointKey, ScanPoint> scanHistory = new LinkedHashMap<>();
     private static double scanRange = 48.0;
     private static int scanGridDimension = 1;
     private static ClientLevel particleLevel;
@@ -55,6 +58,7 @@ public final class ClientHooks {
 
     private record ScanPoint(int column, int row, double distance, String label, int color,
                              double worldX, double worldY, double worldZ) { }
+    private record PointKey(int x, int y, int z) { }
 
     public ClientHooks(BusGroup modBusGroup) {
         RegisterKeyMappingsEvent.BUS.addListener(this::registerKeys);
@@ -84,7 +88,19 @@ public final class ClientHooks {
     }
 
     public void addOverlay(AddGuiOverlayLayersEvent event) {
+        event.getLayeredDraw().addBelow(ForgeLayeredDraw.PRE_SLEEP_STACK, Identifier.fromNamespaceAndPath(LidarHorror.MOD_ID, "scanner_backdrop"),
+            ForgeLayeredDraw.CAMERA_OVERLAY, (graphics, delta) -> renderBackdrop(graphics));
         event.getLayeredDraw().add(OVERLAY_ID, (graphics, delta) -> render(graphics));
+    }
+
+    private static void renderBackdrop(GuiGraphicsExtractor graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        if (minecraft.level != null && player != null
+            && hasScannerInHand(player.getMainHandItem(), player.getOffhandItem())
+            && modeEnabled(minecraft) && hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem())) {
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0xFF000000);
+        }
     }
 
     public void tick(TickEvent.ClientTickEvent.Post event) {
@@ -175,25 +191,38 @@ public final class ClientHooks {
         boolean enabled = modeEnabled(minecraft);
         boolean charged = hasBatteryCharge(minecraft, player.getMainHandItem(), player.getOffhandItem());
         String scannerState = !enabled ? "OFF" : !charged ? "NO BATTERY" : SCAN.isDown() ? "SCAN" : "STBY";
+        if (enabled && charged) {
+            renderScanPoints(graphics, minecraft);
+            renderScannerReadout(graphics, minecraft, scannerState);
+            return;
+        }
         int stateX = graphics.guiWidth() - minecraft.font.width(scannerState) - 12;
         graphics.fill(stateX - 4, 8, graphics.guiWidth() - 7, 24, 0xA910151C);
         graphics.fill(stateX - 4, 8, graphics.guiWidth() - 7, 9, 0xFF81313A);
         graphics.text(minecraft.font, Component.literal(scannerState), stateX, 12, scannerState.equals("SCAN") ? 0xFFFF7777 : 0xFFB7C7D6);
-        if (!enabled || !charged) return;
-        int x = graphics.guiWidth() / 2 + 12;
-        int y = graphics.guiHeight() / 2 + 10;
-        graphics.text(minecraft.font, Component.translatable("hud.lidar.title"), x, y, 0xFF72E6FF);
-        graphics.text(minecraft.font, Component.literal(detected), x, y + 10, 0xFFE6F7FF);
-        String mode = switch (LidarCommands.scanMode(player)) {
-            case 0 -> "blocks";
-            case 1 -> "entities";
-            default -> "all";
+    }
+
+    private static void renderScannerReadout(GuiGraphicsExtractor graphics, Minecraft minecraft, String state) {
+        int width = graphics.guiWidth();
+        int points = scanHistory.size();
+        int cone = switch (LidarCommands.scanPattern(minecraft.player)) {
+            case 0 -> 4;
+            case 1 -> 20;
+            default -> 40;
         };
-        graphics.text(minecraft.font, Component.translatable("hud.lidar.mode", Component.translatable("hud.lidar.mode." + mode)), x, y + 20, 0xFFB7C7D6);
-        ItemStack scanner = player.getMainHandItem().is(LidarHorror.SCANNER.get()) ? player.getMainHandItem() : player.getOffhandItem();
-        int charge = ScannerStorage.batteryCharge(scanner, minecraft.level.registryAccess());
-        graphics.text(minecraft.font, Component.translatable("hud.lidar.battery", String.format(java.util.Locale.ROOT, "%.1f%%", charge * 100.0 / BatteryItem.CAPACITY)), x, y + 30, 0xFF7CFFB2);
-        renderScanPoints(graphics, minecraft, x, y + 43);
+        graphics.fill(6, 6, 176, 55, 0xA9000000);
+        graphics.text(minecraft.font, Component.literal("LiDAR / ОБЗОР"), 8, 8, 0xFF72E6FF);
+        graphics.text(minecraft.font, Component.literal("ПАМЯТЬ  " + points + " / 4096 точек"), 8, 19, 0xFFD8E1E8);
+        graphics.fill(8, 31, 170, 33, 0xFF26313A);
+        graphics.fill(8, 31, 8 + Math.min(162, points * 162 / 4096), 33, 0xFF57D6E8);
+        graphics.text(minecraft.font, Component.literal("КОНУС " + cone + "°  ·  " + (state.equals("SCAN") ? "СКАНИРОВАНИЕ" : "ГОТОВ")), 8, 38, 0xFFB7C7D6);
+        int stateX = width - minecraft.font.width(state) - 12;
+        graphics.fill(stateX - 4, 8, width - 7, 24, 0xA9000000);
+        graphics.text(minecraft.font, Component.literal(state), stateX, 12, state.equals("SCAN") ? 0xFFFF7777 : 0xFFB7C7D6);
+        int cx = width / 2;
+        int cy = graphics.guiHeight() / 2;
+        graphics.fill(cx - 3, cy, cx + 4, cy + 1, 0xFFE6F7FF);
+        graphics.fill(cx, cy - 3, cx + 1, cy + 4, 0xFFE6F7FF);
     }
 
     public static void acceptServerFrame(LidarNetwork.ScanFrame frame) {
@@ -208,7 +237,14 @@ public final class ClientHooks {
                 frame.originY() + point.y() / 10.0,
                 frame.originZ() + point.z() / 10.0));
         }
-        scanPoints = List.copyOf(points);
+        for (ScanPoint point : points) {
+            PointKey key = new PointKey((int) Math.round(point.worldX() * 4.0),
+                (int) Math.round(point.worldY() * 4.0), (int) Math.round(point.worldZ() * 4.0));
+            scanHistory.remove(key);
+            scanHistory.put(key, point);
+        }
+        while (scanHistory.size() > 4096) scanHistory.remove(scanHistory.keySet().iterator().next());
+        scanPoints = List.copyOf(scanHistory.values());
         detected = scanPoints.isEmpty()
             ? Component.translatable("hud.lidar.no_return").getString()
             : scanPoints.get(scanPoints.size() / 2).label();
@@ -234,22 +270,26 @@ public final class ClientHooks {
         }
     }
 
-    private static void renderScanPoints(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y) {
-        if (scanPoints.isEmpty()) return;
-        int panelWidth = 72;
-        int panelHeight = 48;
-        graphics.fill(x, y, x + panelWidth, y + panelHeight, 0xB9000000);
-        graphics.fill(x, y, x + panelWidth, y + 1, 0xFF8A2227);
-        graphics.fill(x, y + panelHeight - 1, x + panelWidth, y + panelHeight, 0xFF8A2227);
-        graphics.fill(x, y, x + 1, y + panelHeight, 0xFF8A2227);
-        graphics.fill(x + panelWidth - 1, y, x + panelWidth, y + panelHeight, 0xFF8A2227);
-        graphics.text(minecraft.font, Component.translatable("hud.lidar.points", scanPoints.size()), x + 4, y + 3, 0xFFD8D1C9);
-        for (ScanPoint point : scanPoints) {
-            double columnProgress = scanGridDimension <= 1 ? 0.5 : (double) point.column() / (scanGridDimension - 1);
-            double rowProgress = scanGridDimension <= 1 ? 0.0 : (double) point.row() / (scanGridDimension - 1);
-            int px = x + 7 + (int) Math.round((panelWidth - 14.0) * columnProgress);
-            int py = y + 15 + (int) Math.round((panelHeight - 19.0) * (0.65 * rowProgress + 0.35 * Math.min(1.0, point.distance() / scanRange)));
-            graphics.fill(px, py, px + 2, py + 2, point.color());
+    private static void renderScanPoints(GuiGraphicsExtractor graphics, Minecraft minecraft) {
+        if (scanHistory.isEmpty() || minecraft.player == null) return;
+        net.minecraft.world.phys.Vec3 eye = minecraft.player.getEyePosition();
+        net.minecraft.world.phys.Vec3 forward = minecraft.player.getLookAngle().normalize();
+        net.minecraft.world.phys.Vec3 right = forward.cross(new net.minecraft.world.phys.Vec3(0, 1, 0)).normalize();
+        if (right.lengthSqr() < 1.0e-5) right = new net.minecraft.world.phys.Vec3(1, 0, 0);
+        net.minecraft.world.phys.Vec3 up = right.cross(forward).normalize();
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        double focal = Math.min(width, height) * 0.7;
+        for (ScanPoint point : scanHistory.values()) {
+            net.minecraft.world.phys.Vec3 offset = new net.minecraft.world.phys.Vec3(
+                point.worldX(), point.worldY(), point.worldZ()).subtract(eye);
+            double depth = offset.dot(forward);
+            if (depth <= 0.1) continue;
+            double sx = width * 0.5 + offset.dot(right) * focal / depth;
+            double sy = height * 0.5 - offset.dot(up) * focal / depth;
+            if (sx < 1 || sx >= width - 1 || sy < 58 || sy >= height - 2) continue;
+            int size = depth < 8 ? 3 : 2;
+            graphics.fill((int) sx, (int) sy, (int) sx + size, (int) sy + size, point.color());
         }
     }
 
@@ -259,6 +299,7 @@ public final class ClientHooks {
     }
 
     public static void clearScanReturns() {
+        scanHistory.clear();
         scanPoints = List.of();
         detected = Component.translatable("hud.lidar.no_return").getString();
         scanUpdateCooldown = 0;

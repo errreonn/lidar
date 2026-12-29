@@ -56,11 +56,26 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
         graphics.fill(leftPos + 253, topPos + 46, leftPos + 275, topPos + 70, 0xFF263746);
         graphics.fill(leftPos + 254, topPos + 47, leftPos + 272, topPos + 65, 0xFF8A343B);
         graphics.fill(leftPos + 255, topPos + 48, leftPos + 271, topPos + 64, 0xFF171D24);
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                drawInventorySlot(graphics, leftPos + 78 + column * 18, topPos + 161 + row * 18);
+            }
+        }
+        for (int column = 0; column < 9; column++) {
+            drawInventorySlot(graphics, leftPos + 78 + column * 18, topPos + 219);
+        }
         int charge = menu.batteryCharge();
         String chargeText = charge <= 0 ? "—" : String.format(java.util.Locale.ROOT, "%.1f%%", charge * 100.0 / BatteryItem.CAPACITY);
         graphics.text(font, Component.literal(chargeText), leftPos + 226, topPos + 79, charge <= 0 ? 0xFF9BA7B1 : 0xFF7CFFB2);
         graphics.text(font, Component.translatable("screen.lidar.battery_hint"), leftPos + 226, topPos + 94, 0xFF74818C);
         super.extractRenderState(graphics);
+    }
+
+    private static void drawInventorySlot(GuiGraphicsExtractor graphics, int x, int y) {
+        graphics.fill(x, y, x + 18, y + 18, 0xFF3A4652);
+        graphics.fill(x + 1, y + 1, x + 17, y + 17, 0xFF141A20);
+        graphics.fill(x + 1, y + 1, x + 17, y + 2, 0xFF56616C);
+        graphics.fill(x + 1, y + 1, x + 2, y + 17, 0xFF56616C);
     }
 
     @Override

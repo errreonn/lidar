@@ -35,7 +35,7 @@ public final class ScannerMenu extends AbstractContainerMenu {
         });
         for (int card = 0; card < ScannerStorage.CARD_SLOTS; card++) {
             final int storageSlot = card + 1;
-            addSlot(new SlotItemHandler(storage, storageSlot, 137 + ((card - 1) % 3) * 26, 42 + ((card - 1) / 3) * 26) {
+            addSlot(new SlotItemHandler(storage, storageSlot, 137 + (card % 3) * 26, 42 + (card / 3) * 26) {
                 @Override
                 public boolean mayPickup(Player player) {
                     int rowEnd = ((storageSlot - 1) / 3 + 1) * 3 + 1;

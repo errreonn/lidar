@@ -58,9 +58,9 @@ public final class ScannerRuntime {
         int perception = upgrades[UpgradeType.PERCEPTION.ordinal()];
         int memory = upgrades[UpgradeType.MEMORY.ordinal()];
         int pattern = LidarCommands.scanPattern(player);
-        int baseDimension = pattern == 0 ? 1 : pattern == 1 ? 3 : 5;
+        int baseDimension = pattern == 0 ? 3 : pattern == 1 ? 5 : 7;
         int dimension = baseDimension + size * 2;
-        int capacity = Math.min(dimension * dimension, baseDimension * baseDimension + memory * 16);
+        int capacity = Math.min(96, Math.min(dimension * dimension, baseDimension * baseDimension + memory * 16));
         double range = Math.min(96.0, 48.0 + perception * 16.0);
         double halfCone = Math.toRadians((pattern == 0 ? 2.0 : pattern == 1 ? 10.0 : 20.0) + size * 5.0);
         double sweepOffset = pattern == 2

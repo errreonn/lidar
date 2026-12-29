@@ -39,14 +39,15 @@ Do not restore 360/spherical scan, debugger and its resources/commands, rejected
   - `C:\Users\errreonn\AppData\Roaming\.minecraft\resourcepacks\lidar-resourcepack-26.4.zip`
 - `work/` remains untracked and excluded from commits.
 
-## Latest user-reported GUI/HUD fixes (2026-12-29)
+## Latest visual and GUI pass from the user's reference video (2026-12-29)
 
-- Fixed scanner bake failure: the scanner's cuboid model mixed item and block texture atlases. Every model face now uses the single item atlas, and the known resource-pack scanner texture is bundled as a mod fallback.
-- Added a server-to-client mode-state payload, sent at login and on mode/round changes, so the HUD does not depend on scoreboard synchronization to leave `OFF`. The custom channel protocol is now version 2.
-- Fixed blank inventory slots: the previous code replaced registered slot objects after adding them, breaking Forge slot widgets. Player inventory slots are now registered directly with placement/pickup guards for the held scanner.
-- Moved the battery slot to the center of its panel and shortened card-family descriptions to keep text clear of the card grid.
-- `clean build devkitJar` succeeded on Java 25. Built devkit SHA-256: `AB47357966F803C7660E7D6032891A6D87A61CE4492465E7977E6C87A9E49C17`.
-- Minecraft was not launched. The new build has not yet been installed into the game folders or tested live; a Java/TLauncher process was active at the install check. Do not replace files while a Minecraft process is active. GitHub Actions #277 for this build passed: https://github.com/errreonn/lidar/actions/runs/52475159078.
+- Visually inspected the linked 30:41 video at representative scenes throughout: intro/scan at 0:02 and 0:46, device/readout at 1:29, beam fan/cards at 2:27, card at 3:53, point field at 5:07 and 9:49, terrain return at 14:40 and 19:35, colored point display at 24:27, dense point cloud at 29:18. Reference behavior: black LiDAR view while enabled (including standby), crosshair and normal game HUD remain visible, scan returns build into persistent point-cloud memory after releasing R; screen reports readiness/cone/memory.
+- Added a black scanner backdrop beneath vanilla crosshair/hotbar overlays; moved the technical readout to top left and status to top right. Project server hits into the view and retain up to 4096 unique world returns until C clears them.
+- Increased baseline ray grids to precision 3x3, spread 5x5, sweep 7x7, with payload cap 96. This makes the default spread profile show a usable cloud while keeping the packet bound.
+- Fixed card slot coordinates (first card was shifted into label space), shortened the size label, and drew visible borders on all 36 player inventory slots. The battery slot remains centered.
+- Added tracked `resourcepack/` source and `resourcepackZip` Gradle task. The pack now contains the restored 8-part scanner model, using only the item texture atlas, and retains the current scanner/card/battery art.
+- `clean build devkitJar` succeeded on Java 25. Latest devkit SHA-256: `FFAAAFD70FE02EA357DBB017FF56CDB2835630A8B260DFDF53ACE39A5C519377`. Latest resource-pack SHA-256: `F2DC55A5B6CF00469C76715D3223B25AA61C7E212F836E6F97C1AA42F6837CAC`.
+- These newest files have not been installed or tested live. The user had Minecraft open in the latest screenshot, and the previous attempts to write into `.minecraft` were rejected by the execution policy. Do not overwrite game files while the client is running. Previous commit `f729928` had Actions #278 success; this latest source change needs its own push/Actions check.
 
 ## Implemented
 

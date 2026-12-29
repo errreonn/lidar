@@ -68,6 +68,13 @@ tasks.register('serverCoreJar', Jar) {
     from(sourceSets.core.output)
 }
 
+tasks.register('resourcepackZip', Zip) {
+    archiveFileName = 'lidar-resourcepack-26.4.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from('resourcepack')
+}
+
 tasks.named('assemble') {
     dependsOn tasks.named('serverCoreJar')
+    dependsOn tasks.named('resourcepackZip')
 }

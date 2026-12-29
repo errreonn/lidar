@@ -44,13 +44,13 @@ public final class ScannerScreen extends AbstractContainerScreen<ScannerMenu> {
             graphics.text(font, Component.translatable(groups[i]), leftPos + 16, rowY, 0xFFB8C6D2);
             graphics.text(font, Component.translatable("screen.lidar.card_family_hint." + i), leftPos + 16, rowY + 11, 0xFF74818C);
         }
-        int[] familyColors = {0xFF38A5B8, 0xFF4A78B8, 0xFF5C9B65, 0xFFB8783A};
+        int[] familyColors = {0xFF18C7E0, 0xFF4F86F7, 0xFF57CF6A, 0xFFF29A38};
         for (int row = 0; row < 4; row++) {
             for (int tier = 0; tier < 3; tier++) {
                 int slotX = leftPos + 136 + tier * 26;
                 int slotY = topPos + 41 + row * 26;
                 graphics.fill(slotX, slotY, slotX + 18, slotY + 18, familyColors[row]);
-                graphics.fill(slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF171D24);
+                graphics.fill(slotX + 2, slotY + 2, slotX + 16, slotY + 16, 0xFF171D24);
             }
         }
         graphics.fill(leftPos + 253, topPos + 46, leftPos + 275, topPos + 70, 0xFF263746);

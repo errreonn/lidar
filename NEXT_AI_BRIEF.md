@@ -78,3 +78,11 @@ Runtime scan, client cue playback, server sound cue delivery, hand/offhand edge 
 4. After the next code build/CI, refresh output JARs and reinstall latest devkit + resource pack after process check and full folder clear. Do not launch game.
 5. Continue full feature port. Avoid routine questions; explain only genuine blockers.
 
+
+## Follow-up HUD and perception pass (2026-12-29)
+
+- HUD now renders only while the scanner is in either hand. The enabled dark backdrop remains independent, matching the user's earlier request.
+- Replaced full-screen point projection with a centered circular view and clipped projected returns to that circle.
+- F8 cycles OFF / ORES / ALL. Scanned points are classified from the loaded block at the return position; ore returns receive an amber highlight. Entity returns use a separate color in ALL mode.
+- `gradle --no-daemon clean build devkitJar` succeeded after the change. The supplied YouTube video could not be opened by the browser tool, so the exact visuals were compared against the user-provided 1.20.1 JAR decompilation and current Forge source.
+- Minecraft was running during installation check; do not overwrite the installed JAR/resource pack until it is closed by the user. Local build artifacts are current; install and live visual behavior remain pending.
